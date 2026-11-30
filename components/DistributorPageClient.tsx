@@ -1453,8 +1453,10 @@ export default function DistributorPageClient({
           </section>
           )}
 
+          {/* Win backs + at a glance: half the row each, lined up with the
+              chart + What's selling row below (Chad 11/30). */}
           <div className="flex flex-wrap gap-4">
-            <section className={`${CARD} flex min-w-0 flex-[1_1_560px] flex-col gap-3`}>
+            <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   {/* Renamed from "Follow up" (2026-10-29, Chad: "its very confusing"). */}
@@ -1504,7 +1506,7 @@ export default function DistributorPageClient({
               </div>
             </section>
 
-            <section className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col gap-4`}>
+            <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-4`}>
                 <div className="flex flex-col gap-3">
                   <div>
                     <h2 className="text-[15px] font-semibold text-neutral-100">{dist} at a glance</h2>
