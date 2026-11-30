@@ -32,6 +32,13 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Mussetter: Saccani stores not buying from Mussetter (2026-11-30, per Chad).
+    id: "feature:mussetter-saccani-lists",
+    page: "/distributors/mussetter",
+    label: "Distributors → Mussetter: Today's priorities — (Saccani) Slipping now + (Saccani) Must win back: Saccani stores in Mussetter's area that haven't bought from Mussetter, with all-time history in the account pop-up, Export",
+    added: "2026-11-30",
+  },
+  {
     // Ernie → Chat tab in the email designer (2026-11-20, Eddie's ask via Chad).
     id: "feature:email-studio-ernie-chat",
     page: "/admin/email",

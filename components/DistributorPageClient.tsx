@@ -145,6 +145,40 @@ interface OldBadAccount {
   // bought from Superior (from Superior's list, 11/12/2026).
   note?: string | null;
 }
+// Mussetter: Saccani stores not buying from Mussetter (2026-11-30, per Chad) —
+// "(Saccani) Slipping now" / "(Saccani) Must win back". sql/mussetter_saccani_lists.sql.
+interface SaccaniAccount {
+  outlet_id: string;
+  name: string;
+  city: string | null;
+  address: string | null;
+  phone: string | null;
+  premise: string | null;
+  last_buy: string;
+  dark: number;
+  sac_ce: number | null;
+  last_checkin: string | null;
+  contacts: number;
+}
+interface SaccaniLists {
+  as_of: string | null;
+  slip: SaccaniAccount[];
+  lost: SaccaniAccount[];
+}
+const COLS_SACCANI = [
+  { header: "Account", key: "name", width: 32 },
+  { header: "Premise", key: "premise", width: 12 },
+  { header: "Address", key: "address", width: 28 },
+  { header: "City", key: "city" },
+  { header: "Phone", key: "phone" },
+  { header: "Last Saccani order", key: "lb", width: 14 },
+  { header: "Days since", key: "dark", width: 10 },
+  { header: "CEs from Saccani (all time)", key: "ce", width: 14 },
+  { header: "Last check-in", key: "checkin" },
+  { header: "Contacts on file", key: "contacts", width: 10 },
+  { header: "Outlet ID", key: "id", width: 12 },
+];
+
 interface OldBadData {
   as_of: string | null;
   accounts: OldBadAccount[];
@@ -491,7 +525,11 @@ export default function DistributorPageClient({
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [att, setAtt] = useState<"gaps" | "slip" | "lost" | "bad" | "in50" | "out50" | "hit">("gaps");
+  const [att, setAtt] = useState<"gaps" | "slip" | "sslip" | "lost" | "slost" | "bad" | "in50" | "out50" | "hit">("gaps");
+  // Mussetter only: (Saccani) Slipping now / (Saccani) Must win back.
+  const sacOn = dist === "Mussetter";
+  const [sac, setSac] = useState<SaccaniLists | null>(null);
+  const sacNew = useNewFeature("feature:mussetter-saccani-lists");
   // Hit list (2026-11-24, per Chad) — Matagrano, Valley Wide, Mussetter. See HitList.tsx.
   const hitKey = HIT_LIST_BY_DIST[dist] ?? null;
   const hitNew = useNewFeature(`feature:dist-hit-list-${dist.toLowerCase().trim().replace(/\s+/g, "-")}`);
@@ -612,6 +650,20 @@ export default function DistributorPageClient({
       cancelled = true;
     };
   }, [supabase, dist, version]);
+  // Mussetter's Saccani lists — Mussetter only; reloads with the page.
+  useEffect(() => {
+    if (!sacOn) return;
+    let cancelled = false;
+    supabase.rpc("mussetter_saccani_lists").then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) setErr(error.message);
+      else setSac(data as SaccaniLists);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, sacOn, version]);
+  const sacIds = useMemo(() => new Set([...(sac?.slip ?? []), ...(sac?.lost ?? [])].map((a) => a.outlet_id)), [sac]);
   const hit = useHitList(supabase, hitKey, version, setErr);
   const hitIds = useMemo(() => new Set((hit?.accounts ?? []).map((a) => a.outlet_id)), [hit]);
   const top50Ids = useMemo(() => new Set((top50?.accounts ?? []).map((a) => a.outlet_id)), [top50]);
@@ -664,7 +716,19 @@ export default function DistributorPageClient({
 
   const low = (stock?.inventory ?? []).filter((i) => i.per_week > 0 && (i.on_hand <= 0 || (i.weeks_left ?? 99) < 2));
 
-  const ATT: Record<"gaps" | "slip" | "lost" | "bad" | "in50" | "out50" | "hit", { label: string; desc: string; count: number | null; rule: string }> = {
+  const ATT: Record<"gaps" | "slip" | "sslip" | "lost" | "slost" | "bad" | "in50" | "out50" | "hit", { label: string; desc: string; count: number | null; rule: string }> = {
+    sslip: {
+      label: "(Saccani) Slipping now",
+      desc: "61–90 days since their last Saccani order",
+      count: sac ? sac.slip.length : null,
+      rule: "Stores that bought from Saccani, last ordered 61–90 days ago, and haven't bought from Mussetter. Mussetter's area only. Biggest Saccani buyers first.",
+    },
+    slost: {
+      label: "(Saccani) Must win back",
+      desc: "90+ days, lost since 6/1/26",
+      count: sac ? sac.lost.length : null,
+      rule: "Stores that bought from Saccani, last ordered 90+ days ago (on or after 6/1/2026), and haven't bought from Mussetter. Mussetter's area only. Biggest Saccani buyers first.",
+    },
     gaps: { label: "Must-carry gaps", desc: "Chain stores not buying a must-carry item", count: actions.rows ? gaps.length : null, rule: "Stores not buying an item their chain says they must carry. Biggest first." },
     slip: { label: "Slipping now", desc: "61–90 day non-buy, all accounts", count: slip.length, rule: "61–90 days since their last order — still saveable. Biggest 12-month buyers first." },
     lost: { label: "Must win back", desc: "90+ day lost, all accounts", count: lost.length, rule: "Lost in the last year (90+ days quiet). Biggest 12-month buyers first." },
@@ -696,7 +760,9 @@ export default function DistributorPageClient({
   const attKeys: (keyof typeof ATT)[] = [
     "gaps",
     "slip",
+    ...(sacOn ? (["sslip"] as const) : []),
     "lost",
+    ...(sacOn ? (["slost"] as const) : []),
     ...(oldCfg ? (["bad"] as const) : []),
     ...(dist === "Superior" ? (["out50", "in50"] as const) : []),
     ...(hitKey ? (["hit"] as const) : []),
@@ -745,6 +811,28 @@ export default function DistributorPageClient({
               ce: Number(h.ce) || 0,
               lb: h.last_buy ?? "",
               id: h.outlet_id,
+            })),
+          },
+        ]);
+      } else if (att === "sslip" || att === "slost") {
+        const list = (att === "sslip" ? sac?.slip : sac?.lost) ?? [];
+        await exportSheets(`${dist} - ${ATT[att].label} - ${sac?.as_of ?? home?.as_of}.xlsx`, [
+          {
+            name: att === "sslip" ? "Saccani slipping now" : "Saccani must win back",
+            title: `${dist} — ${ATT[att].label} · ${ATT[att].rule}`,
+            cols: COLS_SACCANI,
+            rows: list.map((a) => ({
+              name: a.name,
+              premise: a.premise === "On" ? "On-premise" : a.premise === "Off" ? "Off-premise" : "",
+              address: a.address ?? "",
+              city: a.city ?? "",
+              phone: a.phone ?? "",
+              lb: a.last_buy,
+              dark: a.dark,
+              ce: Number(a.sac_ce) || 0,
+              checkin: a.last_checkin ?? "",
+              contacts: a.contacts,
+              id: a.outlet_id,
             })),
           },
         ]);
@@ -933,6 +1021,17 @@ export default function DistributorPageClient({
       sub={`${a.premise === "On" ? "On-premise · " : a.premise === "Off" ? "Off-premise · " : ""}${a.note ? `Not buying from Superior: ${a.note} · ` : ""}${a.last_buy ? `last order ${fmtDay(a.last_buy)}${a.last_dist ? ` from ${a.last_dist}` : ""}` : "no orders on record"}${a.last_checkin ? ` · last check-in ${fmtDay(a.last_checkin)}` : " · no check-in on record"}`}
       value={fmtN(Number(a.lifetime_ce) || 0)}
       valueLabel="CEs all time"
+      onClick={() => setOpenId(a.outlet_id)}
+    />
+  ));
+  const sacRowsView = ((att === "sslip" ? sac?.slip : sac?.lost) ?? []).map((a) => (
+    <Row
+      key={a.outlet_id}
+      left={<Dot color={att === "sslip" ? "#f0a63c" : "#ef6a55"} />}
+      title={`${a.name}${a.city ? ` · ${a.city}` : ""}`}
+      sub={`${a.premise === "On" ? "On-premise · " : a.premise === "Off" ? "Off-premise · " : ""}${a.dark} days since the last Saccani order (${fmtDay(a.last_buy)})${a.last_checkin ? ` · last check-in ${fmtDay(a.last_checkin)}` : " · no check-in on record"}`}
+      value={fmtN(Number(a.sac_ce) || 0)}
+      valueLabel="CEs from Saccani"
       onClick={() => setOpenId(a.outlet_id)}
     />
   ));
@@ -1130,6 +1229,7 @@ export default function DistributorPageClient({
                     onClick={() => {
                       setAtt(key);
                       if (key === "bad") oldBadNew.dismiss();
+                      if (key === "sslip" || key === "slost") sacNew.dismiss();
                       if (key === "in50" || key === "out50") top50New.dismiss();
                       if (key === "hit") hitNew.dismiss();
                     }}
@@ -1138,6 +1238,7 @@ export default function DistributorPageClient({
                       <span className="flex items-center gap-1.5">
                         {ATT[key].label} <span className="font-mono opacity-80">{ATT[key].count ?? "…"}</span>
                         {key === "bad" && oldBadNew.isNew && <NewBadge inline />}
+                        {(key === "sslip" || key === "slost") && sacNew.isNew && <NewBadge inline />}
                         {(key === "in50" || key === "out50") && top50New.isNew && <NewBadge inline />}
                         {key === "hit" && hitNew.isNew && <NewBadge inline />}
                       </span>
@@ -1167,10 +1268,10 @@ export default function DistributorPageClient({
               <div className="flex max-h-[380px] flex-col overflow-y-auto pr-1">
                 {att === "gaps" && !actions.rows ? (
                   <p className={`py-4 text-sm ${MUTED}`}>Checking chain stores…</p>
-                ) : (att === "bad" && !oldBad) || ((att === "in50" || att === "out50") && !top50) ? (
+                ) : (att === "bad" && !oldBad) || ((att === "in50" || att === "out50") && !top50) || ((att === "sslip" || att === "slost") && !sac) ? (
                   <p className={`py-4 text-sm ${MUTED}`}>Loading…</p>
-                ) : (att === "gaps" ? gapRowsView : att === "bad" ? oldBadRowsView : att === "in50" || att === "out50" ? top50RowsView : acctRowsView).length ? (
-                  att === "gaps" ? gapRowsView : att === "bad" ? oldBadRowsView : att === "in50" || att === "out50" ? top50RowsView : acctRowsView
+                ) : (att === "gaps" ? gapRowsView : att === "bad" ? oldBadRowsView : att === "in50" || att === "out50" ? top50RowsView : att === "sslip" || att === "slost" ? sacRowsView : acctRowsView).length ? (
+                  att === "gaps" ? gapRowsView : att === "bad" ? oldBadRowsView : att === "in50" || att === "out50" ? top50RowsView : att === "sslip" || att === "slost" ? sacRowsView : acctRowsView
                 ) : (
                   <p className={`py-4 text-sm ${MUTED}`}>Nothing here right now.</p>
                 )}
@@ -1502,8 +1603,8 @@ export default function DistributorPageClient({
         <AccountPopup
           supabase={supabase}
           outletId={openId}
-          allTime={oldBadIds.has(openId) || top50Ids.has(openId) || hitIds.has(openId)}
-          allTimeFn={hitIds.has(openId) ? "hit_list_account" : top50Ids.has(openId) ? "superior_top50_account" : oldCfg?.account}
+          allTime={oldBadIds.has(openId) || top50Ids.has(openId) || hitIds.has(openId) || sacIds.has(openId)}
+          allTimeFn={hitIds.has(openId) ? "hit_list_account" : top50Ids.has(openId) ? "superior_top50_account" : sacIds.has(openId) ? "mussetter_saccani_account" : oldCfg?.account}
           onClose={() => setOpenId(null)}
           onChanged={load}
         />
