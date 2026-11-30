@@ -1557,8 +1557,9 @@ export default function DistributorPageClient({
 
           {/* Trend + what's selling */}
           <div className="flex flex-wrap gap-4">
-            <CasesByMonth home={home} dist={dist} scope={dist} startMonth={SALES_START_BY_DIST[dist]} />
-            <section className={`${CARD} flex min-w-0 flex-[1_1_360px] flex-col gap-3`}>
+            {/* Half the row each (Chad 11/30). */}
+            <CasesByMonth home={home} dist={dist} scope={dist} startMonth={SALES_START_BY_DIST[dist]} half />
+            <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}>
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[15px] font-semibold text-neutral-100">What&apos;s selling</h2>

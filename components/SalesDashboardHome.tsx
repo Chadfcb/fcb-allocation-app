@@ -1217,7 +1217,9 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 // Update 11/30 (Chad): keep the last-year line and numbers for those same
 // months — "where did last years comparison from the same time period go? …
 // last years numbers in white, and mussetters data in the green".
-export function CasesByMonth({ home, dist, scope, startMonth }: { home: HomeData; dist: string; scope: string; startMonth?: string }) {
+// half: share the row 50/50 with the block next to it (distributor pages,
+// Chad 11/30: "make the whats selling block be half the page, same with ce's block").
+export function CasesByMonth({ home, dist, scope, startMonth, half = false }: { home: HomeData; dist: string; scope: string; startMonth?: string; half?: boolean }) {
   // Month under the mouse on the Cases sold by month chart (Chad 10/21: hover a
   // peak or valley to see what it is).
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
@@ -1250,7 +1252,7 @@ export function CasesByMonth({ home, dist, scope, startMonth }: { home: HomeData
   const bestIdx = t.ty.indexOf(best);
 
   return (
-  <section className={`${CARD} flex min-w-0 flex-[999_1_620px] flex-col gap-3.5`}>
+  <section className={`${CARD} flex min-w-0 ${half ? "flex-[1_1_480px]" : "flex-[999_1_620px]"} flex-col gap-3.5`}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="text-[15px] font-semibold text-neutral-100">CEs sold by month</h2>
