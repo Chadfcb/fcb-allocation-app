@@ -133,7 +133,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
 
   return (
     <section
-      className={`${CARD} flex min-w-0 flex-[1_1_560px] flex-col gap-3`}
+      className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}
       onClick={() => isNew.dismiss()}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">

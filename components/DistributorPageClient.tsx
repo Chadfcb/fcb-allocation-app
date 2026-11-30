@@ -1203,12 +1203,14 @@ export default function DistributorPageClient({
       {home && (
         <>
           {/* Today's priorities + stock */}
+          {/* Every row on the distributor pages is half and half so the blocks
+              line up top to bottom (Chad 11/30). */}
           <div className="flex flex-wrap gap-4">
             {/* Orange title + border, same as the Sales Dashboard's Needs attention
                 (2026-10-29, Chad: "it needs to be like that for every distributors
                 needs attention block as well"). */}
             <section
-              className={`${CARD} flex min-w-0 flex-[1_1_560px] flex-col gap-3`}
+              className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}
               style={{ borderColor: "rgba(249,115,22,0.6)", boxShadow: "0 0 28px rgba(249,115,22,0.14), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 -4px 0 rgba(0,0,0,0.5), 0 4px 0 rgba(0,0,0,0.75), 0 8px 0 -2px rgba(0,0,0,0.5), 0 28px 52px -8px rgba(0,0,0,0.9), 0 10px 20px rgba(0,0,0,0.5)" }}
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1288,7 +1290,7 @@ export default function DistributorPageClient({
             {dist === "Markstein" ? (
               <JamesEffectiveness version={version} onOpen={(id) => setOpenId(id)} />
             ) : (
-              <section className={`${CARD} flex min-w-0 flex-[1_1_420px] flex-col gap-3`}>
+              <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-[15px] font-semibold text-neutral-100">On Hand at {dist}</h2>
