@@ -74,7 +74,7 @@ import {
   wbRows,
 } from "@/components/SalesDashboardHome";
 import { REP_BY_DISTRIBUTOR } from "@/lib/salesAccounts";
-import { CHECKINS_OFF_DISTRIBUTORS, DISTRIBUTOR_PAGES, FILE_INVENTORY_DISTRIBUTORS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
+import { CHECKINS_OFF_DISTRIBUTORS, DISTRIBUTOR_PAGES, SALES_START_BY_DIST, FILE_INVENTORY_DISTRIBUTORS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
 import { CARRIED_DAYS, buildStoreReports, resolveLists, splitKey, statusFor, type DashOverview, type GapStore } from "@/lib/salesDashboard";
 import { loadGapStores } from "@/lib/salesGapMany";
 import { addDaysIso, brands, distColor, fmtDay, fmtN, kpis, pctChange, periodRange, winbacksIn, type DateRange, type HomeData, type Period } from "@/lib/salesDashHome";
@@ -1557,7 +1557,7 @@ export default function DistributorPageClient({
 
           {/* Trend + what's selling */}
           <div className="flex flex-wrap gap-4">
-            <CasesByMonth home={home} dist={dist} scope={dist} />
+            <CasesByMonth home={home} dist={dist} scope={dist} startMonth={SALES_START_BY_DIST[dist]} />
             <section className={`${CARD} flex min-w-0 flex-[1_1_360px] flex-col gap-3`}>
               <div className="flex items-start justify-between gap-2">
                 <div>

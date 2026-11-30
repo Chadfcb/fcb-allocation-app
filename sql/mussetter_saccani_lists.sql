@@ -10,10 +10,11 @@
 --                         (Shasta, Siskiyou, Plumas, Lassen, Modoc, Trinity,
 --                         Tehama, Glenn, Colusa) by ZIP code, and every store
 --                         on Superior's "non buy from Saccani" list.
---   Left out            = any store that has bought from Mussetter, any store
---                         buying from another distributor since its last
---                         Saccani order, and stores taken off with
---                         "Remove from lists".
+--   Left out            = any store that has bought from Mussetter (or any
+--                         other distributor) since its last Saccani order,
+--                         and stores taken off with "Remove from lists".
+--                         (11/30: a Mussetter sale from BEFORE the last Saccani
+--                         order no longer keeps a store off — SACYARD TAP HOUSE.)
 --   Slipping now        = last Saccani order 61–90 days before LilyPad's
 --                         latest sales date.
 --   Must win back       = last Saccani order 90+ days ago, on or after
@@ -60,9 +61,8 @@ begin
     select sac.*, (v_asof - sac.last_sac) as dark
     from sac
     join public.sales_accounts a on a.outlet_id = sac.outlet_id
-    where not exists (select 1 from sales x where x.outlet_id = sac.outlet_id and x.distributor = 'Mussetter')
-      and not exists (select 1 from sales x where x.outlet_id = sac.outlet_id
-                        and coalesce(x.distributor, '') <> 'Saccani' and x.d > sac.last_sac)
+    where not exists (select 1 from sales x where x.outlet_id = sac.outlet_id
+                        and coalesce(x.distributor, '') <> 'Saccani' and x.d > sac.last_sac and x.ce > 0)
       and not exists (select 1 from public.sales_account_off o where o.outlet_id = sac.outlet_id)
       and not exists (select 1 from public.superior_saccani_nonbuy_accounts b where b.outlet_id = sac.outlet_id)
       and left(coalesce(a.zip, ''), 5) not in (

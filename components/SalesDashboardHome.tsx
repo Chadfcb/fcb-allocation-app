@@ -1210,16 +1210,27 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 
 // Cases sold by month — last 12 months vs the 12 before, with the hover
 // pop-up (Chad 10/21). Shared by the Sales Dashboard home and My Territory.
-export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: string; scope: string }) {
+// startMonth ("2026-09"): a distributor that started with us that month (Mussetter,
+// per Chad 11/30: "needs to start when mussetter came online, its confusing with
+// the comparison") — the chart starts there and shows no last-year line or
+// last-year numbers.
+export function CasesByMonth({ home, dist, scope, startMonth }: { home: HomeData; dist: string; scope: string; startMonth?: string }) {
   // Month under the mouse on the Cases sold by month chart (Chad 10/21: hover a
   // peak or valley to see what it is).
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
-  const t = trend(home, dist);
+  const full = trend(home, dist);
+  const s0 = startMonth ? full.months.findIndex((m) => m.slice(0, 7) >= startMonth) : 0;
+  const from = s0 < 0 ? full.months.length - 1 : s0;
+  const t = { ...full, months: full.months.slice(from), ty: full.ty.slice(from), ly: full.ly.slice(from) };
+  const noLy = !!startMonth;
+  const last = t.months.length - 1;
+  const span = Math.max(1, last);
+  const sinceTotal = t.ty.reduce((a, b) => a + b, 0);
   // Trend chart geometry.
   const W = 760;
   const H = 230;
-  const mx = Math.max(1, ...t.ty, ...t.ly);
-  const X = (i: number) => (i * W) / 11;
+  const mx = Math.max(1, ...t.ty, ...(noLy ? [] : t.ly));
+  const X = (i: number) => (last === 0 ? W / 2 : (i * W) / span);
   const Y = (val: number) => 215 - (val / mx) * 190;
   const tyPts = t.ty.map((val, i) => `${X(i).toFixed(1)},${Y(val).toFixed(1)}`).join(" ");
   const lyPts = t.ly.map((val, i) => `${X(i).toFixed(1)},${Y(val).toFixed(1)}`).join(" ");
@@ -1231,21 +1242,25 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 className="text-[15px] font-semibold text-neutral-100">CEs sold by month</h2>
-        <p className={`text-[12.5px] ${MUTED}`}>{scope} · last 12 months · case equivalents (cans + kegs)</p>
+        <p className={`text-[12.5px] ${MUTED}`}>
+          {scope} · {noLy ? `since ${scope} started (${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)})` : "last 12 months"} · case equivalents (cans + kegs)
+        </p>
       </div>
       <div className="flex items-center gap-4 text-[12.5px]">
         <span className="flex items-center gap-1.5 text-neutral-200">
           <span className="inline-block h-[3px] w-4 rounded bg-[#6abc46]" />
-          This year
+          {noLy ? "CEs sold" : "This year"}
         </span>
-        <span className={`flex items-center gap-1.5 ${MUTED}`}>
-          <span className="inline-block w-4 border-t-2 border-dashed border-neutral-500" />
-          Last year
-        </span>
+        {!noLy && (
+          <span className={`flex items-center gap-1.5 ${MUTED}`}>
+            <span className="inline-block w-4 border-t-2 border-dashed border-neutral-500" />
+            Last year
+          </span>
+        )}
       </div>
     </div>
     <div className="relative h-[230px]" onMouseLeave={() => setHoverMonth(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 block h-[230px] w-full" role="img" aria-label={`CEs sold by month, this year versus last year, ${scope}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 block h-[230px] w-full" role="img" aria-label={noLy ? `CEs sold by month, ${scope}` : `CEs sold by month, this year versus last year, ${scope}`}>
         <defs>
           <linearGradient id="home-tyfill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#6abc46" stopOpacity="0.28" />
@@ -1257,7 +1272,7 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
         ))}
         <line x1="0" y1="215" x2={W} y2="215" stroke="#24302a" strokeWidth="1" />
         <path d={`M0,215 L${tyPts.split(" ").join(" L")} L${W},215 Z`} fill="url(#home-tyfill)" />
-        <polyline points={lyPts} fill="none" stroke="#6f7f77" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+        {!noLy && <polyline points={lyPts} fill="none" stroke="#6f7f77" strokeWidth="2" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
         <polyline points={tyPts} fill="none" stroke="#6abc46" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
         {hoverMonth !== null && <line x1={X(hoverMonth)} y1="10" x2={X(hoverMonth)} y2="215" stroke="#8fd16f" strokeOpacity="0.45" strokeWidth="1" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />}
       </svg>
@@ -1267,7 +1282,7 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
           <div
             key={m}
             className="h-full cursor-crosshair"
-            style={{ position: "absolute", left: `${((i - 0.5) / 11) * 100}%`, width: `${100 / 11}%` }}
+            style={last === 0 ? { position: "absolute", left: 0, width: "100%" } : { position: "absolute", left: `${((i - 0.5) / span) * 100}%`, width: `${100 / span}%` }}
             onMouseEnter={() => setHoverMonth(i)}
             onClick={() => setHoverMonth(i)}
           />
@@ -1275,14 +1290,14 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
       </div>
       {hoverMonth !== null && (
         <>
-          <span className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-[#6abc46] shadow-[0_0_10px_#6abc46]" style={{ left: `${(hoverMonth / 11) * 100}%`, top: Y(t.ty[hoverMonth]) }} />
-          <span className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400" style={{ left: `${(hoverMonth / 11) * 100}%`, top: Y(t.ly[hoverMonth]) }} />
+          <span className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-neutral-950 bg-[#6abc46] shadow-[0_0_10px_#6abc46]" style={{ left: `${(X(hoverMonth) / W) * 100}%`, top: Y(t.ty[hoverMonth]) }} />
+          {!noLy && <span className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neutral-400" style={{ left: `${(X(hoverMonth) / W) * 100}%`, top: Y(t.ly[hoverMonth]) }} />}
           <div
             className="pointer-events-none absolute top-1 z-10 w-max min-w-[190px] rounded-xl border border-[#6abc46]/40 bg-neutral-950/95 px-3.5 py-2.5 text-[12.5px] shadow-xl"
             style={{
-              left: `${(hoverMonth / 11) * 100}%`,
+              left: `${(X(hoverMonth) / W) * 100}%`,
               // Beside the point, never on top of it.
-              transform: `translateX(${hoverMonth <= 5 ? "14px" : "calc(-100% - 14px)"})`,
+              transform: `translateX(${hoverMonth <= last / 2 ? "14px" : "calc(-100% - 14px)"})`,
             }}
           >
             {(() => {
@@ -1291,7 +1306,7 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
               const tyV = t.ty[hoverMonth];
               // The month still going is compared with the same days last year
               // (last year's month, split by days — it's a monthly total).
-              const partial = hoverMonth === 11 && t.partial;
+              const partial = hoverMonth === last && t.partial;
               const asOfDay = home.as_of ? +home.as_of.slice(8, 10) : 0;
               const monthDays = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
               const lyV = partial ? (t.ly[hoverMonth] * asOfDay) / monthDays : t.ly[hoverMonth];
@@ -1301,7 +1316,7 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
                 <>
                   <div className="mb-1 flex items-center gap-2 font-semibold text-neutral-100">
                     {monthLabel(m)} {m.slice(0, 4)}
-                    {hoverMonth === 11 && t.partial && <span className="font-normal text-neutral-500">so far (through {fmtDay(home.as_of)})</span>}
+                    {hoverMonth === last && t.partial && <span className="font-normal text-neutral-500">so far (through {fmtDay(home.as_of)})</span>}
                   </div>
                   <div className="flex items-center justify-between gap-4">
                     <span className="flex items-center gap-1.5 text-neutral-300">
@@ -1310,16 +1325,16 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
                     </span>
                     <span className="font-mono text-neutral-50">{fmtN(tyV)}</span>
                   </div>
-                  <div className="flex items-center justify-between gap-4">
+                  {!noLy && <div className="flex items-center justify-between gap-4">
                     <span className="flex items-center gap-1.5 text-neutral-400">
                       <span className="inline-block w-3 border-t-2 border-dashed border-neutral-500" />
                       {partial ? `${monthLabel(lyMonth)} 1–${asOfDay}, ${lyMonth.slice(0, 4)} (est.)` : `${monthLabel(lyMonth)} ${lyMonth.slice(0, 4)}`}
                     </span>
                     <span className="font-mono text-neutral-300">{fmtN(lyV)}</span>
-                  </div>
+                  </div>}
                   <div className="mt-1.5 flex items-center gap-2">
-                    <Change value={pctChange(tyV, lyV)} />
-                    <span className="text-neutral-500">vs last year</span>
+                    {!noLy && <Change value={pctChange(tyV, lyV)} />}
+                    {!noLy && <span className="text-neutral-500">vs last year</span>}
                     {isBest && <span className="rounded-full bg-[#6abc46]/15 px-2 py-0.5 text-[11px] font-semibold text-[#9edc7f]">Best month</span>}
                     {isLow && !isBest && !partial && <span className="rounded-full bg-red-500/15 px-2 py-0.5 text-[11px] font-semibold text-[#ffab9c]">Lowest month</span>}
                   </div>
@@ -1334,22 +1349,28 @@ export function CasesByMonth({ home, dist, scope }: { home: HomeData; dist: stri
       {t.months.map((m, i) => (
         <span key={m}>
           {monthLabel(m)}
-          {i === 11 && t.partial ? "*" : ""}
+          {i === last && t.partial ? "*" : ""}
         </span>
       ))}
     </div>
     <div className="flex flex-wrap gap-7 border-t border-neutral-800/70 pt-3.5">
-      <Stat value={fmtN(kpis(home, "ytd", dist).cases)} label="CEs year to date" />
-      <Stat value={fmtN(kpis(home, "ytd", dist).casesLy)} label="Same days last year" />
-      <div className="flex flex-col gap-0.5">
-        <span className="text-xl">
-          <Change value={pctChange(kpis(home, "ytd", dist).cases, kpis(home, "ytd", dist).casesLy)} />
-        </span>
-        <span className="text-[11px] text-neutral-500">Change</span>
-      </div>
+      {noLy ? (
+        <Stat value={fmtN(sinceTotal)} label={`CEs since ${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)}`} />
+      ) : (
+        <>
+          <Stat value={fmtN(kpis(home, "ytd", dist).cases)} label="CEs year to date" />
+          <Stat value={fmtN(kpis(home, "ytd", dist).casesLy)} label="Same days last year" />
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xl">
+              <Change value={pctChange(kpis(home, "ytd", dist).cases, kpis(home, "ytd", dist).casesLy)} />
+            </span>
+            <span className="text-[11px] text-neutral-500">Change</span>
+          </div>
+        </>
+      )}
       <Stat value={fmtN(best)} label={`Best month (${monthLabel(t.months[bestIdx] ?? t.months[0])})`} />
     </div>
-    {t.partial && <p className="text-[11px] text-neutral-500">* {monthLabel(t.months[11])} so far (through {fmtDay(home.as_of)}).</p>}
+    {t.partial && <p className="text-[11px] text-neutral-500">* {monthLabel(t.months[last])} so far (through {fmtDay(home.as_of)}).</p>}
   </section>
   );
 }

@@ -52,3 +52,9 @@ export const NO_INVENTORY_DISTRIBUTORS = ["Coast"];
 // rep Lance is gone, so no check-ins until a new rep is set up. To turn
 // check-ins back on, take the name out of this list.
 export const CHECKINS_OFF_DISTRIBUTORS: string[] = ["Mussetter"];
+
+// Distributors whose "CEs sold by month" chart starts the month they started
+// with us, with no last-year comparison (2026-11-30, per Chad: "the CE's month
+// chart for mussetter needs to start when mussetter came online, its confusing
+// with the comparison"). Mussetter's first LilyPad sales: September 2026.
+export const SALES_START_BY_DIST: Record<string, string> = { Mussetter: "2026-09" };
