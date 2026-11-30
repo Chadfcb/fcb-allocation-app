@@ -664,6 +664,9 @@ export default function DistributorPageClient({
     };
   }, [supabase, sacOn, version]);
   const sacIds = useMemo(() => new Set([...(sac?.slip ?? []), ...(sac?.lost ?? [])].map((a) => a.outlet_id)), [sac]);
+  // Old Saccani stores picked from Search accounts (Mussetter) — they open with
+  // the all-time Saccani pop-up.
+  const [searchSacIds, setSearchSacIds] = useState<Set<string>>(() => new Set());
   const hit = useHitList(supabase, hitKey, version, setErr);
   const hitIds = useMemo(() => new Set((hit?.accounts ?? []).map((a) => a.outlet_id)), [hit]);
   const top50Ids = useMemo(() => new Set((top50?.accounts ?? []).map((a) => a.outlet_id)), [top50]);
@@ -1310,7 +1313,14 @@ export default function DistributorPageClient({
           {/* Account search (the shared date buttons that sat here moved into
               each block, 2026-10-22). */}
           <div className="w-full">
-            <AccountSearch supabase={supabase} dist={dist} onPick={(id) => setOpenId(id)} />
+            <AccountSearch
+              supabase={supabase}
+              dist={dist}
+              onPick={(id, saccani) => {
+                if (saccani) setSearchSacIds((prev) => new Set(prev).add(id));
+                setOpenId(id);
+              }}
+            />
           </div>
 
           {/* Check-ins (2026-10-22): overall + maintenance route. Hidden when the
@@ -1603,8 +1613,8 @@ export default function DistributorPageClient({
         <AccountPopup
           supabase={supabase}
           outletId={openId}
-          allTime={oldBadIds.has(openId) || top50Ids.has(openId) || hitIds.has(openId) || sacIds.has(openId)}
-          allTimeFn={hitIds.has(openId) ? "hit_list_account" : top50Ids.has(openId) ? "superior_top50_account" : sacIds.has(openId) ? "mussetter_saccani_account" : oldCfg?.account}
+          allTime={oldBadIds.has(openId) || top50Ids.has(openId) || hitIds.has(openId) || sacIds.has(openId) || searchSacIds.has(openId)}
+          allTimeFn={hitIds.has(openId) ? "hit_list_account" : top50Ids.has(openId) ? "superior_top50_account" : sacIds.has(openId) || searchSacIds.has(openId) ? "mussetter_saccani_account" : oldCfg?.account}
           onClose={() => setOpenId(null)}
           onChanged={load}
         />
@@ -2063,8 +2073,10 @@ function BuyingAccountsPopup({
 // number ("#667"), city or address → this distributor's matching accounts →
 // pick one → the same account pop-up as anywhere else on the page. Searches
 // only this distributor's accounts (sales_territory_search checks access).
-function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof createClient>; dist: string; onPick: (outletId: string) => void }) {
+function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof createClient>; dist: string; onPick: (outletId: string, saccani: boolean) => void }) {
   const slug = dist.toLowerCase().trim().replace(/\s+/g, "-");
+  // Mussetter (2026-11-30): search also finds the old Saccani stores in its area.
+  const what = dist === "Mussetter" ? "Mussetter + old Saccani" : dist;
   const searchNew = useNewFeature(`feature:dist-account-search-${slug}`);
   const [q, setQ] = useState("");
   const [rows, setRows] = useState<SearchRow[] | null>(null);
@@ -2096,7 +2108,7 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
   }, [supabase, dist, q]);
 
   const pick = (r: SearchRow) => {
-    onPick(r.outlet_id);
+    onPick(r.outlet_id, !!r.saccani);
     setOpen(false);
     searchNew.dismiss();
   };
@@ -2132,8 +2144,8 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
               setOpen(false);
             }
           }}
-          placeholder={`Search ${dist} accounts — name, #store, city or address`}
-          aria-label={`Search ${dist} accounts`}
+          placeholder={`Search ${what} accounts — name, #store, city or address`}
+          aria-label={`Search ${what} accounts`}
           className={`min-h-9 w-full rounded-full border border-neutral-700 bg-neutral-950 py-1.5 pl-9 text-[13px] text-neutral-100 placeholder:text-neutral-500 focus:border-[#6abc46] focus:outline-none ${searchNew.isNew ? "pr-16" : "pr-3"}`}
         />
         {searchNew.isNew && (
@@ -2146,7 +2158,7 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
             {err ? (
               <p className="px-3 py-2 text-sm text-red-300">{err}</p>
             ) : rows.length === 0 ? (
-              <p className={`px-3 py-2 text-sm ${MUTED}`}>No {dist} accounts match &ldquo;{q.trim()}&rdquo;.</p>
+              <p className={`px-3 py-2 text-sm ${MUTED}`}>No {what} accounts match &ldquo;{q.trim()}&rdquo;.</p>
             ) : (
               rows.map((r, i) => (
                 <button
@@ -2159,13 +2171,20 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
                 >
                   <span className="flex items-center gap-2 text-sm text-neutral-100">
                     {r.name}
+                    {r.saccani && <span className="rounded bg-[#f0a63c]/20 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-[#f0a63c]">Saccani</span>}
                     {r.is_off && <span className="rounded bg-neutral-700 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-neutral-300">turned off</span>}
                   </span>
                   <span className={`text-[12px] ${MUTED}`}>
                     {[
                       r.city,
                       r.premise === "On" ? "On-premise" : r.premise === "Off" ? "Off-premise" : null,
-                      r.last_buy_date ? `last order ${fmtDay(r.last_buy_date)}` : "no orders on record",
+                      r.saccani
+                        ? r.saccani_last
+                          ? `last Saccani order ${fmtDay(r.saccani_last)}`
+                          : null
+                        : r.last_buy_date
+                          ? `last order ${fmtDay(r.last_buy_date)}`
+                          : "no orders on record",
                     ]
                       .filter(Boolean)
                       .join(" · ")}
@@ -2188,6 +2207,9 @@ interface SearchRow {
   premise: string | null;
   last_buy_date: string | null;
   is_off: boolean;
+  // Mussetter: an old Saccani store in Mussetter's area (sql/mussetter_saccani_search.sql).
+  saccani?: boolean;
+  saccani_last?: string | null;
 }
 
 export function AccountPopup({
