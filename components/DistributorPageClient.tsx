@@ -74,7 +74,7 @@ import {
   wbRows,
 } from "@/components/SalesDashboardHome";
 import { REP_BY_DISTRIBUTOR } from "@/lib/salesAccounts";
-import { DISTRIBUTOR_PAGES, FILE_INVENTORY_DISTRIBUTORS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
+import { CHECKINS_OFF_DISTRIBUTORS, DISTRIBUTOR_PAGES, FILE_INVENTORY_DISTRIBUTORS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
 import { CARRIED_DAYS, buildStoreReports, resolveLists, splitKey, statusFor, type DashOverview, type GapStore } from "@/lib/salesDashboard";
 import { loadGapStores } from "@/lib/salesGapMany";
 import { addDaysIso, brands, distColor, fmtDay, fmtN, kpis, pctChange, periodRange, winbacksIn, type DateRange, type HomeData, type Period } from "@/lib/salesDashHome";
@@ -571,6 +571,7 @@ export default function DistributorPageClient({
 
   // Check-ins follow their own block's buttons (counted back from today).
   const loadCheckins = useCallback(async () => {
+    if (CHECKINS_OFF_DISTRIBUTORS.includes(dist)) return;
     if (ckP.period === "custom" && !ckP.custom) return;
     const args =
       ckP.period === "custom" && ckP.custom
@@ -626,6 +627,9 @@ export default function DistributorPageClient({
   const actions = useActionItems(supabase, ov, resolved, version, dist);
 
   const rep = REP_BY_DISTRIBUTOR[dist] ?? null;
+  // Check-ins turned off for this distributor (no rep right now) — see
+  // CHECKINS_OFF_DISTRIBUTORS in lib/distributorPages.ts.
+  const checkinsOff = CHECKINS_OFF_DISTRIBUTORS.includes(dist);
   const pageSlug = DISTRIBUTOR_PAGES.find((p) => p.name === dist)?.slug ?? null;
   const hello = viewerName?.split(/\s+/)[0] ?? null;
   const gaps = (actions.rows ?? []).filter((r) => r.store.distributor === dist).sort((a, b) => b.impact - a.impact);
@@ -1208,7 +1212,9 @@ export default function DistributorPageClient({
             <AccountSearch supabase={supabase} dist={dist} onPick={(id) => setOpenId(id)} />
           </div>
 
-          {/* Check-ins (2026-10-22): overall + maintenance route */}
+          {/* Check-ins (2026-10-22): overall + maintenance route. Hidden when the
+              distributor is on CHECKINS_OFF_DISTRIBUTORS (2026-11-30). */}
+          {!checkinsOff && (
           <section className={`${CARD} flex min-w-0 flex-col gap-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1334,6 +1340,7 @@ export default function DistributorPageClient({
               </>
             )}
           </section>
+          )}
 
           <div className="flex flex-wrap gap-4">
             <section className={`${CARD} flex min-w-0 flex-[1_1_560px] flex-col gap-3`}>
@@ -1427,7 +1434,7 @@ export default function DistributorPageClient({
                   <Stat value={fmtN(k.atRisk)} label={`At risk · ${fmtN(k.atRiskCe)} CEs a year`} color="#f7c27a" />
                   <Stat value={fmtN(k.wentLost)} label="Went lost" color="#ff9a8a" />
                 </div>
-                {rep && (
+                {rep && !checkinsOff && (
                   <div className="flex flex-wrap gap-6 border-t border-neutral-800/70 pt-3">
                     <Stat value={myCheckins === null ? "—" : fmtN(myCheckins)} label={`${rep}'s check-ins · ${glLabel}`} />
                   </div>

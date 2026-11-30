@@ -46,3 +46,9 @@ export function distributorBySlug(slug: string): DistributorPage | null {
 // inventory at all yet (Chad, 2026-10-22: "a work in progress").
 export const FILE_INVENTORY_DISTRIBUTORS: string[] = [];
 export const NO_INVENTORY_DISTRIBUTORS = ["Coast"];
+
+// Distributors whose page hides check-ins (the Check-ins block and the rep's
+// check-ins tile in "at a glance"). Added 2026-11-30, per Chad: Mussetter's
+// rep Lance is gone, so no check-ins until a new rep is set up. To turn
+// check-ins back on, take the name out of this list.
+export const CHECKINS_OFF_DISTRIBUTORS: string[] = ["Mussetter"];
