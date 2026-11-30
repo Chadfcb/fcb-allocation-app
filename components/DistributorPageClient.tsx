@@ -663,6 +663,21 @@ export default function DistributorPageClient({
       cancelled = true;
     };
   }, [supabase, sacOn, version]);
+  // Mussetter's CEs by month: all sales in Mussetter's territory, any distributor
+  // (Chad 11/30). sql/mussetter_territory_monthly.sql.
+  const [terrMonthly, setTerrMonthly] = useState<{ month: string; ce: number }[] | null>(null);
+  useEffect(() => {
+    if (!sacOn) return;
+    let cancelled = false;
+    supabase.rpc("mussetter_territory_monthly").then(({ data, error }) => {
+      if (cancelled) return;
+      if (error) setErr(error.message);
+      else setTerrMonthly((data as { month: string; ce: number }[]) ?? []);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, sacOn, version]);
   const sacIds = useMemo(() => new Set([...(sac?.slip ?? []), ...(sac?.lost ?? [])].map((a) => a.outlet_id)), [sac]);
   // Old Saccani stores picked from Search accounts (Mussetter) — they open with
   // the all-time Saccani pop-up.
@@ -1562,7 +1577,22 @@ export default function DistributorPageClient({
           {/* Trend + what's selling */}
           <div className="flex flex-wrap gap-4">
             {/* Half the row each (Chad 11/30). */}
-            <CasesByMonth home={home} dist={dist} scope={dist} startMonth={SALES_START_BY_DIST[dist]} half />
+            {sacOn && !terrMonthly ? (
+              <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}>
+                <h2 className="text-[15px] font-semibold text-neutral-100">CEs sold by month</h2>
+                <p className={`py-4 text-sm ${MUTED}`}>Loading…</p>
+              </section>
+            ) : (
+            <CasesByMonth
+              home={home}
+              dist={dist}
+              scope={dist}
+              startMonth={SALES_START_BY_DIST[dist]}
+              half
+              monthly={sacOn ? terrMonthly : undefined}
+              monthlyLabel={sacOn ? "Mussetter territory · all distributors" : undefined}
+            />
+            )}
             <section className={`${CARD} flex min-w-0 flex-[1_1_480px] flex-col gap-3`}>
               <div className="flex items-start justify-between gap-2">
                 <div>

@@ -132,9 +132,12 @@ export function WhatsSellingList({ groups }: { groups: BeerGroup[] }) {
         <div key={g.product} className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2.5 text-[13.5px]">
             <span className="min-w-0 break-words font-semibold leading-snug text-neutral-100">{g.product}</span>
+            {/* Fixed-width number + change columns so every row lines up (Chad 11/30). */}
             <span className="flex shrink-0 items-center gap-2">
-              <span className="font-mono">{fmtN(g.ce)}</span>
-              <Change value={g.chg} />
+              <span className="w-12 text-right font-mono">{fmtN(g.ce)}</span>
+              <span className="inline-flex w-[78px] justify-end">
+                <Change value={g.chg} />
+              </span>
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-neutral-800/70">
@@ -145,8 +148,10 @@ export function WhatsSellingList({ groups }: { groups: BeerGroup[] }) {
               <div key={k.size} className="flex items-center justify-between gap-2 text-[12.5px]">
                 <span className={k.size ? "text-neutral-300" : "italic text-neutral-500"}>{k.pkg}</span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="font-mono text-neutral-300">{fmtN(k.ce)}</span>
-                  <Change value={k.chg} />
+                  <span className="w-12 text-right font-mono text-neutral-300">{fmtN(k.ce)}</span>
+                  <span className="inline-flex w-[78px] justify-end">
+                    <Change value={k.chg} />
+                  </span>
                 </span>
               </div>
             ))}
@@ -1219,11 +1224,31 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
 // last years numbers in white, and mussetters data in the green".
 // half: share the row 50/50 with the block next to it (distributor pages,
 // Chad 11/30: "make the whats selling block be half the page, same with ce's block").
-export function CasesByMonth({ home, dist, scope, startMonth, half = false }: { home: HomeData; dist: string; scope: string; startMonth?: string; half?: boolean }) {
+// monthly: use these month totals instead of the distributor's own sales — Mussetter
+// (Chad 11/30): "we have to do it by all sales for mussetters territory. Doesnt
+// matter who made the sale" (sql/mussetter_territory_monthly.sql).
+// monthlyLabel: what those totals are, for the subtitle.
+export function CasesByMonth({
+  home,
+  dist,
+  scope,
+  startMonth,
+  half = false,
+  monthly,
+  monthlyLabel,
+}: {
+  home: HomeData;
+  dist: string;
+  scope: string;
+  startMonth?: string;
+  half?: boolean;
+  monthly?: { month: string; ce: number }[] | null;
+  monthlyLabel?: string;
+}) {
   // Month under the mouse on the Cases sold by month chart (Chad 10/21: hover a
   // peak or valley to see what it is).
   const [hoverMonth, setHoverMonth] = useState<number | null>(null);
-  const full = trend(home, dist);
+  const full = trend(monthly ? ({ ...home, monthly: monthly.map((m) => ({ ...m, dist })) } as HomeData) : home, dist);
   const s0 = startMonth ? full.months.findIndex((m) => m.slice(0, 7) >= startMonth) : 0;
   const from = s0 < 0 ? full.months.length - 1 : s0;
   const t = { ...full, months: full.months.slice(from), ty: full.ty.slice(from), ly: full.ly.slice(from) };
@@ -1257,7 +1282,8 @@ export function CasesByMonth({ home, dist, scope, startMonth, half = false }: { 
       <div>
         <h2 className="text-[15px] font-semibold text-neutral-100">CEs sold by month</h2>
         <p className={`text-[12.5px] ${MUTED}`}>
-          {scope} · {started ? `since ${scope} started (${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)})` : "last 12 months"} · case equivalents (cans + kegs)
+          {monthlyLabel ?? scope} ·{" "}
+          {started ? `since ${scope} started (${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)})` : "last 12 months"} · case equivalents (cans + kegs)
         </p>
       </div>
       <div className="flex items-center gap-4 text-[12.5px]">
@@ -1396,7 +1422,7 @@ export function CasesByMonth({ home, dist, scope, startMonth, half = false }: { 
     <div className="flex flex-wrap gap-7 border-t border-neutral-800/70 pt-3.5">
       {started ? (
         <>
-          <Stat value={fmtN(sinceTotal)} label={`${scope} CEs since ${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)}`} color="#6abc46" />
+          <Stat value={fmtN(sinceTotal)} label={`${monthlyLabel ? "Territory" : scope} CEs since ${monthLabel(t.months[0])} ${t.months[0].slice(0, 4)}`} color="#6abc46" />
           <Stat value={fmtN(sinceLy)} label="Same months last year" color="#ffffff" />
           <div className="flex flex-col gap-0.5">
             <span className="text-xl">
