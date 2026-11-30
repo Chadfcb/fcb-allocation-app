@@ -728,9 +728,9 @@ export default function DistributorPageClient({
     },
     slost: {
       label: "(Saccani) Must win back",
-      desc: "90+ days, lost since 6/1/26",
+      desc: "90+ days, lost since 1/1/26",
       count: sac ? sac.lost.length : null,
-      rule: "Stores that bought from Saccani, last ordered 90+ days ago (on or after 6/1/2026), and haven't bought from Mussetter. Mussetter's area only. Biggest Saccani buyers first.",
+      rule: "Stores that bought from Saccani, last ordered 90+ days ago (on or after 1/1/2026), and haven't bought from Mussetter. Mussetter's area only. Biggest Saccani buyers first.",
     },
     gaps: { label: "Must-carry gaps", desc: "Chain stores not buying a must-carry item", count: actions.rows ? gaps.length : null, rule: "Stores not buying an item their chain says they must carry. Biggest first." },
     slip: { label: "Slipping now", desc: "61–90 day non-buy, all accounts", count: slip.length, rule: "61–90 days since their last order — still saveable. Biggest 12-month buyers first." },

@@ -17,7 +17,7 @@
 --   Slipping now        = last Saccani order 61–90 days before LilyPad's
 --                         latest sales date.
 --   Must win back       = last Saccani order 90+ days ago, on or after
---                         6/1/2026 (3 months before Mussetter came on board).
+--                         1/1/2026 (moved back from 6/1/2026 on 11/30, per Chad).
 --   Biggest Saccani buyers first.
 --
 -- What this file adds:
@@ -84,7 +84,7 @@ begin
       (select max(c.checkin_date) from public.sales_account_checkins c where c.outlet_id = k.outlet_id) as last_checkin,
       (select count(*) from public.sales_account_contacts c where c.outlet_id = k.outlet_id)::int as contacts,
       case when k.dark between 61 and 90 then 'slip'
-           when k.dark > 90 and k.last_sac >= date '2026-06-01' then 'lost' end as list
+           when k.dark > 90 and k.last_sac >= date '2026-01-01' then 'lost' end as list
     from keep k join public.sales_accounts a on a.outlet_id = k.outlet_id
   )
   select json_build_object(
@@ -114,7 +114,7 @@ $$;
 revoke all on function public.mussetter_saccani_lists() from public, anon;
 grant execute on function public.mussetter_saccani_lists() to authenticated;
 comment on function public.mussetter_saccani_lists() is
-  $c$[needs:dist_mussetter] Saccani stores in Mussetter's area that haven't bought from Mussetter: 'slip' = last Saccani order 61–90 days ago, 'lost' = 90+ days ago (since 6/1/2026). Each: name, city, premise, last Saccani order, days since, CEs bought from Saccani all time, last check-in, contacts count.$c$;
+  $c$[needs:dist_mussetter] Saccani stores in Mussetter's area that haven't bought from Mussetter: 'slip' = last Saccani order 61–90 days ago, 'lost' = 90+ days ago (since 1/1/2026). Each: name, city, premise, last Saccani order, days since, CEs bought from Saccani all time, last check-in, contacts count.$c$;
 
 -- ---------------------------------------------------------------------------
 -- Account pop-up for one of them: ALL-TIME purchases (with who sold it) and
