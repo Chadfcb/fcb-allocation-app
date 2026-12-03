@@ -15,7 +15,9 @@
 //                         progress · Completed · All. Click one → those
 //                         conversations (from Adam's and Ryan's emails). Each
 //                         card: what happened, Still to do, Notes (saves on
-//                         click away), Mark completed.
+//                         click away; each saved note is listed above the box
+//                         as "Chad - 12/3/26 - …"), Done? (moves it to Completed).
+//                         Each open block has Close ▲ in its corner.
 //   Chain Summary       — buttons: All distributors (set apart) + each
 //                         distributor. Click one → every chain with Stores,
 //                         Buying, Authorized items, Buying now (last 60 days),
@@ -84,6 +86,16 @@ interface Conversation {
   notes: string | null;
   completed_at: string | null;
   completed_by_name: string | null;
+  contact_name: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+}
+interface ConvNote {
+  id: string;
+  conversation_id: string;
+  note: string;
+  author_name: string | null;
+  created_at: string;
 }
 interface Line {
   chain: string;
@@ -221,49 +233,54 @@ function H({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 // ---------------------------------------------------------------------------
-// One conversation card: what happened, Still to do, Notes, Mark completed
+// One conversation card: what happened, Still to do, Notes, a Done button
 // ---------------------------------------------------------------------------
-function ConversationCard({
+export function ConversationCard({
   supabase,
   c,
   chainName,
   viewerName,
+  savedNotes,
+  phoneOnFile,
   onSaved,
+  onNoteAdded,
 }: {
   supabase: Supa;
   c: Conversation;
   chainName: string;
   viewerName: string | null;
+  savedNotes: ConvNote[];
+  phoneOnFile: string | null; // from Chain Classification "Who to call", when the email had none
   onSaved: (patch: Partial<Conversation> & { id: string }) => void;
+  onNoteAdded: (n: ConvNote) => void;
 }) {
   const st = STATUS_OF[c.status];
-  const [notes, setNotes] = useState(c.notes ?? "");
+  const [draft, setDraft] = useState("");
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
-  const save = async (patch: Partial<Conversation>) => {
-    const { data: u } = await supabase.auth.getUser();
-    const full = { ...patch, updated_at: new Date().toISOString(), updated_by: u.user?.id ?? null };
-    const { error } = await supabase.from("sales_chain_conversations").update(full).eq("id", c.id);
+  const firstName = viewerName?.trim().split(/\s+/)[0] || null;
+  // A saved note becomes its own line under "Saved Notes:" (Chad, 2026-12-03) and the box clears.
+  const saveNote = async () => {
+    const note = draft.trim();
+    if (!note) return;
+    const { data, error } = await supabase
+      .from("sales_chain_conversation_notes")
+      .insert({ conversation_id: c.id, note, author_name: firstName })
+      .select("id, conversation_id, note, author_name, created_at")
+      .single();
     if (error) {
       setMsg({ text: `Couldn't save: ${error.message}`, bad: true });
-      return false;
+      return;
     }
-    onSaved({ id: c.id, ...patch });
-    return true;
-  };
-  const saveNotes = async () => {
-    if (notes === (c.notes ?? "")) return;
-    if (await save({ notes: notes.trim() || null })) setMsg({ text: "Saved", bad: false });
+    setDraft("");
+    setMsg({ text: "Saved", bad: false });
+    onNoteAdded(data as ConvNote);
   };
   const complete = async () => {
     setBusy(true);
+    if (draft.trim()) await saveNote();
     const { data: u } = await supabase.auth.getUser();
-    const patch: Partial<Conversation> & Record<string, unknown> = {
-      status: "completed",
-      completed_at: new Date().toISOString(),
-      completed_by_name: viewerName,
-      ...(notes !== (c.notes ?? "") ? { notes: notes.trim() || null } : {}),
-    };
+    const patch: Partial<Conversation> = { status: "completed", completed_at: new Date().toISOString(), completed_by_name: viewerName };
     const { error } = await supabase
       .from("sales_chain_conversations")
       .update({ ...patch, completed_by: u.user?.id ?? null, updated_at: new Date().toISOString(), updated_by: u.user?.id ?? null })
@@ -272,49 +289,100 @@ function ConversationCard({
     if (error) setMsg({ text: `Couldn't save: ${error.message}`, bad: true });
     else onSaved({ id: c.id, ...patch });
   };
+  const who = c.contact_name || "Their";
+  const phone = c.contact_phone || phoneOnFile;
+  const LABEL = "font-semibold text-neutral-400";
   return (
     <div className="rounded-xl border border-neutral-800 border-l-[5px] bg-black/25 px-4 py-3.5" style={{ borderLeftColor: `rgb(${st.rgb})` }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-[17px] font-extrabold text-neutral-100">
-          {chainName} <span className="font-normal text-neutral-300">— {c.subject}</span>
-        </div>
-        <span className="whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-bold" style={{ color: st.text, borderColor: `rgba(${st.rgb},.45)` }}>
+        <div className="text-2xl font-extrabold text-neutral-50">{chainName}</div>
+        <span className="whitespace-nowrap rounded-full border px-3 py-0.5 text-sm font-bold" style={{ color: st.text, borderColor: `rgba(${st.rgb},.45)` }}>
           {st.label}
         </span>
       </div>
-      <div className={`text-sm ${MUTED}`}>
-        {c.people ? `With ${c.people} · ` : ""}last email {fdate(c.email_date)} · from {c.mailbox}&apos;s mailbox
-      </div>
-      <div className="mt-1.5 text-[15px] text-neutral-100">{c.what_happened}</div>
-      <div className="mt-2 rounded-lg bg-white/[0.04] px-3 py-2 text-[15px] text-neutral-100">
-        <b>Still to do:</b> {c.still_to_do}
-      </div>
-      <textarea
-        value={notes}
-        onChange={(e) => {
-          setNotes(e.target.value);
-          setMsg(null);
-        }}
-        onBlur={saveNotes}
-        rows={2}
-        placeholder="Notes — type here, saves when you click away"
-        aria-label={`Notes for ${chainName} — ${c.subject}`}
-        className="mt-2.5 w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-[15px] text-neutral-100 placeholder:text-neutral-500 focus:border-[#6abc46] focus:outline-none"
-      />
+      {/* In Chad's order (2026-12-03): who · their email · their phone · whose email · date ·
+          what it was about · what's next · saved notes · notes box. Email/phone are plain text. */}
+      <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-[17px] leading-snug sm:grid-cols-[250px_1fr]">
+        <dt className={LABEL}>Who was in the email</dt>
+        <dd className="text-neutral-100">{c.people || "—"}</dd>
+        {c.contact_email && (
+          <>
+            <dt className={LABEL}>{who}&apos;s email</dt>
+            <dd className="break-all text-neutral-100 select-all">{c.contact_email}</dd>
+          </>
+        )}
+        {phone && (
+          <>
+            <dt className={LABEL}>{who}&apos;s phone</dt>
+            <dd className="text-neutral-100">{phone}</dd>
+          </>
+        )}
+        <dt className={LABEL}>Whose email was it in</dt>
+        <dd className="text-neutral-100">{c.mailbox}&apos;s email</dd>
+        <dt className={LABEL}>Date of last email</dt>
+        <dd className="text-neutral-100">{fdate(c.email_date)}</dd>
+        <dt className={LABEL}>What the email was about</dt>
+        <dd className="text-neutral-100">{c.what_happened}</dd>
+        <dt className={LABEL}>What&apos;s next to do</dt>
+        <dd className="rounded-lg bg-white/[0.04] px-2.5 py-1 font-semibold text-neutral-50">{c.still_to_do}</dd>
+        {savedNotes.length > 0 && (
+          <>
+            <dt className={LABEL}>Saved Notes:</dt>
+            <dd className="flex flex-col gap-1 text-neutral-100">
+              {savedNotes.map((n) => (
+                <div key={n.id}>
+                  {n.author_name || "Note"} - {shortDate(n.created_at)} - {n.note}
+                </div>
+              ))}
+            </dd>
+          </>
+        )}
+        <dt className={`pt-2 ${LABEL}`}>Notes</dt>
+        <dd>
+          <textarea
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setMsg(null);
+            }}
+            onBlur={saveNote}
+            rows={2}
+            placeholder="Type a note here — it saves when you click away"
+            aria-label={`Notes for ${chainName} — ${c.subject}`}
+            className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2 text-[17px] text-neutral-100 placeholder:text-neutral-500 focus:border-[#6abc46] focus:outline-none"
+          />
+        </dd>
+      </dl>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <span className={`text-sm ${msg?.bad ? "text-red-300" : "text-[#9edc7f]"}`}>{msg?.text ?? ""}</span>
+        <span className={`text-base ${msg?.bad ? "text-red-300" : "text-[#9edc7f]"}`}>{msg?.text ?? ""}</span>
         {c.status === "completed" ? (
-          <span className={`text-sm ${MUTED}`}>
+          <span className={`text-base ${MUTED}`}>
             Completed{c.completed_at ? ` ${fdate(c.completed_at)}` : ""}
             {c.completed_by_name ? ` by ${c.completed_by_name}` : ""}
           </span>
         ) : (
-          <button type="button" disabled={busy} onClick={complete} className={GREEN_BTN}>
-            ✓ {busy ? "Saving…" : "Mark completed"}
+          <button type="button" disabled={busy} onClick={complete} className={GREEN_BTN.replace("min-h-10", "min-h-11").replace("text-sm", "text-base")}>
+            ✓ {busy ? "Saving…" : "Done?"}
           </button>
         )}
       </div>
     </div>
+  );
+}
+
+// 12/3/26 — the date on a saved note.
+function shortDate(iso: string) {
+  const d = new Date(iso);
+  return `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear()).slice(-2)}`;
+}
+
+// The small "Close ▲" button in a block's top-right corner (Chad, 2026-12-03:
+// "something here in the corner, that allows us to collapse each block").
+function CloseButton({ id, onClick }: { id: string; onClick: () => void }) {
+  return (
+    <button id={id} type="button" onClick={onClick} className={SOFT_BTN}>
+      Close ▲
+    </button>
   );
 }
 
@@ -329,6 +397,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [classChains, setClassChains] = useState<ClassChain[]>([]);
   const [contacts, setContacts] = useState<ClassContact[]>([]);
   const [convs, setConvs] = useState<Conversation[] | null>(null);
+  const [convNotes, setConvNotes] = useState<ConvNote[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [convErr, setConvErr] = useState<string | null>(null);
   const [pick, setPick] = useState<ConvStatus | "all" | null>(null); // Chain Conversations: closed until a button is clicked
@@ -337,15 +406,16 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [open, setOpen] = useState<string | null>(null); // chain page
 
   const load = useCallback(async () => {
-    const [o, s, cc, ct, cv] = await Promise.all([
+    const [o, s, cc, ct, cv, cn] = await Promise.all([
       supabase.rpc("sales_dash_overview"),
       supabase.rpc("sales_chain_summary", { p_distributors: null }),
       supabase.from("sales_chain_class").select("id, chain, tier, notes").order("chain"),
       supabase.from("sales_chain_class_contacts").select("id, chain_id, name, title, email, phone, notes, sort").order("sort"),
       supabase
         .from("sales_chain_conversations")
-        .select("id, chain_id, email_date, mailbox, people, subject, what_happened, still_to_do, status, notes, completed_at, completed_by_name")
+        .select("id, chain_id, email_date, mailbox, people, subject, what_happened, still_to_do, status, notes, completed_at, completed_by_name, contact_name, contact_email, contact_phone")
         .order("email_date", { ascending: false }),
+      supabase.from("sales_chain_conversation_notes").select("id, conversation_id, note, author_name, created_at").order("created_at"),
     ]);
     setErr(o.error?.message ?? s.error?.message ?? null);
     if (o.data) setOv(o.data as DashOverview);
@@ -358,6 +428,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     setContacts((ct.data as ClassContact[]) ?? []);
     setConvErr(cv.error ? cv.error.message : null);
     setConvs(cv.error ? [] : ((cv.data as Conversation[]) ?? []));
+    setConvNotes((cn.data as ConvNote[]) ?? []);
   }, [supabase]);
 
   useEffect(() => {
@@ -464,6 +535,22 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
             .sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.email_date.localeCompare(a.email_date)),
     [convs, pick],
   );
+  const notesOf = useMemo(() => {
+    const m = new Map<string, ConvNote[]>();
+    for (const n of convNotes) m.set(n.conversation_id, [...(m.get(n.conversation_id) ?? []), n]);
+    return m;
+  }, [convNotes]);
+  const addNote = (n: ConvNote) => setConvNotes((ns) => [...ns, n]);
+  // Phone from Chain Classification "Who to call" when the email signature had none.
+  const phoneFor = useCallback(
+    (c: Conversation) => {
+      const em = c.contact_email?.split(" ")[0].toLowerCase();
+      const nm = c.contact_name?.toLowerCase();
+      const k = contacts.find((x) => x.phone && ((em && x.email?.toLowerCase() === em) || (nm && x.name?.trim().toLowerCase() === nm)));
+      return k?.phone ?? null;
+    },
+    [contacts],
+  );
   const updateConv = (patch: Partial<Conversation> & { id: string }) => setConvs((cs) => (cs ?? []).map((c) => (c.id === patch.id ? { ...c, ...patch } : c)));
 
   const makeSummaryFile = async () =>
@@ -522,13 +609,19 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
           asOf={asOf}
           onBack={() => openChain(null)}
           onConvSaved={updateConv}
+          notesOf={notesOf}
+          phoneFor={phoneFor}
+          onNoteAdded={addNote}
           onNotesSaved={load}
         />
       ) : (
         <>
           {/* Chain Conversations — closed until a button is clicked */}
           <section className={`${CARD} flex flex-col gap-3`}>
-            <h2 className="text-xl font-bold text-neutral-100">Chain Conversations</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-bold text-neutral-100">Chain Conversations</h2>
+              {pick && <CloseButton id="chains-conv-close" onClick={() => setPick(null)} />}
+            </div>
             <span className={HOWTO}>Click a button to see those conversations. They come from Adam&apos;s and Ryan&apos;s emails with the chains.</span>
             {convErr ? (
               <p className="text-sm text-red-300">Couldn&apos;t load the conversations: {convErr}</p>
@@ -574,7 +667,10 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                       c={c}
                       chainName={classById.get(c.chain_id)?.chain ?? "Chain"}
                       viewerName={viewerName}
+                      savedNotes={notesOf.get(c.id) ?? []}
+                      phoneOnFile={phoneFor(c)}
                       onSaved={updateConv}
+                      onNoteAdded={addNote}
                     />
                   ))
                 )}
@@ -586,7 +682,12 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
           <section className={`${CARD} flex flex-col gap-3`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-xl font-bold text-neutral-100">Chain Summary</h2>
-              {dist && lines.length > 0 && <DownloadMenu id="chains-summary-download" make={makeSummaryFile} />}
+              {dist && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {lines.length > 0 && <DownloadMenu id="chains-summary-download" make={makeSummaryFile} />}
+                  <CloseButton id="chains-summary-close" onClick={() => setDist(null)} />
+                </div>
+              )}
             </div>
             <span className={HOWTO}>Pick a distributor to see its chains.</span>
             <div className="flex flex-wrap items-stretch gap-3">
@@ -695,6 +796,9 @@ function ChainPage({
   onBack,
   onConvSaved,
   onNotesSaved,
+  notesOf,
+  phoneFor,
+  onNoteAdded,
 }: {
   supabase: Supa;
   chain: string;
@@ -709,6 +813,9 @@ function ChainPage({
   asOf: string | null;
   onBack: () => void;
   onConvSaved: (patch: Partial<Conversation> & { id: string }) => void;
+  notesOf: Map<string, ConvNote[]>;
+  phoneFor: (c: Conversation) => string | null;
+  onNoteAdded: (n: ConvNote) => void;
   onNotesSaved: () => void;
 }) {
   const known = ov.chains.some((c) => c.chain === chain);
@@ -834,7 +941,17 @@ function ChainPage({
         ) : (
           <div className="flex flex-col gap-3">
             {mine.map((c) => (
-              <ConversationCard key={`${c.id}-${c.status}`} supabase={supabase} c={c} chainName={cls?.chain ?? chain} viewerName={viewerName} onSaved={onConvSaved} />
+              <ConversationCard
+                key={`${c.id}-${c.status}`}
+                supabase={supabase}
+                c={c}
+                chainName={cls?.chain ?? chain}
+                viewerName={viewerName}
+                savedNotes={notesOf.get(c.id) ?? []}
+                phoneOnFile={phoneFor(c)}
+                onSaved={onConvSaved}
+                onNoteAdded={onNoteAdded}
+              />
             ))}
           </div>
         )}
