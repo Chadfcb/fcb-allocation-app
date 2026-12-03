@@ -103,6 +103,11 @@ function addrText(a: AddressObject | AddressObject[] | undefined): string {
   const list = Array.isArray(a) ? a : a ? [a] : [];
   return list.map((x) => x.text).filter(Boolean).join(", ");
 }
+// Names only (falls back to the address when there's no name).
+function namesText(a: AddressObject | AddressObject[] | undefined): string {
+  const list = Array.isArray(a) ? a : a ? [a] : [];
+  return list.flatMap((x) => x.value ?? []).map((v) => v.name?.trim() || v.address || "").filter(Boolean).join(", ");
+}
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const MAX_ATTACH_BYTES = 20 * 1024 * 1024; // Gmail's limit is 25 MB per email
@@ -245,7 +250,7 @@ export async function checkChainMailIfDue(admin: SupabaseClient, opts: { force?:
           const { data: dup } = await admin.from("sales_chain_conversation_emails").select("id").eq("message_id", messageId).maybeSingle();
           if (dup) continue;
           const subject = p.subject ?? "(no subject)";
-          const fromText = addrText(p.from);
+          const fromText = namesText(p.from);
           const snippet = firstLines(p.text ?? "");
           const sender = (Array.isArray(p.from) ? p.from[0] : p.from)?.value?.[0];
           // Same subject → that conversation; otherwise a new one (Needs follow-up).
