@@ -14,6 +14,15 @@
 --   ce_all    = their CEs, all the sales history we have
 -- Hidden products are left out. CEs are the store's own sales history, whoever
 -- delivered them.
+--
+-- Fix 2026-12-03 (same day): the first version timed out on the live site
+-- ("canceling statement due to statement timeout"). Cause, from the query
+-- plan: the "leave out hidden products" step (NOT EXISTS) made the database
+-- guess only 1 sales row would be left (really ~110,000), so it checked every
+-- sales row against all ~5,000 chain stores one by one (~600 million checks,
+-- still running after 2 minutes). Now the sales are matched to the chain
+-- store list with a normal join and hidden products are left out with a
+-- plain list check — 1.4 seconds for every distributor on the live data.
 
 create or replace function public.sales_chain_summary(p_distributors text[])
 returns json
@@ -25,12 +34,14 @@ as $$
 declare
   result json;
   v_as_of date;
+  v_hidden text[];
 begin
   if not public.sales_can_see(case when p_distributors is null or cardinality(p_distributors) = 0 then null else p_distributors end) then
     raise exception 'You don''t have access to the Sales Dashboard.';
   end if;
   select as_of into v_as_of from public.sales_data_meta where id = 1;
   v_as_of := coalesce(v_as_of, current_date);
+  v_hidden := coalesce(array(select h.product from public.sales_product_hidden h), '{}');
 
   with st as (
     select m.chain, a.outlet_id, coalesce(a.distributor, '(none)') as distributor
@@ -46,9 +57,9 @@ begin
            sum(x.ce) filter (where x.month > (date_trunc('month', v_as_of) - interval '12 months')) as ce12,
            sum(x.ce) as ce_all
     from public.sales_account_sales x
-    where x.outlet_id in (select outlet_id from st)
-      and x.ce > 0
-      and not exists (select 1 from public.sales_product_hidden h where h.product = x.product)
+    join public.sales_chain_member_cache cm on cm.outlet_id = x.outlet_id
+    where x.ce > 0
+      and x.product <> all (v_hidden)
     group by x.outlet_id
   ),
   r as (

@@ -133,6 +133,9 @@ const NEW_SIDEBAR_IDS: string[] = [
   // Sales Dashboard — new page under MAIN, right below Tanks (2026-10-08),
   // per Chad.
   "/sales-dashboard",
+  // Chains Dashboard — new page under MAIN, right below Sales Dashboard
+  // (2026-12-03), per Chad: a simple chains-only page for the sales manager.
+  "/chains-dashboard",
   // Distributors — new Departments category below Sales, one page per
   // distributor (2026-10-22), per Chad. Replaces My Territory. The
   // Distributors button itself lights up from these automatically.
@@ -1051,6 +1054,16 @@ export default function Sidebar({
                       <IconChart />
                       Sales Dashboard
                       {showsNew("/sales-dashboard") && <NewBadge />}
+                    </Link>
+                  )}
+
+                  {/* Chains Dashboard (2026-12-03) — simple chains-only page for
+                      the sales manager. Same "Sales Dashboard" access. */}
+                  {can("sales_dashboard") && (
+                    <Link href="/chains-dashboard" className={topLinkClass("/chains-dashboard")} onClick={() => dismissNew("/chains-dashboard")}>
+                      <IconChart />
+                      Chains Dashboard
+                      {showsNew("/chains-dashboard") && <NewBadge />}
                     </Link>
                   )}
 

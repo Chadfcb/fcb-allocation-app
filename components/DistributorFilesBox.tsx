@@ -13,6 +13,11 @@
 // the sales dashboard, id like to throw files in there too"). Same box with
 // dist = "Sales Dashboard", storage folder sales-dashboard/, gated by Sales
 // Dashboard access. SQL: sql/sales_dashboard_files.sql.
+//
+// Chains Dashboard Drop Box (2026-12-03, per Chad): same box with
+// dist = "Chains Dashboard", folder chains-dashboard/, Sales Dashboard access
+// (sql/chains_dashboard_files.sql). Its "Download Spreadsheet → Add to Drop Box"
+// buttons hand a made spreadsheet to this box through FILES_ADD_EVENT.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -21,8 +26,12 @@ import type { DistributorFile } from "@/lib/types/db";
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
 import { fileExtension, fileIcon, formatBytes, isImageFile, storageFileName } from "@/lib/events";
+import ChainsDropHole, { holeClass, holeDraggingClass } from "@/components/ChainsDropHole";
 
 export const DISTRIBUTOR_FILES_BUCKET = "distributor-files";
+// Another part of the page can save files into a box: window.dispatchEvent(
+// new CustomEvent(FILES_ADD_EVENT, { detail: { slug, files: File[] } })).
+export const FILES_ADD_EVENT = "fcb:files-add";
 const PREVIEW_ROWS = 500;
 
 type SheetPreview = { rows: string[][]; total: number };
@@ -80,11 +89,15 @@ export default function DistributorFilesBox({
   slug,
   viewerName,
   featureId,
+  look = "strip",
+  title,
 }: {
   dist: string; // whose files: a distributor name, or "Sales Dashboard"
   slug: string; // storage folder: the page slug (the-localist, sales-dashboard)
   viewerName: string | null;
   featureId?: string; // New! tag id (default: feature:dist-files-<slug>)
+  look?: "strip" | "hole"; // "hole" = the Chains Dashboard's sunken Drop Box (ChainsDropHole)
+  title?: string; // box title for look="hole" (default "<dist> Files")
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [files, setFiles] = useState<DistributorFile[]>([]);
@@ -180,6 +193,22 @@ export default function DistributorFilesBox({
     );
     await load();
   }
+
+  // Files handed over by the page (Add to Drop Box) → save them and open the list.
+  const uploadRef = useRef(upload);
+  useEffect(() => {
+    uploadRef.current = upload;
+  });
+  useEffect(() => {
+    const onAdd = (e: Event) => {
+      const d = (e as CustomEvent<{ slug?: string; files?: File[] }>).detail;
+      if (!d || d.slug !== slug || !d.files?.length) return;
+      setOpen(true);
+      void uploadRef.current(d.files);
+    };
+    window.addEventListener(FILES_ADD_EVENT, onAdd);
+    return () => window.removeEventListener(FILES_ADD_EVENT, onAdd);
+  }, [slug]);
 
   async function signedUrl(path: string): Promise<string | null> {
     const { data } = await supabase.storage.from(DISTRIBUTOR_FILES_BUCKET).createSignedUrl(path, 300);
@@ -298,6 +327,38 @@ export default function DistributorFilesBox({
           e.target.value = "";
         }}
       />
+      {look === "hole" ? (
+        <div className="flex flex-col gap-1.5">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={`${title ?? `${dist} Files`}: drag files here, or click to see them`}
+            {...(open ? {} : dropProps)}
+            onClick={() => {
+              setOpen(true);
+              isNew.dismiss();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setOpen(true);
+                isNew.dismiss();
+              }
+            }}
+            className={`${holeClass} ${dragging && !open ? holeDraggingClass : ""}`}
+          >
+            <ChainsDropHole
+              title={title ?? `${dist} Files`}
+              howTo={uploading ?? (dragging && !open ? `Drop to save to ${title ?? dist}` : "Drag Files here, or click to see them")}
+              count={count}
+              loading={loading}
+              dragging={dragging && !open}
+              badge={isNew.isNew ? <NewBadge inline /> : undefined}
+            />
+          </div>
+          {msg && !open && <p className={`text-[13px] ${msg.bad ? "text-red-300" : "text-[#9be07c]"}`}>{msg.text}</p>}
+        </div>
+      ) : (
       <div className="flex flex-col gap-1.5">
         <button
           type="button"
@@ -334,6 +395,7 @@ export default function DistributorFilesBox({
           <p className={`text-[13px] ${msg.bad ? "text-red-300" : "text-[#9be07c]"}`}>{msg.text}</p>
         )}
       </div>
+      )}
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" onClick={() => setOpen(false)}>
