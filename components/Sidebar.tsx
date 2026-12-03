@@ -604,6 +604,32 @@ export default function Sidebar({
       window.removeEventListener("fcb-replies-changed", onFocus);
     };
   }, [supabase]);
+  // Chains Dashboard (2026-12-03, per Chad: "a notification if there is a new
+  // email to the chains thread"): red number = conversations with a new email
+  // this person hasn't seen (sql/chains_dashboard_mail.sql). Same refresh rhythm.
+  const [chainNew, setChainNew] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.rpc("chains_new_email_count");
+        if (!cancelled && !error) setChainNew(Number(data) || 0);
+      } catch {
+        // No badge if it can't be read.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 5 * 60000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("fcb-chains-seen", onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("fcb-chains-seen", onFocus);
+    };
+  }, [supabase]);
   const distReplyCount = (label: string) => replyCounts.byDist[label] ?? 0;
   const replyBadge = (n: number) =>
     n > 0 ? (
@@ -1064,6 +1090,14 @@ export default function Sidebar({
                       <IconChart />
                       Chains Dashboard
                       {showsNew("/chains-dashboard") && <NewBadge />}
+                      {chainNew > 0 && (
+                        <span
+                          className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white"
+                          title={`${chainNew} chain conversation${chainNew === 1 ? "" : "s"} with a new email`}
+                        >
+                          {chainNew}
+                        </span>
+                      )}
                     </Link>
                   )}
 

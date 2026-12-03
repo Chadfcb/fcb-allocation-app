@@ -2,6 +2,7 @@ import { timingSafeEqual } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processEmailQueue } from "@/lib/email/queue";
 import { checkRepliesIfDue } from "@/lib/email/replies";
+import { checkChainMailIfDue } from "@/lib/email/chainMailboxes";
 
 // Email Studio's sender (added 2026-10-30). Called every 5 minutes by
 // Supabase's own scheduler (pg_cron job "fcb-email-sender", set up by
@@ -24,7 +25,15 @@ async function handle(request: Request) {
   const result = await processEmailQueue(admin);
   // Replies (2026-11-25): opens Ernie's inbox once an hour, not every 5 minutes.
   const replies = await checkRepliesIfDue(admin);
-  return Response.json({ ...result, replies });
+  // Chains Dashboard (2026-12-03): Adam's and Ryan's mailboxes, once an hour,
+  // for new emails to/from the chains (lib/email/chainMailboxes.ts).
+  let chainMail: unknown = null;
+  try {
+    chainMail = await checkChainMailIfDue(admin);
+  } catch (e) {
+    chainMail = { error: e instanceof Error ? e.message : String(e) };
+  }
+  return Response.json({ ...result, replies, chainMail });
 }
 
 export const POST = handle;

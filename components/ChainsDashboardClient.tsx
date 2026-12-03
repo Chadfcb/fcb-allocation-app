@@ -89,6 +89,9 @@ interface Conversation {
   contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
+  new_email_at: string | null;
+  new_email_from: string | null;
+  new_email_subject: string | null;
 }
 interface ConvNote {
   id: string;
@@ -242,6 +245,7 @@ export function ConversationCard({
   viewerName,
   savedNotes,
   phoneOnFile,
+  isNew,
   onSaved,
   onNoteAdded,
 }: {
@@ -251,6 +255,7 @@ export function ConversationCard({
   viewerName: string | null;
   savedNotes: ConvNote[];
   phoneOnFile: string | null; // from Chain Classification "Who to call", when the email had none
+  isNew: boolean; // a new email came in that this person hasn't seen
   onSaved: (patch: Partial<Conversation> & { id: string }) => void;
   onNoteAdded: (n: ConvNote) => void;
 }) {
@@ -259,6 +264,33 @@ export function ConversationCard({
   const [msg, setMsg] = useState<{ text: string; bad: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const firstName = viewerName?.trim().split(/\s+/)[0] || null;
+  // "New email" stays on while the card is on screen; seeing it clears it for
+  // this person next time (and the sidebar's red number).
+  const [showNew] = useState(isNew);
+  useEffect(() => {
+    if (!isNew) return;
+    void (async () => {
+      const { error } = await supabase
+        .from("sales_chain_conversation_seen")
+        .upsert({ conversation_id: c.id, seen_at: new Date().toISOString() }, { onConflict: "user_id,conversation_id" });
+      if (!error) window.dispatchEvent(new Event("fcb-chains-seen"));
+    })();
+  }, [isNew, supabase, c.id]);
+  // "Forward to me": the newest email in this conversation, from Adam's/Ryan's mailbox, to my inbox.
+  const [fwd, setFwd] = useState<"idle" | "busy">("idle");
+  const forward = async () => {
+    setFwd("busy");
+    setMsg(null);
+    try {
+      const res = await fetch("/api/chains/forward", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: c.id }) });
+      const j = (await res.json().catch(() => ({}))) as { error?: string; to?: string; skipped?: string[] };
+      if (!res.ok) setMsg({ text: j.error ?? "Couldn't forward it.", bad: true });
+      else setMsg({ text: `Forwarded to ${j.to}${j.skipped?.length ? ` (too big to attach: ${j.skipped.join(", ")})` : ""}`, bad: false });
+    } catch {
+      setMsg({ text: "Couldn't forward it.", bad: true });
+    }
+    setFwd("idle");
+  };
   // A saved note becomes its own line under "Saved Notes:" (Chad, 2026-12-03) and the box clears.
   const saveNote = async () => {
     const note = draft.trim();
@@ -296,10 +328,22 @@ export function ConversationCard({
     <div className="rounded-xl border border-neutral-800 border-l-[5px] bg-black/25 px-4 py-3.5" style={{ borderLeftColor: `rgb(${st.rgb})` }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-2xl font-extrabold text-neutral-50">{chainName}</div>
-        <span className="whitespace-nowrap rounded-full border px-3 py-0.5 text-sm font-bold" style={{ color: st.text, borderColor: `rgba(${st.rgb},.45)` }}>
-          {st.label}
-        </span>
+        <div className="flex items-center gap-2">
+          {showNew && (
+            <span className="whitespace-nowrap rounded-full border border-red-400/60 bg-red-500/15 px-3 py-0.5 text-sm font-bold text-red-200">New email</span>
+          )}
+          <span className="whitespace-nowrap rounded-full border px-3 py-0.5 text-sm font-bold" style={{ color: st.text, borderColor: `rgba(${st.rgb},.45)` }}>
+            {st.label}
+          </span>
+        </div>
       </div>
+      {showNew && c.new_email_at && (
+        <div className="mt-1 text-[17px] font-semibold text-red-200">
+          New email {shortDate(c.new_email_at)}
+          {c.new_email_from ? ` from ${c.new_email_from}` : ""}
+          {c.new_email_subject ? ` — ${c.new_email_subject}` : ""}
+        </div>
+      )}
       {/* In Chad's order (2026-12-03): who · their email · their phone · whose email · date ·
           what it was about · what's next · saved notes · notes box. Email/phone are plain text. */}
       <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-[17px] leading-snug sm:grid-cols-[250px_1fr]">
@@ -355,6 +399,10 @@ export function ConversationCard({
       </dl>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <span className={`text-base ${msg?.bad ? "text-red-300" : "text-[#9edc7f]"}`}>{msg?.text ?? ""}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" disabled={fwd === "busy"} onClick={forward} className={SOFT_BTN.replace("min-h-10", "min-h-11").replace("text-sm", "text-base")}>
+            ✉ {fwd === "busy" ? "Forwarding…" : "Forward to me"}
+          </button>
         {c.status === "completed" ? (
           <span className={`text-base ${MUTED}`}>
             Completed{c.completed_at ? ` ${fdate(c.completed_at)}` : ""}
@@ -365,6 +413,7 @@ export function ConversationCard({
             ✓ {busy ? "Saving…" : "Done?"}
           </button>
         )}
+        </div>
       </div>
     </div>
   );
@@ -398,6 +447,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [contacts, setContacts] = useState<ClassContact[]>([]);
   const [convs, setConvs] = useState<Conversation[] | null>(null);
   const [convNotes, setConvNotes] = useState<ConvNote[]>([]);
+  const [seen, setSeen] = useState<Map<string, string>>(new Map()); // when I last saw each conversation (New email tag)
   const [err, setErr] = useState<string | null>(null);
   const [convErr, setConvErr] = useState<string | null>(null);
   const [pick, setPick] = useState<ConvStatus | "all" | null>(null); // Chain Conversations: closed until a button is clicked
@@ -406,16 +456,17 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [open, setOpen] = useState<string | null>(null); // chain page
 
   const load = useCallback(async () => {
-    const [o, s, cc, ct, cv, cn] = await Promise.all([
+    const [o, s, cc, ct, cv, cn, sn] = await Promise.all([
       supabase.rpc("sales_dash_overview"),
       supabase.rpc("sales_chain_summary", { p_distributors: null }),
       supabase.from("sales_chain_class").select("id, chain, tier, notes").order("chain"),
       supabase.from("sales_chain_class_contacts").select("id, chain_id, name, title, email, phone, notes, sort").order("sort"),
       supabase
         .from("sales_chain_conversations")
-        .select("id, chain_id, email_date, mailbox, people, subject, what_happened, still_to_do, status, notes, completed_at, completed_by_name, contact_name, contact_email, contact_phone")
+        .select("id, chain_id, email_date, mailbox, people, subject, what_happened, still_to_do, status, notes, completed_at, completed_by_name, contact_name, contact_email, contact_phone, new_email_at, new_email_from, new_email_subject")
         .order("email_date", { ascending: false }),
       supabase.from("sales_chain_conversation_notes").select("id, conversation_id, note, author_name, created_at").order("created_at"),
+      supabase.from("sales_chain_conversation_seen").select("conversation_id, seen_at"),
     ]);
     setErr(o.error?.message ?? s.error?.message ?? null);
     if (o.data) setOv(o.data as DashOverview);
@@ -429,6 +480,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     setConvErr(cv.error ? cv.error.message : null);
     setConvs(cv.error ? [] : ((cv.data as Conversation[]) ?? []));
     setConvNotes((cn.data as ConvNote[]) ?? []);
+    setSeen(new Map(((sn.data as { conversation_id: string; seen_at: string }[]) ?? []).map((x) => [x.conversation_id, x.seen_at])));
   }, [supabase]);
 
   useEffect(() => {
@@ -541,6 +593,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     return m;
   }, [convNotes]);
   const addNote = (n: ConvNote) => setConvNotes((ns) => [...ns, n]);
+  const isNew = useCallback((c: Conversation) => !!c.new_email_at && (!seen.get(c.id) || seen.get(c.id)! < c.new_email_at), [seen]);
   // Phone from Chain Classification "Who to call" when the email signature had none.
   const phoneFor = useCallback(
     (c: Conversation) => {
@@ -611,6 +664,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
           onConvSaved={updateConv}
           notesOf={notesOf}
           phoneFor={phoneFor}
+          isNew={isNew}
           onNoteAdded={addNote}
           onNotesSaved={load}
         />
@@ -669,6 +723,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                       viewerName={viewerName}
                       savedNotes={notesOf.get(c.id) ?? []}
                       phoneOnFile={phoneFor(c)}
+                      isNew={isNew(c)}
                       onSaved={updateConv}
                       onNoteAdded={addNote}
                     />
@@ -798,6 +853,7 @@ function ChainPage({
   onNotesSaved,
   notesOf,
   phoneFor,
+  isNew,
   onNoteAdded,
 }: {
   supabase: Supa;
@@ -815,6 +871,7 @@ function ChainPage({
   onConvSaved: (patch: Partial<Conversation> & { id: string }) => void;
   notesOf: Map<string, ConvNote[]>;
   phoneFor: (c: Conversation) => string | null;
+  isNew: (c: Conversation) => boolean;
   onNoteAdded: (n: ConvNote) => void;
   onNotesSaved: () => void;
 }) {
@@ -949,6 +1006,7 @@ function ChainPage({
                 viewerName={viewerName}
                 savedNotes={notesOf.get(c.id) ?? []}
                 phoneOnFile={phoneFor(c)}
+                isNew={isNew(c)}
                 onSaved={onConvSaved}
                 onNoteAdded={onNoteAdded}
               />
