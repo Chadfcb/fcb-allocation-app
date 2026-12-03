@@ -4,7 +4,8 @@
 // Opens on the dashboard home (added 2026-10-21, components/SalesDashboardHome.tsx):
 // the at-a-glance page. Quick links sit under the title (2026-10-28:
 // Distributor Inventory, Chain Gap Report, UPC's, POS, Account Finder —
-// components/SalesQuickLinks.tsx); the other tools sit in a Tools row at its bottom;
+// components/SalesQuickLinks.tsx; Chain Summary added 2026-12-03 —
+// components/SalesChainSummary.tsx); the other tools sit in a Tools row at its bottom;
 // opening one shows the tool tabs with Dashboard first. The home reloads on
 // its own when a LilyPad sync finishes (sales_data_meta in the live feed).
 // Tools:
@@ -33,6 +34,7 @@ import SalesQuickLinks from "@/components/SalesQuickLinks";
 import SalesDistInventory from "@/components/SalesDistInventory";
 import SalesAccountFinder from "@/components/SalesAccountFinder";
 import SalesChainClass from "@/components/SalesChainClass";
+import SalesChainSummary from "@/components/SalesChainSummary";
 import DistributorFilesBox from "@/components/DistributorFilesBox";
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
@@ -248,7 +250,7 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
   const [ov, setOv] = useState<DashOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class">("home");
+  const [tab, setTab] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class" | "sum">("home");
   // Account Finder pop-up (quick links, 2026-10-28).
   const [finder, setFinder] = useState(false);
   // Clicking a store on Action Items opens it in the Gap Report.
@@ -300,6 +302,7 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
     ["home", "Dashboard"],
     ["actions", actions.rows ? `Action Items (${actions.rows.length})` : "Action Items"],
     ["gap", "Chain Gap Report"],
+    ["sum", "Chain Summary"],
     ["setup", "Chain setup"],
     ["off", "Turned off accounts"],
     ["inv", "Distributor Inventory"],
@@ -332,6 +335,10 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
           setSetupStart("chains");
           setJump(null);
           setTab("gap");
+        }}
+        onSummary={() => {
+          setJump(null);
+          setTab("sum");
         }}
         onFinder={() => setFinder(true)}
         onClass={() => {
@@ -399,7 +406,7 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
           <div className="flex flex-wrap items-center gap-2 border-t border-neutral-800 pt-4">
             <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">Tools</span>
             {/* Chain Gap Report and Distributor Inventory moved to the quick links at the top (2026-10-28); Chain Classification lives there too (2026-11-04). */}
-            {TABS.filter(([k]) => k !== "home" && k !== "gap" && k !== "inv" && k !== "class").map(([k, label]) => (
+            {TABS.filter(([k]) => k !== "home" && k !== "gap" && k !== "sum" && k !== "inv" && k !== "class").map(([k, label]) => (
               <button
                 key={k}
                 id={`dash-tool-${k}`}
@@ -441,6 +448,18 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
           onFixMatching={() => {
             setSetupStart("items");
             setTab("setup");
+          }}
+        />
+      )}
+      {/* Chain Summary (2026-12-03): every chain per distributor; click a chain → Chain Gap Report. */}
+      {ov && tab === "sum" && (
+        <SalesChainSummary
+          supabase={supabase}
+          ov={ov}
+          version={version}
+          onOpenChain={(c, d) => {
+            setJump({ chain: c, dist: d, q: "", outlet: "", n: Date.now() });
+            setTab("gap");
           }}
         />
       )}

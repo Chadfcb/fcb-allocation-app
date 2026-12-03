@@ -6,6 +6,8 @@
 // buttons i want under the sales Dashboard."
 //   Distributor Inventory → the sales-friendly inventory tab (SalesDistInventory)
 //   Chain Gap Report      → the Gap Report tab
+//   Chain Summary         → every chain per distributor (SalesChainSummary, added
+//                           2026-12-03 for the sales manager)
 //   UPC's                 → a menu of the UPC's pages (brand → size); only for
 //                           people with UPC's access
 //   POS                   → Football POS; only for people with POS access
@@ -38,6 +40,7 @@ const ICONS = {
   pos: "M4 4h16v12H4zM8 20h8M12 16v4",
   find: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-3.5-3.5",
   cls: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
+  sum: "M4 4h16v16H4zM4 9h16M4 14h16M10 9v11",
 };
 
 export default function SalesQuickLinks({
@@ -46,6 +49,7 @@ export default function SalesQuickLinks({
   canPos,
   onInventory,
   onGap,
+  onSummary,
   onFinder,
   onClass,
 }: {
@@ -54,12 +58,14 @@ export default function SalesQuickLinks({
   canPos: boolean;
   onInventory: () => void;
   onGap: () => void;
+  onSummary: () => void;
   onFinder: () => void;
   onClass: () => void;
 }) {
   const invNew = useNewFeature("feature:sales-dist-inventory");
   const finderNew = useNewFeature("feature:sales-account-finder");
   const classNew = useNewFeature("feature:sales-chain-class");
+  const sumNew = useNewFeature("feature:sales-chain-summary");
   const [upcOpen, setUpcOpen] = useState(false);
   const upcRef = useRef<HTMLDivElement>(null);
 
@@ -98,6 +104,19 @@ export default function SalesQuickLinks({
       <button id="sales-link-gap" type="button" onClick={onGap} className={`${BTN} ${tab === "gap" ? ON : OFF}`}>
         <Icon d={ICONS.gap} />
         Chain Gap Report
+      </button>
+      <button
+        id="sales-link-chain-summary"
+        type="button"
+        onClick={() => {
+          sumNew.dismiss();
+          onSummary();
+        }}
+        className={`${BTN} ${tab === "sum" ? ON : OFF}`}
+      >
+        <Icon d={ICONS.sum} />
+        Chain Summary
+        {sumNew.isNew && <NewBadge inline />}
       </button>
       {canUpcs && (
         <div ref={upcRef} className="relative">

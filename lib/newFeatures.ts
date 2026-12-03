@@ -282,6 +282,13 @@ export const NEW_FEATURES: NewFeature[] = [
     added: "2026-10-28",
   },
   {
+    // Chain Summary (2026-12-03, per Chad — for Mark: every chain per distributor).
+    id: "feature:sales-chain-summary",
+    page: "/sales-dashboard",
+    label: "Sales Dashboard: Chain Summary (quick link) — every chain per distributor: stores, buying, buying now, CEs 12 months / all time; pick several distributors; Export one tab per distributor",
+    added: "2026-12-03",
+  },
+  {
     id: "feature:sales-chain-class",
     page: "/sales-dashboard",
     label: "Sales Dashboard: Chain Classification (quick link) — chains by tier T1–T4 with touch-base schedule and their buyers' contacts, editable, Export",
