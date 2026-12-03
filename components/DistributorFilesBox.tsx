@@ -34,7 +34,13 @@ export const DISTRIBUTOR_FILES_BUCKET = "distributor-files";
 export const FILES_ADD_EVENT = "fcb:files-add";
 const PREVIEW_ROWS = 500;
 
-type SheetPreview = { rows: string[][]; total: number };
+// Spreadsheet preview, laid out like the sheet itself (Chad, 2026-12-03: "i need
+// it to look how its laid out in the spreadsheet ... more landscape style"):
+// the sheet's own column widths, merged cells, bold / italics / font size /
+// text color / fill color / wrapping / alignment, row heights, every tab.
+type PCell = { t: string; st?: React.CSSProperties; cs?: number; rs?: number; skip?: boolean; wrap?: boolean };
+type PSheet = { name: string; widths: number[]; heights: (number | null)[]; rows: PCell[][]; total: number };
+export type SheetPreview = { sheets: PSheet[] };
 
 function fmtWhen(iso: string): string {
   const d = new Date(iso);
@@ -55,33 +61,199 @@ function cellText(v: unknown): string {
   return String(v);
 }
 
-// Reads the first sheet of an .xlsx or a .csv into rows for the preview.
-async function readSheet(blob: Blob, name: string): Promise<SheetPreview> {
+// Excel column letters → number (A=1, AA=27).
+function colNum(letters: string): number {
+  let n = 0;
+  for (const ch of letters.toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n;
+}
+function argbCss(c: unknown): string | undefined {
+  const argb = (c as { argb?: string } | undefined)?.argb;
+  if (!argb || argb.length < 6) return undefined;
+  return `#${argb.slice(-6)}`;
+}
+// Numbers shown the way the cell's format asks (money, %, commas, decimals).
+function fmtNumber(n: number, fmt: string | undefined): string {
+  const f = fmt ?? "";
+  const dec = (f.match(/0\.(0+)/)?.[1].length ?? (Number.isInteger(n) ? 0 : Math.min(2, String(n).split(".")[1]?.length ?? 0)));
+  if (f.includes("%")) return `${(n * 100).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec })}%`;
+  const body = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: f.includes(",") || !f });
+  const money = f.includes("$");
+  return `${n < 0 ? "-" : ""}${money ? "$" : ""}${body}`;
+}
+
+// Reads every tab of an .xlsx (or a .csv) for the preview.
+export async function readSheet(blob: Blob, name: string): Promise<SheetPreview> {
   const ext = fileExtension(name);
-  let rows: string[][] = [];
   if (ext === "csv") {
     const Papa = (await import("papaparse")).default;
     const parsed = Papa.parse<string[]>(await blob.text(), { skipEmptyLines: true });
-    rows = parsed.data.map((r) => r.map((c) => String(c ?? "")));
-  } else {
-    const ExcelJS = (await import("exceljs")).default;
-    const wb = new ExcelJS.Workbook();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await wb.xlsx.load((await blob.arrayBuffer()) as any);
-    const ws = wb.worksheets[0];
-    if (ws) {
-      let width = 0;
-      ws.eachRow((row) => {
-        const vals = (row.values as unknown[]).slice(1).map(cellText);
-        while (vals.length && !vals[vals.length - 1].trim()) vals.pop();
-        if (!vals.some((v) => v.trim())) return;
-        width = Math.max(width, vals.length);
-        rows.push(vals);
-      });
-      rows = rows.map((r) => [...r, ...Array(Math.max(0, width - r.length)).fill("")]);
-    }
+    const data = parsed.data.map((r) => r.map((c) => String(c ?? "")));
+    const width = Math.max(0, ...data.map((r) => r.length));
+    const widths = Array.from({ length: width }, (_, i) => Math.min(320, Math.max(64, ...data.slice(0, 200).map((r) => (r[i] ?? "").length * 7 + 12))));
+    const rows = data.slice(0, PREVIEW_ROWS).map((r, ri) =>
+      Array.from({ length: width }, (_, i) => ({ t: r[i] ?? "", st: ri === 0 ? { fontWeight: 700 } : undefined })),
+    );
+    return { sheets: [{ name: "Sheet1", widths, heights: rows.map(() => null), rows, total: data.length }] };
   }
-  return { rows: rows.slice(0, PREVIEW_ROWS + 1), total: Math.max(0, rows.length - 1) };
+  const ExcelJS = (await import("exceljs")).default;
+  const wb = new ExcelJS.Workbook();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await wb.xlsx.load((await blob.arrayBuffer()) as any);
+  const sheets: PSheet[] = [];
+  for (const ws of wb.worksheets) {
+    if (ws.state && ws.state !== "visible") continue;
+    // How far the sheet really goes (ignore empty trailing rows / columns).
+    let lastRow = 0;
+    let lastCol = 0;
+    ws.eachRow({ includeEmpty: false }, (row, r) => {
+      row.eachCell({ includeEmpty: false }, (cell, c) => {
+        if (cellText(cell.value).trim() || cell.fill) {
+          lastRow = Math.max(lastRow, r);
+          lastCol = Math.max(lastCol, c);
+        }
+      });
+    });
+    const merges: { r1: number; c1: number; r2: number; c2: number }[] = [];
+    for (const m of ((ws.model as { merges?: string[] }).merges ?? [])) {
+      const g = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/i.exec(m);
+      if (g) merges.push({ c1: colNum(g[1]), r1: +g[2], c2: colNum(g[3]), r2: +g[4] });
+    }
+    for (const m of merges) lastCol = Math.max(lastCol, m.c2);
+    const total = lastRow;
+    const nRows = Math.min(lastRow, PREVIEW_ROWS);
+    const defW = (ws.properties as { defaultColWidth?: number }).defaultColWidth ?? 8.43;
+    const widths: number[] = [];
+    for (let c = 1; c <= lastCol; c++) {
+      const col = ws.getColumn(c);
+      widths.push(col.hidden ? 0 : Math.round((col.width ?? defW) * 7 + 5));
+    }
+    const heights: (number | null)[] = [];
+    const rows: PCell[][] = [];
+    for (let r = 1; r <= nRows; r++) {
+      const row = ws.getRow(r);
+      heights.push(row.hidden ? 0 : row.height ? Math.round(row.height * 1.333) : null);
+      const cells: PCell[] = [];
+      for (let c = 1; c <= lastCol; c++) {
+        const cell = row.getCell(c);
+        const v = cell.value as unknown;
+        const isNum = typeof v === "number" || (typeof v === "object" && v !== null && typeof (v as { result?: unknown }).result === "number");
+        const num = isNum ? (typeof v === "number" ? v : ((v as { result: number }).result)) : 0;
+        const t = isNum ? fmtNumber(num, cell.numFmt) : cellText(v);
+        const st: React.CSSProperties = {};
+        const f = cell.font ?? {};
+        if (f.bold) st.fontWeight = 700;
+        if (f.italic) st.fontStyle = "italic";
+        if (f.underline) st.textDecoration = "underline";
+        if (f.size) st.fontSize = `${Math.round(f.size * 1.333)}px`;
+        const color = argbCss(f.color);
+        if (color && color !== "#000000") st.color = color;
+        const fill = cell.fill as { type?: string; pattern?: string; fgColor?: unknown } | undefined;
+        const bg = fill?.type === "pattern" && fill.pattern === "solid" ? argbCss(fill.fgColor) : undefined;
+        if (bg) st.background = bg;
+        const al = cell.alignment ?? {};
+        st.textAlign = (al.horizontal as React.CSSProperties["textAlign"]) ?? (isNum ? "right" : "left");
+        if (al.horizontal === "centerContinuous") st.textAlign = "center";
+        st.verticalAlign = al.vertical === "top" ? "top" : al.vertical === "middle" ? "middle" : "bottom";
+        cells.push({ t, st, wrap: !!al.wrapText });
+      }
+      rows.push(cells);
+    }
+    // Merged cells span their columns / rows; the cells they cover are skipped.
+    for (const m of merges) {
+      if (m.r1 > nRows) continue;
+      const head = rows[m.r1 - 1]?.[m.c1 - 1];
+      if (!head) continue;
+      head.cs = m.c2 - m.c1 + 1;
+      head.rs = Math.min(m.r2, nRows) - m.r1 + 1;
+      for (let r = m.r1; r <= Math.min(m.r2, nRows); r++)
+        for (let c = m.c1; c <= m.c2; c++) if (r !== m.r1 || c !== m.c1) rows[r - 1][c - 1].skip = true;
+    }
+    // Like Excel, text that doesn't wrap runs on into the empty cells to its right.
+    for (const cells of rows) {
+      for (let i = 0; i < cells.length; i++) {
+        const x = cells[i];
+        if (x.skip || x.cs || x.wrap || !x.t || x.st?.background || x.st?.textAlign !== "left") continue;
+        let j = i + 1;
+        while (j < cells.length && !cells[j].skip && !cells[j].cs && !cells[j].t && !cells[j].st?.background) j++;
+        if (j - i > 1) {
+          x.cs = j - i;
+          for (let k = i + 1; k < j; k++) cells[k].skip = true;
+        }
+      }
+    }
+    sheets.push({ name: ws.name, widths, heights, rows, total });
+  }
+  return { sheets };
+}
+
+// The spreadsheet itself: white like Excel, its own column widths, scrolls both
+// ways, tab buttons at the bottom when there is more than one tab.
+export function SheetView({ preview, tab, onTab }: { preview: SheetPreview; tab: number; onTab: (i: number) => void }) {
+  const cur = Math.min(tab, preview.sheets.length - 1);
+  const sh = preview.sheets[cur];
+  return (
+    <div className="flex h-full flex-col">
+      {sh.total > PREVIEW_ROWS && <p className="px-3 pt-2 text-xs text-neutral-400">First {PREVIEW_ROWS} of {sh.total} rows — download for the rest</p>}
+      <div className="m-3 flex-1 overflow-auto rounded border border-neutral-700 bg-white">
+        {!sh.rows.length ? (
+          <p className="p-6 text-sm text-neutral-500">This tab is empty.</p>
+        ) : (
+          <table
+            className="border-collapse text-[14.5px] leading-tight text-black"
+            style={{ tableLayout: "fixed", width: sh.widths.reduce((a, b) => a + b, 0), fontFamily: "Calibri, Carlito, Arial, sans-serif" }}
+          >
+            <colgroup>
+              {sh.widths.map((w, i) => (
+                <col key={i} style={{ width: w }} />
+              ))}
+            </colgroup>
+            <tbody>
+              {sh.rows.map((r, ri) =>
+                sh.heights[ri] === 0 ? null : (
+                  <tr key={ri} style={{ height: sh.heights[ri] ?? 20 }}>
+                    {r.map((c, ci) =>
+                      c.skip || sh.widths[ci] === 0 ? null : (
+                        <td
+                          key={ci}
+                          colSpan={c.cs}
+                          rowSpan={c.rs}
+                          className={`border border-[#e1e1e1] px-1 ${
+                            c.wrap
+                              ? "whitespace-pre-wrap break-words"
+                              : c.st?.background && c.st.textAlign === "left" && !r[ci + 1]?.t
+                                ? "relative z-[1] overflow-visible whitespace-nowrap" // filled cell: its text runs on, its color stays in its own cell (like Excel)
+                                : "overflow-hidden whitespace-nowrap"
+                          }`}
+                          style={c.st}
+                        >
+                          {c.t}
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {preview.sheets.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 px-3 pb-3">
+          {preview.sheets.map((x, i) => (
+            <button
+              key={x.name + i}
+              type="button"
+              onClick={() => onTab(i)}
+              className={`rounded-md border px-3 py-1 text-xs ${i === cur ? "border-[#6abc46]/45 bg-[#6abc46]/15 text-neutral-50" : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"}`}
+            >
+              {x.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function DistributorFilesBox({
@@ -110,6 +282,7 @@ export default function DistributorFilesBox({
   const [preview, setPreview] = useState<DistributorFile | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetPreview | null>(null);
+  const [tab, setTab] = useState(0);
   const [previewErr, setPreviewErr] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const dragDepth = useRef(0);
@@ -263,6 +436,7 @@ export default function DistributorFilesBox({
     setPreview(f);
     setPreviewUrl(null);
     setSheet(null);
+    setTab(0);
     setPreviewErr(null);
     const ext = fileExtension(f.file_name);
     try {
@@ -491,7 +665,9 @@ export default function DistributorFilesBox({
       {preview && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6" onClick={closePreview}>
           <div
-            className="flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950"
+            className={`flex max-h-full w-full flex-col overflow-hidden rounded-lg border border-neutral-700 bg-neutral-950 ${
+              ext === "xlsx" || ext === "csv" ? "h-[90vh] max-w-[96vw]" : "max-w-5xl"
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-4 py-3">
@@ -521,38 +697,10 @@ export default function DistributorFilesBox({
               ) : ext === "xlsx" || ext === "csv" ? (
                 !sheet ? (
                   <p className="p-6 text-sm text-neutral-500">Loading preview…</p>
-                ) : !sheet.rows.length ? (
+                ) : !sheet.sheets.length ? (
                   <p className="p-6 text-sm text-neutral-500">This sheet is empty.</p>
                 ) : (
-                  <div className="p-3">
-                    <p className="mb-2 text-xs text-neutral-500">
-                      {sheet.total > PREVIEW_ROWS
-                        ? `First ${PREVIEW_ROWS} of ${sheet.total} rows — download for the rest`
-                        : `${sheet.total} row${sheet.total === 1 ? "" : "s"}`}
-                    </p>
-                    <table className="w-full border-collapse text-left text-[13px]">
-                      <thead>
-                        <tr>
-                          {sheet.rows[0].map((h, i) => (
-                            <th key={i} className="sticky top-0 bg-neutral-800 px-2 py-1.5 font-semibold text-neutral-200">
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {sheet.rows.slice(1).map((r, i) => (
-                          <tr key={i} className="odd:bg-neutral-950/40">
-                            {r.map((c, j) => (
-                              <td key={j} className="px-2 py-1 text-neutral-300">
-                                {c}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <SheetView preview={sheet} tab={tab} onTab={setTab} />
                 )
               ) : isImageFile(preview.file_name) ? (
                 previewUrl ? (
