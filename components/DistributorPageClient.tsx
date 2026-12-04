@@ -1129,78 +1129,82 @@ export default function DistributorPageClient({
               </>
             )}
           </p>
-        </div>
-        {/* All Chain Mandates / Chain Authorizations (2026-10-22, per Chad — spots
-            marked on his screenshot: right of the greeting line). */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {(["mandate", "flex"] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                setChainList(k);
-                chainListsNew.dismiss();
-              }}
-              className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
-            >
-              {k === "mandate" ? "All Chain Mandates" : "Chain Authorizations"}
-              {k === "mandate" && chainListsNew.isNew && <NewBadge inline />}
-            </button>
-          ))}
-          {/* Buying accounts (60 days) — 2026-11-04, per Chad. Not on Coast /
-              Superior (no accounts in LilyPad). */}
-          {pageSlug && !NO_ACCOUNT_SLUGS.includes(pageSlug) && (
-            <button
-              type="button"
-              onClick={() => {
-                setBuyingOpen(true);
-                buyingNew.dismiss();
-              }}
-              className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
-            >
-              Buying accounts (60 days)
-              {buyingNew.isNew && <NewBadge inline />}
-            </button>
-          )}
-          {/* Contacts (2026-11-24, per Chad): the distributor's own people, then
-              every contact on its accounts — components/DistributorContactsButton.tsx. */}
-          {pageSlug && <DistributorContactsButton supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />}
-          {/* Emails sent + Replies (2026-11-25, per Chad) — which accounts got our
-              emails, and who replied — components/DistributorEmailButtons.tsx. */}
-          {pageSlug && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
-            <DistributorEmailButtons supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />
-          )}
-          {dist === "Markstein" && (
-            <button
-              type="button"
-              onClick={() => {
-                setStockOpen(true);
-                stockBtnNew.dismiss();
-              }}
-              className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
-            >
-              Markstein On Hand Inventory
-              {stockBtnNew.isNew && <NewBadge inline />}
-            </button>
-          )}
-          {/* Sales Sheets (2026-11-10, per Chad: "a button in the distributors
-              sections, at the top somewhere, where our sales reps can click,
-              that takes them to this section"). Only with Sales Sheets access. */}
-          {canSalesSheets && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
-            <Link
-              href="/pos/sales-sheets"
-              onClick={() => salesSheetsNew.dismiss()}
-              className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
-            >
-              Sales Sheets
-              {salesSheetsNew.isNew && <NewBadge inline />}
-            </Link>
-          )}
+          {/* All Chain Mandates / Chain Authorizations / Buying accounts / Contacts …
+              (2026-10-22, per Chad). Moved 2026-12-04 from the right of the
+              greeting to just under it (Chad's screenshot: "please put these
+              back over here"). */}
+          <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+            {(["mandate", "flex"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  setChainList(k);
+                  chainListsNew.dismiss();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
+              >
+                {k === "mandate" ? "All Chain Mandates" : "Chain Authorizations"}
+                {k === "mandate" && chainListsNew.isNew && <NewBadge inline />}
+              </button>
+            ))}
+            {/* Buying accounts (60 days) — 2026-11-04, per Chad. Not on Coast /
+                Superior (no accounts in LilyPad). */}
+            {pageSlug && !NO_ACCOUNT_SLUGS.includes(pageSlug) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setBuyingOpen(true);
+                  buyingNew.dismiss();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
+              >
+                Buying accounts (60 days)
+                {buyingNew.isNew && <NewBadge inline />}
+              </button>
+            )}
+            {/* Contacts (2026-11-24, per Chad): the distributor's own people, then
+                every contact on its accounts — components/DistributorContactsButton.tsx. */}
+            {pageSlug && <DistributorContactsButton supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />}
+            {/* Emails sent + Replies (2026-11-25, per Chad) — which accounts got our
+                emails, and who replied — components/DistributorEmailButtons.tsx. */}
+            {pageSlug && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
+              <DistributorEmailButtons supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />
+            )}
+            {dist === "Markstein" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStockOpen(true);
+                  stockBtnNew.dismiss();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
+              >
+                Markstein On Hand Inventory
+                {stockBtnNew.isNew && <NewBadge inline />}
+              </button>
+            )}
+            {/* Sales Sheets (2026-11-10, per Chad: "a button in the distributors
+                sections, at the top somewhere, where our sales reps can click,
+                that takes them to this section"). Only with Sales Sheets access. */}
+            {canSalesSheets && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
+              <Link
+                href="/pos/sales-sheets"
+                onClick={() => salesSheetsNew.dismiss()}
+                className="flex items-center gap-1.5 rounded-lg border border-[#6abc46]/40 bg-[#6abc46]/10 px-3.5 py-2 text-sm font-semibold text-neutral-100 hover:bg-[#6abc46]/20"
+              >
+                Sales Sheets
+                {salesSheetsNew.isNew && <NewBadge inline />}
+              </Link>
+            )}
+          </div>
         </div>
         {/* Removed accounts (2026-11-02, per Chad — far right of the header, the
             spot marked on his screenshot). Not on Coast / Superior (no accounts). */}
         {pageSlug && !NO_ACCOUNT_SLUGS.includes(pageSlug) && (
-          <RemovedAccountsButton supabase={supabase} dist={dist} slug={pageSlug} version={version} onOpen={(id) => setOpenId(id)} onChanged={load} />
+          <div className="ml-auto">
+            <RemovedAccountsButton supabase={supabase} dist={dist} slug={pageSlug} version={version} onOpen={(id) => setOpenId(id)} onChanged={load} />
+          </div>
         )}
       </div>
 
