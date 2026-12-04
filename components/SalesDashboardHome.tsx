@@ -124,20 +124,33 @@ export function ExportButton({ onClick, label = "Export", busy }: { onClick: () 
 // here" + "we need an export button too"): one group per beer — full name
 // (wraps, never cut off), total CEs + change + bar — with each package under it.
 // Used on the Sales Dashboard home and every distributor page.
-export function WhatsSellingList({ groups }: { groups: BeerGroup[] }) {
+//
+// compare={false} (distributor pages, 2026-12-04, per Chad: "we need headers
+// for those columns, it doesnt need to be a comparison from last year, lets
+// just have it be how it is without the comparison percentages"): no
+// last-year change, and a header row (Beer / package · CEs).
+export function WhatsSellingList({ groups, compare = true }: { groups: BeerGroup[]; compare?: boolean }) {
   const max = groups[0]?.ce || 1;
   return (
     <>
+      {!compare && groups.length > 0 && (
+        <div className="sticky top-0 z-[1] flex items-end justify-between gap-2.5 border-b border-neutral-700/70 bg-[#0d1210] pb-1.5 text-[12.5px] font-semibold text-neutral-400">
+          <span>Beer / Package</span>
+          <span className="w-16 text-right">CEs</span>
+        </div>
+      )}
       {groups.map((g) => (
         <div key={g.product} className="flex flex-col gap-1.5">
           <div className="flex items-start justify-between gap-2.5 text-[13.5px]">
             <span className="min-w-0 break-words font-semibold leading-snug text-neutral-100">{g.product}</span>
             {/* Fixed-width number + change columns so every row lines up (Chad 11/30). */}
             <span className="flex shrink-0 items-center gap-2">
-              <span className="w-12 text-right font-mono">{fmtN(g.ce)}</span>
-              <span className="inline-flex w-[78px] justify-end">
-                <Change value={g.chg} />
-              </span>
+              <span className={`${compare ? "w-12" : "w-16"} text-right font-mono`}>{fmtN(g.ce)}</span>
+              {compare && (
+                <span className="inline-flex w-[78px] justify-end">
+                  <Change value={g.chg} />
+                </span>
+              )}
             </span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-neutral-800/70">
@@ -148,10 +161,12 @@ export function WhatsSellingList({ groups }: { groups: BeerGroup[] }) {
               <div key={k.size} className="flex items-center justify-between gap-2 text-[12.5px]">
                 <span className={k.size ? "text-neutral-300" : "italic text-neutral-500"}>{k.pkg}</span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="w-12 text-right font-mono text-neutral-300">{fmtN(k.ce)}</span>
-                  <span className="inline-flex w-[78px] justify-end">
-                    <Change value={k.chg} />
-                  </span>
+                  <span className={`${compare ? "w-12" : "w-16"} text-right font-mono text-neutral-300`}>{fmtN(k.ce)}</span>
+                  {compare && (
+                    <span className="inline-flex w-[78px] justify-end">
+                      <Change value={k.chg} />
+                    </span>
+                  )}
                 </span>
               </div>
             ))}
@@ -163,25 +178,29 @@ export function WhatsSellingList({ groups }: { groups: BeerGroup[] }) {
 }
 
 // Export for What's selling: one row per beer + package, then the beer's total.
-export async function exportWhatsSelling(groups: BeerGroup[], scope: string, label: string) {
+export async function exportWhatsSelling(groups: BeerGroup[], scope: string, label: string, compare = true) {
   const r1 = (n: number) => Math.round(n * 10) / 10;
   const pct = (c: number | null) => (c == null ? "" : `${c > 0 ? "+" : ""}${c.toFixed(1)}%`); // pctChange is already a percent
   const rows: Record<string, unknown>[] = [];
   for (const g of groups) {
-    for (const k of g.pkgs) rows.push({ beer: g.product, pkg: k.pkg, ce: r1(k.ce), ly: r1(k.ly), chg: pct(k.chg) });
-    rows.push({ beer: `${g.product} total`, pkg: "All packages", ce: r1(g.ce), ly: r1(g.ly), chg: pct(g.chg) });
+    for (const k of g.pkgs) rows.push({ beer: g.product, pkg: k.pkg, ce: r1(k.ce), ...(compare ? { ly: r1(k.ly), chg: pct(k.chg) } : {}) });
+    rows.push({ beer: `${g.product} total`, pkg: "All packages", ce: r1(g.ce), ...(compare ? { ly: r1(g.ly), chg: pct(g.chg) } : {}) });
   }
   const safe = label.replace(/[\\/:*?"<>|]/g, "-");
   await exportSheets(`${scope} - What's selling - ${safe}.xlsx`, [
     {
       name: "What's selling",
-      title: `What's selling · ${scope} · ${label} · vs same days last year`,
+      title: `What's selling · ${scope} · ${label}${compare ? " · vs same days last year" : ""}`,
       cols: [
         { header: "Beer", key: "beer", width: 34 },
         { header: "Package", key: "pkg", width: 22 },
         { header: "CEs", key: "ce", width: 10 },
-        { header: "CEs same days last year", key: "ly", width: 14 },
-        { header: "Change", key: "chg", width: 10 },
+        ...(compare
+          ? [
+              { header: "CEs same days last year", key: "ly", width: 14 },
+              { header: "Change", key: "chg", width: 10 },
+            ]
+          : []),
       ],
       rows,
     },

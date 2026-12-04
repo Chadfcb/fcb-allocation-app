@@ -1599,13 +1599,13 @@ export default function DistributorPageClient({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[15px] font-semibold text-neutral-100">What&apos;s selling</h2>
-                  <p className={`text-[12.5px] ${MUTED}`}>CEs by beer, then package · {wsLabel} · vs same days last year</p>
+                  <p className={`text-[12.5px] ${MUTED}`}>CEs by beer, then package · {wsLabel}</p>
                 </div>
-                {topBrands.length > 0 && <ExportButton onClick={() => exportWhatsSelling(topBrands, dist, wsLabel)} />}
+                {topBrands.length > 0 && <ExportButton onClick={() => exportWhatsSelling(topBrands, dist, wsLabel, false)} />}
               </div>
               <PeriodPicker value={wsP} onChange={setWsP} asOf={home.as_of ?? null} salesNote />
               <div className="flex max-h-[420px] flex-col gap-3.5 overflow-y-auto pr-1">
-                <WhatsSellingList groups={topBrands} />
+                <WhatsSellingList groups={topBrands} compare={false} />
               </div>
               {!wsHome ? (
                 <p className={`text-sm ${MUTED}`}>Loading these dates…</p>
