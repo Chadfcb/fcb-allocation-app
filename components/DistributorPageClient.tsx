@@ -1213,6 +1213,20 @@ export default function DistributorPageClient({
           ... lets do that for all distributors"). */}
       {pageSlug && <DistributorFilesBox dist={dist} slug={pageSlug} viewerName={viewerName} />}
 
+      {/* Account search — moved up to right below the files box (2026-12-04,
+          per Chad: "lets moce the search accounts box up to right below the
+          drop box"). */}
+      <div className="w-full">
+        <AccountSearch
+          supabase={supabase}
+          dist={dist}
+          onPick={(id, saccani) => {
+            if (saccani) setSearchSacIds((prev) => new Set(prev).add(id));
+            setOpenId(id);
+          }}
+        />
+      </div>
+
       {err && <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</p>}
       {!home && !err && <p className={`text-sm ${MUTED}`}>Loading…</p>}
       {home?.as_of && !(home.cases ?? []).some((c) => c.dist === dist && Number(c.ce) > 0) && (
@@ -1332,19 +1346,6 @@ export default function DistributorPageClient({
           {/* Direction for James (2026-10-29, per Chad): Markstein only, full width
               under Today's priorities + Effectiveness. */}
           {dist === "Markstein" && <JamesDirection version={version} onOpen={(id) => setOpenId(id)} />}
-
-          {/* Account search (the shared date buttons that sat here moved into
-              each block, 2026-10-22). */}
-          <div className="w-full">
-            <AccountSearch
-              supabase={supabase}
-              dist={dist}
-              onPick={(id, saccani) => {
-                if (saccani) setSearchSacIds((prev) => new Set(prev).add(id));
-                setOpenId(id);
-              }}
-            />
-          </div>
 
           {/* Check-ins (2026-10-22): overall + maintenance route. Hidden when the
               distributor is on CHECKINS_OFF_DISTRIBUTORS (2026-11-30). */}
