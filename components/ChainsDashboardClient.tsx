@@ -104,7 +104,7 @@ interface Line {
   chain: string;
   stores: number;
   buying: number;
-  auth: number | null;
+  auth: number | null | undefined; // undefined = still loading
   buying60: number;
   ce12: number;
   ce_all: number;
@@ -466,10 +466,22 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "ce_all", desc: true });
   const [open, setOpen] = useState<string | null>(null); // chain page
 
+  // Each block shows as soon as its own data is in (Chad 15:55: "it took a very
+  // long time to show the chain summary section") — nothing waits on the slowest.
   const load = useCallback(async () => {
-    const [o, s, cc, ct, cv, cn, sn] = await Promise.all([
-      supabase.rpc("sales_dash_overview"),
-      supabase.rpc("sales_chain_summary", { p_distributors: null }),
+    const summary = supabase.rpc("sales_chain_summary", { p_distributors: null }).then((s) => {
+      if (s.error) setErr(s.error.message);
+      if (s.data) {
+        const d = s.data as { as_of: string; rows: SummaryRow[] };
+        setRows(d.rows);
+        setAsOf(d.as_of);
+      }
+    });
+    const overview = supabase.rpc("sales_dash_overview").then((o) => {
+      if (o.error) setErr(o.error.message);
+      if (o.data) setOv(o.data as DashOverview);
+    });
+    const conversations = Promise.all([
       supabase.from("sales_chain_class").select("id, chain, tier, notes").order("chain"),
       supabase.from("sales_chain_class_contacts").select("id, chain_id, name, title, email, phone, notes, sort").order("sort"),
       supabase
@@ -478,24 +490,18 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
         .order("email_date", { ascending: false }),
       supabase.from("sales_chain_conversation_notes").select("id, conversation_id, note, author_name, created_at").order("created_at"),
       supabase.from("sales_chain_conversation_seen").select("conversation_id, seen_at"),
-    ]);
-    setErr(o.error?.message ?? s.error?.message ?? null);
-    if (o.data) setOv(o.data as DashOverview);
-    if (s.data) {
-      const d = s.data as { as_of: string; rows: SummaryRow[] };
-      setRows(d.rows);
-      setAsOf(d.as_of);
-    }
-    setClassChains((cc.data as ClassChain[]) ?? []);
-    setContacts((ct.data as ClassContact[]) ?? []);
-    setConvErr(cv.error ? cv.error.message : null);
-    setConvs(cv.error ? [] : ((cv.data as Conversation[]) ?? []));
-    setConvNotes((cn.data as ConvNote[]) ?? []);
-    setSeen(new Map(((sn.data as { conversation_id: string; seen_at: string }[]) ?? []).map((x) => [x.conversation_id, x.seen_at])));
+    ]).then(([cc, ct, cv, cn, sn]) => {
+      setClassChains((cc.data as ClassChain[]) ?? []);
+      setContacts((ct.data as ClassContact[]) ?? []);
+      setConvErr(cv.error ? cv.error.message : null);
+      setConvNotes((cn.data as ConvNote[]) ?? []);
+      setSeen(new Map(((sn.data as { conversation_id: string; seen_at: string }[]) ?? []).map((x) => [x.conversation_id, x.seen_at])));
+      setConvs(cv.error ? [] : ((cv.data as Conversation[]) ?? []));
+    });
+    await Promise.all([summary, overview, conversations]);
   }, [supabase]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- first load from the database
     load();
   }, [load]);
 
@@ -525,10 +531,16 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const resolved = useMemo(() => (ov ? resolveLists(ov) : null), [ov]);
 
   // Current distributors, biggest first (same list as the Gap Report's "Current").
-  const dists = useMemo(
-    () => (ov?.distributors ?? []).filter((d) => d.distributor !== "(none)" && !isFormerDistributor(d.distributor)).map((d) => d.distributor),
-    [ov],
-  );
+  // Current distributors, biggest first — taken from the Chain Summary numbers
+  // themselves, so the buttons don't wait for the big sales overview.
+  const dists = useMemo(() => {
+    const tot = new Map<string, number>();
+    for (const r of rows ?? []) {
+      if (r.distributor === "(none)" || isFormerDistributor(r.distributor)) continue;
+      tot.set(r.distributor, (tot.get(r.distributor) ?? 0) + Number(r.ce_all));
+    }
+    return [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d);
+  }, [rows]);
 
   // Authorized items per chain: lines on its Chain Authorizations + Chain Mandates lists.
   const authCount = useMemo(() => {
@@ -561,7 +573,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     const use = rows.filter((r) => (dist === ALL ? dists.includes(r.distributor) : r.distributor === dist));
     const by = new Map<string, Line>();
     for (const r of use) {
-      const l = by.get(r.chain) ?? { chain: r.chain, stores: 0, buying: 0, auth: authCount.get(r.chain) ?? null, buying60: 0, ce12: 0, ce_all: 0 };
+      const l = by.get(r.chain) ?? { chain: r.chain, stores: 0, buying: 0, auth: ov ? (authCount.get(r.chain) ?? null) : undefined, buying60: 0, ce12: 0, ce_all: 0 };
       l.stores += Number(r.stores);
       l.buying += Number(r.buying);
       l.buying60 += Number(r.buying60);
@@ -578,7 +590,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
       return (sort.desc ? -c : c) || a.chain.localeCompare(b.chain);
     });
     return out;
-  }, [rows, dist, dists, authCount, sort]);
+  }, [rows, dist, dists, authCount, sort, ov]);
   const total = useMemo(
     () => lines.reduce((t, l) => ({ stores: t.stores + l.stores, buying: t.buying + l.buying, buying60: t.buying60 + l.buying60, ce12: t.ce12 + l.ce12, ce_all: t.ce_all + l.ce_all }), { stores: 0, buying: 0, buying60: 0, ce12: 0, ce_all: 0 }),
     [lines],
@@ -837,9 +849,9 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                                 {l.chain}
                               </button>
                             </td>
-                            {([l.stores, l.buying, l.auth, l.buying60, l.ce12, l.ce_all] as (number | null)[]).map((v, i) => (
-                              <td key={i} className={`px-2 py-2 text-right tabular-nums ${v === null || Number(v) === 0 ? "text-neutral-600" : "text-neutral-100"}`}>
-                                {v === null ? "—" : whole(v)}
+                            {([l.stores, l.buying, l.auth, l.buying60, l.ce12, l.ce_all] as (number | null | undefined)[]).map((v, i) => (
+                              <td key={i} className={`px-2 py-2 text-right tabular-nums ${v == null || Number(v) === 0 ? "text-neutral-600" : "text-neutral-100"}`}>
+                                {v === undefined ? "…" : v === null ? "—" : whole(v)}
                               </td>
                             ))}
                           </tr>
