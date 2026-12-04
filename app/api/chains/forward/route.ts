@@ -8,14 +8,14 @@ import { findLatestChainEmail, forwardEmail } from "@/lib/email/chainMailboxes";
 // per Mark/Chad: "if he clicks it, the latest email will be forwarded to him").
 // Finds the newest email in that conversation in Adam's / Ryan's mailbox (live,
 // read-only) and sends it from Ernie's mailbox to the person who clicked —
-// never to the chain. Sales Dashboard access only.
+// never to the chain. Chains Dashboard access only.
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
   const profile = await getProfile();
   if (!profile) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  if (!hasSection(profile.role, profile.sections, "sales_dashboard", profile.is_super_admin)) {
+  if (!hasSection(profile.role, profile.sections, "chains_dashboard", profile.is_super_admin)) {
     return NextResponse.json({ error: "You don't have access to the Chains Dashboard." }, { status: 403 });
   }
   if (!profile.email) return NextResponse.json({ error: "Your account has no email address." }, { status: 400 });

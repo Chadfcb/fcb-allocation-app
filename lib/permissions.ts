@@ -45,6 +45,7 @@ export type SectionKey =
   | "tanks"
   | "brew_planner"
   | "sales_dashboard"
+  | "chains_dashboard"
   // Beer Finder (2026-11-04) — the "find our beer" map + its Control tab.
   | "beer_finder"
   // Twilio (2026-10-29) — texting accounts: setup/compliance + text sign-ups.
@@ -113,6 +114,7 @@ export type GroupKey =
   | "tanks"
   | "brew_planner"
   | "sales_dashboard"
+  | "chains_dashboard"
   | "distributors"
   | "tasks"
   | "beer_finder"
@@ -250,6 +252,17 @@ export const SECTION_GROUPS: { key: GroupKey; label: string; items: SectionInfo[
     key: "sales_dashboard",
     label: "Sales Dashboard",
     items: [{ key: "sales_dashboard", label: "Sales Dashboard" }],
+  },
+  {
+    // Chains Dashboard (under MAIN, below Sales Dashboard) — its own Users >
+    // Edit toggle, added 2026-12-04 per Chad: "i need the ability to give
+    // access to the dashboards to members if i want ... specificalaly chains
+    // dashboard". Was tied to Sales Dashboard until then; everyone who had
+    // Sales Dashboard was given it once (sql/chains_dashboard_access.sql).
+    // Admins always have it. The data it reads also accepts this key.
+    key: "chains_dashboard",
+    label: "Chains Dashboard",
+    items: [{ key: "chains_dashboard", label: "Chains Dashboard" }],
   },
   {
     // Distributors (Departments → Distributors) — one dashboard page per

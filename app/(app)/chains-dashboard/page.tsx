@@ -11,6 +11,6 @@ export const dynamic = "force-dynamic";
 
 export default async function ChainsDashboardPage() {
   const profile = await getProfile();
-  if (!profile || !hasSection(profile.role, profile.sections, "sales_dashboard", profile.is_super_admin)) redirect("/");
+  if (!profile || !hasSection(profile.role, profile.sections, "chains_dashboard", profile.is_super_admin)) redirect("/");
   return <ChainsDashboardClient viewerName={profile.full_name?.trim() || null} />;
 }

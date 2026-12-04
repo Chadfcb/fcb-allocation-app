@@ -902,6 +902,7 @@ export default function Sidebar({
     !can("tanks") &&
     !can("brew_planner") &&
     !can("sales_dashboard") &&
+    !can("chains_dashboard") &&
     visibleFinance.length === 0 &&
     visibleOperations.length === 0 &&
     visibleSales.length === 0 &&
@@ -931,7 +932,7 @@ export default function Sidebar({
   ];
 
   const showMainGroup =
-    role === "admin" || showTasks || can("beer_finder") || can("tanks") || can("brew_planner") || can("sales_dashboard");
+    role === "admin" || showTasks || can("beer_finder") || can("tanks") || can("brew_planner") || can("sales_dashboard") || can("chains_dashboard");
   const showDepartments =
     visibleFinance.length > 0 ||
     visibleOperations.length > 0 ||
@@ -1084,8 +1085,9 @@ export default function Sidebar({
                   )}
 
                   {/* Chains Dashboard (2026-12-03) — simple chains-only page for
-                      the sales manager. Same "Sales Dashboard" access. */}
-                  {can("sales_dashboard") && (
+                      the sales manager. Its own "Chains Dashboard" access
+                      (Admin → Users) since 2026-12-04. */}
+                  {can("chains_dashboard") && (
                     <Link href="/chains-dashboard" className={topLinkClass("/chains-dashboard")} onClick={() => dismissNew("/chains-dashboard")}>
                       <IconChart />
                       Chains Dashboard
