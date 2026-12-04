@@ -525,7 +525,8 @@ export default function DistributorPageClient({
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const [att, setAtt] = useState<"gaps" | "slip" | "sslip" | "lost" | "slost" | "bad" | "in50" | "out50" | "hit">("gaps");
+  // null = nothing clicked yet → the first button (see attKeys).
+  const [attPick, setAtt] = useState<"gaps" | "slip" | "sslip" | "lost" | "slost" | "bad" | "in50" | "out50" | "hit" | null>(null);
   // Mussetter only: (Saccani) Slipping now / (Saccani) Must win back.
   const sacOn = dist === "Mussetter";
   const [sac, setSac] = useState<SaccaniLists | null>(null);
@@ -689,7 +690,6 @@ export default function DistributorPageClient({
   const top50Out = (top50?.accounts ?? []).filter((a) => !a.superior_last);
   // On / off premise picker for the Top 100 lists (2026-11-13, per Chad) —
   // the list and Export follow it.
-  const top50Shown = (att === "in50" ? top50In : top50Out).filter((a) => top50Prem === "all" || a.list_premise === top50Prem);
   const top50PremLabel = top50Prem === "On" ? " - On premise" : top50Prem === "Off" ? " - Off premise" : "";
   const oldBadIds = useMemo(() => new Set((oldBad?.accounts ?? []).map((a) => a.outlet_id)), [oldBad]);
 
@@ -775,8 +775,11 @@ export default function DistributorPageClient({
       rule: HIT_RULE,
     },
   };
+  // No must-carry gaps → that button moves to the end (2026-12-04, per Chad:
+  // "if ther eare no must carry gaps, make it the last button").
+  const noGaps = !!actions.rows && gaps.length === 0;
   const attKeys: (keyof typeof ATT)[] = [
-    "gaps",
+    ...(noGaps ? [] : (["gaps"] as const)),
     "slip",
     ...(sacOn ? (["sslip"] as const) : []),
     "lost",
@@ -784,7 +787,10 @@ export default function DistributorPageClient({
     ...(oldCfg ? (["bad"] as const) : []),
     ...(dist === "Superior" ? (["out50", "in50"] as const) : []),
     ...(hitKey ? (["hit"] as const) : []),
+    ...(noGaps ? (["gaps"] as const) : []),
   ];
+  const att = attPick && attKeys.includes(attPick) ? attPick : attKeys[0];
+  const top50Shown = (att === "in50" ? top50In : top50Out).filter((a) => top50Prem === "all" || a.list_premise === top50Prem);
 
   const exportAtt = async () => {
     setBusy("att");
@@ -1255,7 +1261,7 @@ export default function DistributorPageClient({
                       <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
                       <path d="M12 9v4M12 17h.01" />
                     </svg>
-                    Today&apos;s priorities
+                    Top Priorities
                   </h2>
                   <p className={`text-[12.5px] ${MUTED}`}>Biggest first — click an account for its details</p>
                 </div>
