@@ -32,6 +32,13 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Text Sign-ups: "Contact requests" (2026-12-04, after Twilio's forced-consent rejection).
+    id: "feature:twilio-contact-requests",
+    page: "/twilio/sign-ups",
+    label: "Twilio → Text Sign-ups: Contact requests (people who sent the sign-up form without checking the text box; rep follow-up, never texted)",
+    added: "2026-12-04",
+  },
+  {
     // Mussetter: Saccani stores not buying from Mussetter (2026-11-30, per Chad).
     id: "feature:mussetter-saccani-lists",
     page: "/distributors/mussetter",

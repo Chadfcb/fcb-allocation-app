@@ -3,9 +3,13 @@
 import { useState } from "react";
 
 // The public text sign-up form (/sms-signup) — added 2026-10-29. The consent
-// box starts UNCHECKED (carrier rule) and must be checked to submit. The
-// consent wording comes from lib/twilio.ts (passed in by the page) so what
-// the buyer sees is exactly what gets saved with their sign-up.
+// box starts UNCHECKED (carrier rule). The consent wording comes from
+// lib/twilio.ts (passed in by the page) so what the buyer sees is exactly what
+// gets saved with their sign-up.
+// 2026-12-04 (Twilio rejected campaign CM9001… for "forced consent", error
+// 30923; Chad picked option 2): the box and the mobile number are OPTIONAL and
+// the form submits either way. Box checked (+ mobile) → signed up for texts.
+// Box not checked → saved as a "Contact request" for their rep, never texted.
 export default function SmsSignupForm({ consentText }: { consentText: string }) {
   const [name, setName] = useState("");
   const [business, setBusiness] = useState("");
@@ -19,13 +23,13 @@ export default function SmsSignupForm({ consentText }: { consentText: string }) 
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<null | "texts" | "contact">(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    if (!consent) {
-      setError("Please check the box to agree to receive texts.");
+    if (consent && !phone.trim()) {
+      setError("To get texts, please enter your mobile number.");
       return;
     }
     setBusy(true);
@@ -35,11 +39,11 @@ export default function SmsSignupForm({ consentText }: { consentText: string }) 
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, business, phone, rep, website, consent, dobMonth, dobDay, dobYear }),
       });
-      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; texts?: boolean; error?: string };
       if (!res.ok || !json.ok) {
         setError(json.error ?? "Something went wrong. Please try again.");
       } else {
-        setDone(true);
+        setDone(json.texts ? "texts" : "contact");
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -48,11 +52,22 @@ export default function SmsSignupForm({ consentText }: { consentText: string }) 
     }
   }
 
-  if (done) {
+  if (done === "texts") {
     return (
       <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-4 text-green-900">
         <p className="font-semibold">You&apos;re signed up.</p>
         <p className="mt-1 text-sm">You&apos;ll get a confirmation text shortly. Reply STOP at any time to opt out.</p>
+      </div>
+    );
+  }
+  if (done === "contact") {
+    return (
+      <div className="rounded-lg border border-green-300 bg-green-50 px-4 py-4 text-green-900">
+        <p className="font-semibold">Thanks, we got your info.</p>
+        <p className="mt-1 text-sm">
+          Your Full Circle Brewing rep will be in touch. You won&apos;t get any texts, since the box wasn&apos;t
+          checked. You can sign up for texts any time by texting JOIN or coming back to this page.
+        </p>
       </div>
     );
   }
@@ -74,12 +89,13 @@ export default function SmsSignupForm({ consentText }: { consentText: string }) 
         <input className={input} value={business} onChange={(e) => setBusiness(e.target.value)} required autoComplete="organization" />
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-semibold">Mobile number</span>
+        <span className="mb-1 block text-sm font-semibold">
+          Mobile number <span className="font-normal text-neutral-500">(optional, needed only for texts)</span>
+        </span>
         <input
           className={input}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
-          required
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -161,7 +177,7 @@ export default function SmsSignupForm({ consentText }: { consentText: string }) 
         disabled={busy}
         className="w-full rounded-lg bg-neutral-900 px-4 py-3 font-semibold text-white disabled:opacity-60"
       >
-        {busy ? "Signing up…" : "Sign me up"}
+        {busy ? "Sending…" : "Submit"}
       </button>
     </form>
   );

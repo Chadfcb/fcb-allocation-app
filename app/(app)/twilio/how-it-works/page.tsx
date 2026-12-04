@@ -62,7 +62,7 @@ export default function TwilioHowItWorksPage() {
               <a href="/sms-signup" target="_blank" rel="noreferrer" className="text-brand underline">
                 web form
               </a>{" "}
-              our rep can share or fill out with them. It asks for their birth date too.
+              our rep can share or fill out with them. It asks for their birth date too. Checking the text box is optional: if they leave it unchecked, they&apos;re not signed up for texts and it shows as a contact request for their rep.
             </>,
             "No app, no login, no cost to the buyer (normal message rates may apply).",
             "We only text people who signed up. By law we can't text our account list without their OK.",

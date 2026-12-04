@@ -67,7 +67,7 @@ export default function TextJoinPage() {
         <a href="/sms-signup" className="underline">
           text sign-up page
         </a>
-        . It asks for your birth date too, and the consent box starts unchecked.
+        . It asks for your birth date too. The text consent box starts unchecked and is optional: you can send the form without checking it, and you&apos;ll only get texts if you check it.
       </p>
 
       <p className="text-sm text-neutral-500">

@@ -110,7 +110,7 @@ export const DATA_LINKS: AppLink[] = [
 // sub-category inside Admin, between Audit Log and Ekos Sync.
 export const TWILIO_LINKS: AppLink[] = [
   { href: "/twilio/setup", label: "Setup & Compliance", section: "twilio", about: "FCB's Twilio texting setup: the texting number (559) 478-0269, messaging service, brand and campaign registration status, text-to-join keyword and wording, and links to the public Privacy Policy, Terms and text sign-up pages." },
-  { href: "/twilio/sign-ups", label: "Text Sign-ups", section: "twilio", about: "Everyone who agreed to get FCB new-item texts (texted JOIN or used the sign-up page): cell, name, business, linked account, rep, when they joined, and anyone who opted out with STOP." },
+  { href: "/twilio/sign-ups", label: "Text Sign-ups", section: "twilio", about: "Everyone who agreed to get FCB new-item texts (texted JOIN or used the sign-up page): cell, name, business, linked account, rep, when they joined, anyone who opted out with STOP, and contact requests (sent the sign-up form without checking the text box: rep follow-up, never texted)." },
   { href: "/twilio/how-it-works", label: "How It Works", section: "twilio", about: "Plain-English explanation of FCB new-item texts from the customer's point of view: signing up (text JOIN to (559) 478-0269 or the web form), what texts they get, replies going to their sales rep, STOP to opt out, where setup stands, and cost." },
 ];
 
