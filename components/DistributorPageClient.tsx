@@ -1365,20 +1365,24 @@ export default function DistributorPageClient({
               <p className={`text-sm ${MUTED}`}>Loading…</p>
             ) : (
               <>
-                <div className="flex flex-wrap gap-x-8 gap-y-3">
+                {/* Even, narrow columns kept together on the left (2026-12-04, per
+                    Chad: "this irea doesnt look right ... its a mess right now",
+                    then "too spaced out ... bring them together, equal spaces apart"). */}
+                <div className="grid gap-x-6 gap-y-4" style={{ gridTemplateColumns: "repeat(auto-fill, 130px)" }}>
                   <Stat value={fmtN(checkins.total)} label="Total check-ins" />
                   <div className="flex flex-col gap-0.5">
                     <span className="font-mono text-2xl font-light text-[#f2f7f0]">{fmtN(checkins.accounts)}</span>
                     <span className="text-[11px] text-neutral-500">Unique accounts</span>
                     {checkins.total > checkins.accounts && (
-                      <span className="text-[11px] text-neutral-500">
-                        {fmtN(checkins.total - checkins.accounts)} were repeat check-ins at the same accounts
-                      </span>
+                      <span className="text-[11px] leading-snug text-neutral-500">{fmtN(checkins.total - checkins.accounts)} repeat check-ins</span>
                     )}
                   </div>
                   <Stat value={fmtN(checkins.with_notes)} label="With notes" />
                   {checkins.by_rep.slice(0, 4).map((r) => (
-                    <Stat key={r.rep} value={fmtN(r.n)} label={r.rep} color="#9edc7f" />
+                    <div key={r.rep} className="flex flex-col gap-0.5">
+                      <span className="font-mono text-2xl font-light text-[#9edc7f]">{fmtN(r.n)}</span>
+                      <span className="whitespace-nowrap text-[11px] text-neutral-500">{r.rep}&apos;s check-ins</span>
+                    </div>
                   ))}
                 </div>
 
