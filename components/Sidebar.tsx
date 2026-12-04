@@ -46,6 +46,7 @@ import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/types/db";
 import { hasSection, ERNIE_SECTION, type AnySectionKey, type SectionKey } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/client";
+import { HIDE_EMAIL_SHEET_BUTTONS } from "@/lib/distributorPages";
 import NewBadge from "@/components/NewBadge";
 import { NEW_FEATURES, NEW_SEEN_EVENT, featureGroup, featureIdsOnPage } from "@/lib/newFeatures";
 // The page list itself lives in lib/appPages.ts — shared with Ernie (2026-10-16).
@@ -630,7 +631,8 @@ export default function Sidebar({
       window.removeEventListener("fcb-chains-seen", onFocus);
     };
   }, [supabase]);
-  const distReplyCount = (label: string) => replyCounts.byDist[label] ?? 0;
+  // Hidden for the pages in HIDE_EMAIL_SHEET_BUTTONS (temporary, 2026-12-04).
+  const distReplyCount = (label: string) => (HIDE_EMAIL_SHEET_BUTTONS.includes(label) ? 0 : (replyCounts.byDist[label] ?? 0));
   const replyBadge = (n: number) =>
     n > 0 ? (
       <span

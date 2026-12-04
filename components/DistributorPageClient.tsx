@@ -74,7 +74,7 @@ import {
   wbRows,
 } from "@/components/SalesDashboardHome";
 import { REP_BY_DISTRIBUTOR } from "@/lib/salesAccounts";
-import { CHECKINS_OFF_DISTRIBUTORS, DISTRIBUTOR_PAGES, SALES_START_BY_DIST, FILE_INVENTORY_DISTRIBUTORS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
+import { CHECKINS_OFF_DISTRIBUTORS, DISTRIBUTOR_PAGES, SALES_START_BY_DIST, FILE_INVENTORY_DISTRIBUTORS, HIDE_EMAIL_SHEET_BUTTONS, NO_ACCOUNT_SLUGS, NO_INVENTORY_DISTRIBUTORS } from "@/lib/distributorPages";
 import { CARRIED_DAYS, buildStoreReports, resolveLists, splitKey, statusFor, type DashOverview, type GapStore } from "@/lib/salesDashboard";
 import { loadGapStores } from "@/lib/salesGapMany";
 import { addDaysIso, brands, distColor, fmtDay, fmtN, kpis, pctChange, periodRange, winbacksIn, type DateRange, type HomeData, type Period } from "@/lib/salesDashHome";
@@ -1167,7 +1167,9 @@ export default function DistributorPageClient({
           {pageSlug && <DistributorContactsButton supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />}
           {/* Emails sent + Replies (2026-11-25, per Chad) — which accounts got our
               emails, and who replied — components/DistributorEmailButtons.tsx. */}
-          {pageSlug && <DistributorEmailButtons supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />}
+          {pageSlug && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
+            <DistributorEmailButtons supabase={supabase} dist={dist} slug={pageSlug} onOpenAccount={(id) => setOpenId(id)} />
+          )}
           {dist === "Markstein" && (
             <button
               type="button"
@@ -1184,7 +1186,7 @@ export default function DistributorPageClient({
           {/* Sales Sheets (2026-11-10, per Chad: "a button in the distributors
               sections, at the top somewhere, where our sales reps can click,
               that takes them to this section"). Only with Sales Sheets access. */}
-          {canSalesSheets && (
+          {canSalesSheets && !HIDE_EMAIL_SHEET_BUTTONS.includes(dist) && (
             <Link
               href="/pos/sales-sheets"
               onClick={() => salesSheetsNew.dismiss()}

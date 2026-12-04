@@ -58,3 +58,9 @@ export const CHECKINS_OFF_DISTRIBUTORS: string[] = ["Mussetter"];
 // chart for mussetter needs to start when mussetter came online, its confusing
 // with the comparison"). Mussetter's first LilyPad sales: September 2026.
 export const SALES_START_BY_DIST: Record<string, string> = { Mussetter: "2026-09" };
+
+// TEMPORARY (2026-12-04, per Chad — Mark presents the app to the distributors
+// on 12/4; "we will add it back later tomorrow evening"): these distributor
+// pages hide the Sales Sheets / Emails sent / Replies buttons, and the sidebar
+// hides their red reply numbers. To put everything back, empty this list.
+export const HIDE_EMAIL_SHEET_BUTTONS: string[] = ["Matagrano", "Markstein", "Mussetter"];
