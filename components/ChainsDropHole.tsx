@@ -50,6 +50,7 @@ export default function ChainsDropHole({
   loading,
   dragging,
   badge,
+  compact,
 }: {
   title: string;
   howTo: string;
@@ -57,6 +58,7 @@ export default function ChainsDropHole({
   loading: boolean;
   dragging: boolean;
   badge?: React.ReactNode;
+  compact?: boolean; // the small version next to the page title (holeCompactClass on the box)
 }) {
   return (
     <>
@@ -69,15 +71,19 @@ export default function ChainsDropHole({
         <Sheet
           key={i}
           i={i}
-          w={39}
-          h={50}
+          w={compact ? 20 : 39}
+          h={compact ? 26 : 50}
           className={s.sheet}
-          style={{ left: `${63 + (i % PER_ROW) * 5.5}%`, top: 46 + Math.floor(i / PER_ROW) * 60 }}
+          style={
+            compact
+              ? { left: `${64 + (i % PER_ROW) * 5.6}%`, top: 24 + Math.floor(i / PER_ROW) * 32 }
+              : { left: `${63 + (i % PER_ROW) * 5.5}%`, top: 46 + Math.floor(i / PER_ROW) * 60 }
+          }
         />
       ))}
       <span className={s.dropSpot} aria-hidden="true">
-        <Sheet i={0} w={24} h={31} className={s.carried} />
-        <svg className={s.arrow} width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#6abc46" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+        <Sheet i={0} w={compact ? 16 : 24} h={compact ? 21 : 31} className={s.carried} />
+        <svg className={s.arrow} width={compact ? 24 : 34} height={compact ? 24 : 34} viewBox="0 0 24 24" fill="none" stroke="#6abc46" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 12h13" />
           <path d="m12.5 7.5 4.5 4.5-4.5 4.5" />
         </svg>
@@ -87,7 +93,7 @@ export default function ChainsDropHole({
           {title}
           {badge}
         </span>
-        <span className={`${HOWTO} mt-2`}>{howTo}</span>
+        <span className={compact ? "mt-1.5 inline-flex rounded-md bg-[#6abc46]/10 px-2 py-1 text-[12.5px] font-semibold leading-snug text-neutral-100" : `${HOWTO} mt-2`}>{howTo}</span>
       </span>
       <span className={s.count}>{loading ? "…" : `${count} file${count === 1 ? "" : "s"} ▾`}</span>
       <svg className={s.ants} aria-hidden="true">
@@ -100,3 +106,4 @@ export default function ChainsDropHole({
 
 export const holeClass = s.hole;
 export const holeDraggingClass = s.dragging;
+export const holeCompactClass = s.compact;

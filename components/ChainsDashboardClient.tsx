@@ -669,15 +669,22 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
 
   return (
     <div className="flex flex-col gap-5 p-6">
-      <div>
-        <h1 className="text-3xl font-bold text-neutral-100">Chains Dashboard</h1>
-        <span className={`${HOWTO} mt-2`}>
-          {hello}
-          {asOf ? ` · sales through ${fdate(asOf)}` : ""}
-        </span>
+      {/* Title + greeting, with the Drop Box — half its old height, a third of the
+          width (2026-12-04, per Chad's screenshot). */}
+      {/* Drop Box centered across the page (Chad 2026-12-04: "didnt i put it in
+          the middle of my picture"); stacks under the title on narrow screens. */}
+      <div className="flex flex-col gap-4 lg:grid lg:items-center lg:gap-6" style={{ gridTemplateColumns: "1fr minmax(340px, 33.333%) 1fr" }}>
+        <div>
+          <h1 className="text-3xl font-bold text-neutral-100">Chains Dashboard</h1>
+          <span className={`${HOWTO} mt-2`}>
+            {hello}
+            {asOf ? ` · sales through ${fdate(asOf)}` : ""}
+          </span>
+        </div>
+        <div className="w-full">
+          <DistributorFilesBox dist={DROP_NAME} slug={DROP_SLUG} viewerName={viewerName} look="hole" compact title="Chains Drop Box" featureId="feature:chains-dashboard-drop-box" />
+        </div>
       </div>
-
-      <DistributorFilesBox dist={DROP_NAME} slug={DROP_SLUG} viewerName={viewerName} look="hole" title="Chains Drop Box" featureId="feature:chains-dashboard-drop-box" />
 
       {err && <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</p>}
 

@@ -26,7 +26,7 @@ import type { DistributorFile } from "@/lib/types/db";
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
 import { fileExtension, fileIcon, formatBytes, isImageFile, storageFileName } from "@/lib/events";
-import ChainsDropHole, { holeClass, holeDraggingClass } from "@/components/ChainsDropHole";
+import ChainsDropHole, { holeClass, holeCompactClass, holeDraggingClass } from "@/components/ChainsDropHole";
 
 export const DISTRIBUTOR_FILES_BUCKET = "distributor-files";
 // Another part of the page can save files into a box: window.dispatchEvent(
@@ -263,6 +263,7 @@ export default function DistributorFilesBox({
   featureId,
   look = "strip",
   title,
+  compact,
 }: {
   dist: string; // whose files: a distributor name, or "Sales Dashboard"
   slug: string; // storage folder: the page slug (the-localist, sales-dashboard)
@@ -270,6 +271,7 @@ export default function DistributorFilesBox({
   featureId?: string; // New! tag id (default: feature:dist-files-<slug>)
   look?: "strip" | "hole"; // "hole" = the Chains Dashboard's sunken Drop Box (ChainsDropHole)
   title?: string; // box title for look="hole" (default "<dist> Files")
+  compact?: boolean; // look="hole" only: the small version (Chains Dashboard, next to the title — 2026-12-04)
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [files, setFiles] = useState<DistributorFile[]>([]);
@@ -519,7 +521,7 @@ export default function DistributorFilesBox({
                 isNew.dismiss();
               }
             }}
-            className={`${holeClass} ${dragging && !open ? holeDraggingClass : ""}`}
+            className={`${holeClass} ${compact ? holeCompactClass : ""} ${dragging && !open ? holeDraggingClass : ""}`}
           >
             <ChainsDropHole
               title={title ?? `${dist} Files`}
@@ -528,6 +530,7 @@ export default function DistributorFilesBox({
               loading={loading}
               dragging={dragging && !open}
               badge={isNew.isNew ? <NewBadge inline /> : undefined}
+              compact={compact}
             />
           </div>
           {msg && !open && <p className={`text-[13px] ${msg.bad ? "text-red-300" : "text-[#9be07c]"}`}>{msg.text}</p>}
