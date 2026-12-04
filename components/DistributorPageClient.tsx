@@ -2162,10 +2162,11 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
   return (
     <div className="relative">
       <div className="relative">
-        {/* Easier to see it's a search box (2026-12-04, per Chad: "the search bar is
-            hart to even tell its a search bar"): taller, soft green outline + glow,
-            green magnifying glass, brighter wording. */}
-        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-[17px] top-1/2 h-5 w-5 -translate-y-1/2 text-[#9edc7f]" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+        {/* Search bar look picked by Chad 2026-12-04 ("option b is the best", after
+            "the search bar is hart to even tell its a search bar"): dark box with
+            a light edge, magnifying glass, and a raised green Search button on the
+            right. Results still show as you type; Search opens the top match. */}
+        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#cfd8d2]" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
@@ -2195,18 +2196,26 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
           }}
           placeholder={`Search ${what} accounts — type a name, #store, city or address`}
           aria-label={`Search ${what} accounts`}
-          style={{
-            background: "linear-gradient(90deg, rgba(106,188,70,.12), rgba(106,188,70,.03))",
-            borderColor: "rgba(106,188,70,.45)",
-            boxShadow: "0 0 22px rgba(106,188,70,.14), inset 0 1px 0 rgba(255,255,255,.06)",
-          }}
-          className={`min-h-12 w-full rounded-full border py-2.5 pl-[46px] text-[15px] font-medium text-neutral-50 placeholder:text-[#cfd8d2] focus:!border-[#6abc46] focus:outline-none ${searchNew.isNew ? "pr-16" : "pr-4"}`}
+          style={{ background: "#1a211d" }}
+          className={`h-[50px] w-full rounded-xl border border-white/35 pl-12 text-[15px] font-medium text-neutral-50 placeholder:text-[#aab4ae] focus:!border-[#6abc46] focus:outline-none ${searchNew.isNew ? "pr-[190px]" : "pr-[120px]"}`}
         />
         {searchNew.isNew && (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+          <span className="pointer-events-none absolute right-[112px] top-1/2 -translate-y-1/2">
             <NewBadge inline />
           </span>
         )}
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            if (rows?.length && q.trim().length >= 2) pick(rows[hi] ?? rows[0]);
+            else setOpen(true);
+          }}
+          className="absolute bottom-[5px] right-[5px] top-[5px] rounded-[9px] border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/30 to-[#6abc46]/10 px-5 text-sm font-semibold text-neutral-50"
+          style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.35), 0 3px 0 -1px rgba(0,0,0,.8)" }}
+        >
+          Search
+        </button>
         {open && q.trim().length >= 2 && rows && (
           <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-[320px] overflow-y-auto rounded-lg border border-neutral-700 bg-neutral-950 shadow-2xl">
             {err ? (
