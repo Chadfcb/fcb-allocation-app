@@ -2162,7 +2162,10 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
   return (
     <div className="relative">
       <div className="relative">
-        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        {/* Easier to see it's a search box (2026-12-04, per Chad: "the search bar is
+            hart to even tell its a search bar"): taller, soft green outline + glow,
+            green magnifying glass, brighter wording. */}
+        <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-[17px] top-1/2 h-5 w-5 -translate-y-1/2 text-[#9edc7f]" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="m20 20-3.5-3.5" />
         </svg>
@@ -2190,9 +2193,14 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
               setOpen(false);
             }
           }}
-          placeholder={`Search ${what} accounts — name, #store, city or address`}
+          placeholder={`Search ${what} accounts — type a name, #store, city or address`}
           aria-label={`Search ${what} accounts`}
-          className={`min-h-9 w-full rounded-full border border-neutral-700 bg-neutral-950 py-1.5 pl-9 text-[13px] text-neutral-100 placeholder:text-neutral-500 focus:border-[#6abc46] focus:outline-none ${searchNew.isNew ? "pr-16" : "pr-3"}`}
+          style={{
+            background: "linear-gradient(90deg, rgba(106,188,70,.12), rgba(106,188,70,.03))",
+            borderColor: "rgba(106,188,70,.45)",
+            boxShadow: "0 0 22px rgba(106,188,70,.14), inset 0 1px 0 rgba(255,255,255,.06)",
+          }}
+          className={`min-h-12 w-full rounded-full border py-2.5 pl-[46px] text-[15px] font-medium text-neutral-50 placeholder:text-[#cfd8d2] focus:!border-[#6abc46] focus:outline-none ${searchNew.isNew ? "pr-16" : "pr-4"}`}
         />
         {searchNew.isNew && (
           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
