@@ -3,7 +3,6 @@ import { getProfile } from "@/lib/getProfile";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
 import Sidebar from "@/components/Sidebar";
-import FeedbackButton from "@/components/FeedbackButton";
 import CustomizeButton from "@/components/CustomizeButton";
 import SiteAppearanceProvider from "@/components/SiteAppearanceProvider";
 import { DEFAULT_ERNIE_APPEARANCE, normalizeErnieAppearance, type ErnieAppearance } from "@/lib/ernie/appearance";
@@ -52,7 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <header>
             <div className="flex flex-wrap items-center justify-end gap-2.5 px-4 pt-3">
               <CustomizeButton />
-              <FeedbackButton />
+              {/* Feedback button removed 2026-12-04, per Chad: "nobody has ever used
+                  it, they just mesage me on slack about it, or tell me on the phone". */}
               <span className="fcb-header-chip text-sm text-neutral-200">
                 <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-brand/20 text-xs font-bold uppercase text-neutral-100">
                   {(profile?.email ?? "?").slice(0, 2)}
