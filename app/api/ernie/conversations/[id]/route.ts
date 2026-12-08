@@ -97,6 +97,7 @@ export async function GET(
     messages: (messages ?? []).map((m) => ({
       role: m.role,
       text: m.content,
+      createdAt: m.created_at,
       files: (m.file_ids ?? [])
         .map((fid: string) => filesById.get(fid))
         .filter((f: unknown): f is NonNullable<typeof f> => Boolean(f)),

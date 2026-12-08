@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { CreativeAsset } from "@/lib/creativeAssets";
 import type { EmailContent, EmailScope } from "@/components/ErnieStudioPanel";
+import { formatChatTime } from "@/lib/chatTime";
 
 // Email Studio → Ernie → Chat (added 2026-11-20, per Chad / Eddie: "can we
 // have ernie chat in there, so he can work with ernie directly in that
@@ -24,7 +25,8 @@ type Action =
   | { kind: "edit"; id: string; note: string; swaps: number; ok: boolean; undone: boolean }
   | { kind: "image"; id: string; asset: CreativeAsset };
 
-type Msg = { role: "user" | "assistant"; text: string; actions?: Action[] };
+// at = when it was sent (ISO), shown as date + time above the message (2026-12-08).
+type Msg = { role: "user" | "assistant"; text: string; actions?: Action[]; at?: string };
 
 export type EmailMeta = { name: string; subject: string; preheader: string };
 
@@ -76,12 +78,18 @@ export default function ErnieStudioChat({
       if (conv?.id) {
         const { data: rows } = await supabase
           .from("ernie_messages")
-          .select("role, content")
+          .select("role, content, created_at")
           .eq("conversation_id", conv.id)
           .order("created_at", { ascending: true });
         if (cancelled) return;
         setConversationId(conv.id);
-        setMessages((rows ?? []).map((r) => ({ role: r.role as "user" | "assistant", text: r.content as string })));
+        setMessages(
+          (rows ?? []).map((r) => ({
+            role: r.role as "user" | "assistant",
+            text: r.content as string,
+            at: r.created_at as string,
+          })),
+        );
       }
       setLoadingHistory(false);
     })();
@@ -122,7 +130,7 @@ export default function ErnieStudioChat({
     setStatus("Ernie is thinking…");
     // The empty assistant message collects this reply's change/picture cards
     // until the text arrives.
-    setMessages((prev) => [...prev, { role: "user", text }, { role: "assistant", text: "" }]);
+    setMessages((prev) => [...prev, { role: "user", text, at: new Date().toISOString() }, { role: "assistant", text: "" }]);
 
     let gotDone = false;
     try {
@@ -187,8 +195,9 @@ export default function ErnieStudioChat({
             setMessages((prev) => {
               const copy = [...prev];
               const last = copy[copy.length - 1];
-              if (last && last.role === "assistant" && last.text === "") copy[copy.length - 1] = { ...last, text: reply || "(no reply)" };
-              else copy.push({ role: "assistant", text: reply });
+              const at = new Date().toISOString();
+              if (last && last.role === "assistant" && last.text === "") copy[copy.length - 1] = { ...last, text: reply || "(no reply)", at };
+              else copy.push({ role: "assistant", text: reply, at });
               return copy;
             });
           } else if (ev.type === "error") {
@@ -263,11 +272,13 @@ export default function ErnieStudioChat({
         ) : (
           messages.map((m, i) =>
             m.role === "user" ? (
-              <div key={i} className="flex justify-end">
+              <div key={i} className="flex flex-col items-end gap-1">
+                {m.at && <span className="text-[11px] text-neutral-500">{formatChatTime(m.at)}</span>}
                 <div className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand/20 px-3 py-2 text-neutral-100">{m.text}</div>
               </div>
             ) : (
               <div key={i} className="space-y-2">
+                {m.at && <p className="text-[11px] text-neutral-500">Ernie · {formatChatTime(m.at)}</p>}
                 {(m.actions ?? []).map((a) =>
                   a.kind === "edit" ? (
                     <div key={a.id} className="space-y-1.5 rounded-xl border border-neutral-800 p-3">

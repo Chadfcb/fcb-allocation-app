@@ -66,6 +66,7 @@ import { fontStackFor, resolveErnieTokens } from "@/lib/ernie/appearance";
 import { fontVariables } from "@/lib/fonts";
 import { fileIcon, formatBytes, storageFileName } from "@/lib/events";
 import { ERNIE_FILES_BUCKET, ERNIE_MAX_FILE_BYTES, ERNIE_MAX_FILES_PER_MESSAGE } from "@/lib/ernie/fileLimits";
+import { formatChatTime } from "@/lib/chatTime";
 
 // Ernie's fonts (Archivo / IBM Plex, plus the Customize font options) now
 // live in lib/fonts.ts — moved there 2026-09-29 so Customize's font choices
@@ -96,6 +97,8 @@ interface ChatMessage {
   // compared against the signed-in userId to decide left/right alignment.
   senderId?: string | null;
   senderName?: string;
+  // When the message was sent (ISO). Shown next to the sender's name.
+  createdAt?: string;
 }
 
 // One row of a Project's live shared chat room (see
@@ -672,6 +675,7 @@ export default function ErnieChatClient({
       files: files.length > 0 ? files : undefined,
       senderId: row.sender_id,
       senderName: row.sender_name,
+      createdAt: row.created_at,
     };
   }
 
@@ -1080,11 +1084,18 @@ export default function ErnieChatClient({
         pollingJobIds.current.delete(jobId);
         if (isProjectJob) return;
         if (data.status === "done" && data.file) {
-          setMessages((prev) => [...prev, { role: "assistant", text: "Here's your animation:", files: [data.file] }]);
+          setMessages((prev) => [
+            ...prev,
+            { role: "assistant", text: "Here's your animation:", files: [data.file], createdAt: new Date().toISOString() },
+          ]);
         } else if (data.status === "error") {
           setMessages((prev) => [
             ...prev,
-            { role: "assistant", text: `That animation didn't finish: ${data.error ?? "unknown error"}` },
+            {
+              role: "assistant",
+              text: `That animation didn't finish: ${data.error ?? "unknown error"}`,
+              createdAt: new Date().toISOString(),
+            },
           ]);
         }
       } catch {
@@ -1280,7 +1291,12 @@ export default function ErnieChatClient({
 
     setMessages((prev) => [
       ...prev,
-      { role: "user", text: trimmed, files: filesForThisMessage.length ? filesForThisMessage : undefined },
+      {
+        role: "user",
+        text: trimmed,
+        files: filesForThisMessage.length ? filesForThisMessage : undefined,
+        createdAt: new Date().toISOString(),
+      },
     ]);
 
     try {
@@ -1350,7 +1366,10 @@ export default function ErnieChatClient({
                 .in("id", event.outputFileIds);
               outputFiles = (data as ErnieFile[] | null) ?? undefined;
             }
-            setMessages((prev) => [...prev, { role: "assistant", text: event.text ?? "", files: outputFiles }]);
+            setMessages((prev) => [
+              ...prev,
+              { role: "assistant", text: event.text ?? "", files: outputFiles, createdAt: new Date().toISOString() },
+            ]);
             for (const jobId of event.videoJobIds ?? []) pollVideoJob(jobId, false);
             if (event.conversationId && event.conversationId !== conversationId) {
               setConversationId(event.conversationId);
@@ -2094,9 +2113,11 @@ export default function ErnieChatClient({
                           chat"), your own messages need the same visible
                           name treatment a teammate's message gets, not just
                           the right/green styling. */}
-                      {activeProject && m.senderName && (
+                      {/* Date + time next to the name (2026-12-08) — in General
+                          chat there's no name, so just the time. */}
+                      {((activeProject && m.senderName) || m.createdAt) && (
                         <span className="font-[family-name:var(--font-plex-mono)] text-[11px] font-medium tracking-wide text-[color:var(--e-muted)]">
-                          {m.senderName}
+                          {[activeProject ? m.senderName : null, formatChatTime(m.createdAt)].filter(Boolean).join(" · ")}
                         </span>
                       )}
                       {m.files && m.files.length > 0 && (
@@ -2120,7 +2141,7 @@ export default function ErnieChatClient({
                   return (
                     <div key={i} className="flex flex-col items-start gap-1.5">
                       <span className="font-[family-name:var(--font-plex-mono)] text-[11px] font-medium tracking-wide text-[color:var(--e-muted)]">
-                        {m.senderName}
+                        {[m.senderName, formatChatTime(m.createdAt)].filter(Boolean).join(" · ")}
                       </span>
                       {m.files && m.files.length > 0 && (
                         <div className="flex max-w-[75%] flex-wrap gap-1.5">
@@ -2152,7 +2173,7 @@ export default function ErnieChatClient({
                     )}
                     <div className="flex flex-1 flex-col gap-1 pt-1">
                       <span className="font-[family-name:var(--font-plex-mono)] text-[11px] font-medium tracking-wide text-[color:var(--e-muted)]">
-                        Ernie
+                        {["Ernie", formatChatTime(m.createdAt)].filter(Boolean).join(" · ")}
                       </span>
                       <div className="whitespace-pre-wrap rounded-r-xl border-l-2 border-[color:var(--e-accent)]/40 bg-[color:var(--e-ernie-bg)] py-[var(--e-ernie-pad)] pr-[var(--e-ernie-pad)] pl-3 text-sm text-[color:var(--e-ernie-text)]">
                         {m.text}
