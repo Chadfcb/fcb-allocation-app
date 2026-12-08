@@ -374,12 +374,23 @@ export const SECTION_LABEL: Record<SectionKey, string> = Object.fromEntries(
 // before the Administrator/Manager/Employee tiering existed) that only
 // ever passed 3 args keeps behaving exactly as before for every ordinary
 // section; only a restricted section's check actually changes.
+// Sections switched off site-wide for now (2026-12-08, per Chad: "lets also
+// remove the task manager from the website for now, we may bring it back at a
+// later date"). A hidden section reads as "no access" for EVERYONE, admins
+// included — so its sidebar link, its page, Ernie's tools for it and his page
+// list all go away from this one switch. Nothing is deleted: the data, the
+// code and everyone's access rows (user_section_access) stay as they are, and
+// the Users screen keeps them untouched. To bring Tasks back, empty this list.
+// (The task due-date reminder emails check this list too.)
+export const HIDDEN_SECTIONS: AnySectionKey[] = ["tasks"];
+
 export function hasSection(
   role: Role | undefined,
   sections: AnySectionKey[] | undefined,
   key: AnySectionKey,
   isSuperAdmin = false,
 ): boolean {
+  if (HIDDEN_SECTIONS.includes(key)) return false;
   if (role === "admin") {
     if (ADMIN_RESTRICTED_SECTIONS.includes(key) && !isSuperAdmin) {
       return !!sections?.includes(key);

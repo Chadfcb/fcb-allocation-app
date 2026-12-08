@@ -13,8 +13,10 @@ import TasksPageClient from "@/components/TasksPageClient";
 // who can get into the page at all.
 export default async function TasksPage() {
   const profile = await getProfile();
+  // Tasks is switched off site-wide for now (2026-12-08, HIDDEN_SECTIONS in
+  // lib/permissions.ts), so this always sends people to their home page.
   if (!hasSection(profile?.role, profile?.sections, "tasks")) {
-    redirect("/inventory");
+    redirect("/");
   }
 
   return <TasksPageClient />;

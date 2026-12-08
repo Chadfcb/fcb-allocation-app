@@ -60,6 +60,7 @@ import {
   ERNIE_LINKS,
   POS_LINKS,
   TWILIO_LINKS,
+  MARKETING_LINKS,
   DATA_LINKS,
   POS_LABEL_BRANDS,
   UPC_BRANDS,
@@ -89,11 +90,11 @@ const NEW_SIDEBAR_IDS: string[] = [
   "/pos/sales-sheets",
   // Black History Month POS (2026-11-17) — Sales → POS, below Football POS.
   "/pos/black-history-month",
-  // Twilio (2026-10-29) — sub-category of Admin.
+  // Twilio (2026-10-29) — sub-category of Departments → Marketing (was Admin until 2026-12-08).
   "/twilio/setup",
   "/twilio/sign-ups",
   "/twilio/how-it-works",
-  // Email Studio (2026-10-29) — Eddie's email designer, under Admin.
+  // Email Studio (2026-10-29) — Eddie's email designer, under Departments → Marketing (was Admin until 2026-12-08).
   "/admin/email",
   // Age Check (2026-10-30) — website 21+ check editor, under Admin.
   "/admin/age-check",
@@ -199,6 +200,12 @@ const ERNIE_STORAGE_KEY = "fcb-sidebar-ernie-expanded";
 // only access, lets move it to the admin section"). This key remembers
 // whether its sub-list is open.
 const TWILIO_STORAGE_KEY = "fcb-sidebar-twilio-expanded";
+// Marketing (2026-12-08, per Chad: "add a new Department, Marketing, and sub
+// categories of Twilio, and Email Studio", "it needs to be before calendars") —
+// Departments → Marketing holds the Twilio sub-category and Email Studio, both
+// moved out of Admin. Same pages, addresses and access. This key remembers
+// whether Marketing is open. (Twilio's own sub-list keeps TWILIO_STORAGE_KEY.)
+const MARKETING_STORAGE_KEY = "fcb-sidebar-marketing-expanded";
 // Data (2026-11-03, per Chad) — Margin Analysis, Cost Per Case and Contribution
 // Margin, moved out of Sales into a sub-category at the top of Admin. This key
 // remembers whether its sub-list is open.
@@ -223,7 +230,7 @@ const ADMIN_STORAGE_KEY = "fcb-sidebar-admin-expanded";
 
 // ERNIE_LINKS — moved to lib/appPages.ts (2026-10-16) so Ernie reads the same page list.
 
-type TopLevelCategory = "ernie" | "finance" | "operations" | "sales" | "calendars" | "admin";
+type TopLevelCategory = "ernie" | "finance" | "operations" | "sales" | "marketing" | "calendars" | "admin";
 
 // Which top-level category (if any) a given pathname belongs to — added
 // 2026-09-10, per Chad ("we built in that other categories would close if
@@ -254,9 +261,10 @@ function topLevelCategoryForPath(pathname: string): TopLevelCategory | null {
     return "sales";
   }
   if (CALENDARS_LINKS.some((l) => l.href === pathname)) return "calendars";
-  if (pathname.startsWith("/twilio")) return "admin"; // Twilio lives inside Admin
+  // Twilio and Email Studio live inside Marketing (2026-12-08; were in Admin).
+  if (pathname.startsWith("/twilio") || pathname.startsWith("/admin/email")) return "marketing";
   if (DATA_LINKS.some((l) => l.href === pathname)) return "admin"; // Data lives inside Admin (2026-11-03)
-  if (ADMIN_LINKS.some((l) => l.href === pathname) || pathname.startsWith("/admin/email")) return "admin";
+  if (ADMIN_LINKS.some((l) => l.href === pathname)) return "admin";
   return null;
 }
 
@@ -365,6 +373,7 @@ export default function Sidebar({
   const [salesExpanded, setSalesExpanded] = useState(true);
   const [calendarsExpanded, setCalendarsExpanded] = useState(true);
   const [twilioExpanded, setTwilioExpanded] = useState(true);
+  const [marketingExpanded, setMarketingExpanded] = useState(true);
   const [dataExpanded, setDataExpanded] = useState(true);
   const [adminExpanded, setAdminExpanded] = useState(true);
   const [posTreeExpanded, setPosTreeExpanded] = useState<
@@ -409,6 +418,10 @@ export default function Sidebar({
     const storedCalendars = localStorage.getItem(CALENDARS_STORAGE_KEY);
     if (storedCalendars !== null) {
       setCalendarsExpanded(storedCalendars === "true");
+    }
+    const storedMarketing = localStorage.getItem(MARKETING_STORAGE_KEY);
+    if (storedMarketing !== null) {
+      setMarketingExpanded(storedMarketing === "true");
     }
     const storedTwilio = localStorage.getItem(TWILIO_STORAGE_KEY);
     if (storedTwilio !== null) {
@@ -458,6 +471,7 @@ export default function Sidebar({
       { key: "finance", setExpanded: setFinanceExpanded, storageKey: FINANCE_STORAGE_KEY },
       { key: "operations", setExpanded: setOperationsExpanded, storageKey: OPERATIONS_STORAGE_KEY },
       { key: "sales", setExpanded: setSalesExpanded, storageKey: SALES_STORAGE_KEY },
+      { key: "marketing", setExpanded: setMarketingExpanded, storageKey: MARKETING_STORAGE_KEY },
       { key: "calendars", setExpanded: setCalendarsExpanded, storageKey: CALENDARS_STORAGE_KEY },
       { key: "admin", setExpanded: setAdminExpanded, storageKey: ADMIN_STORAGE_KEY },
     ];
@@ -471,7 +485,7 @@ export default function Sidebar({
     const sub = salesSubTreeForPath(pathname);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing sidebar expand state to the current route, not a UI-driven update
     if (sub) setPosTreeExpanded((prev) => (prev[sub] ? prev : { ...prev, [sub]: true }));
-    // Landing on a Twilio page opens Admin's Twilio sub-list too.
+    // Landing on a Twilio page opens Marketing's Twilio sub-list too.
     if (pathname.startsWith("/twilio")) {
       setTwilioExpanded(true);
       localStorage.setItem(TWILIO_STORAGE_KEY, "true");
@@ -631,6 +645,35 @@ export default function Sidebar({
       window.removeEventListener("fcb-chains-seen", onFocus);
     };
   }, [supabase]);
+  // Tanks (2026-12-08, per Chad: "if there are overdue items, for example 2, i
+  // want a red 2 next to the Tanks name in the sidebar"): red number = overdue
+  // tank tasks, the same count as the Action items box on the Tanks page
+  // (lib/tankOverdue.ts). Tanks access only. Same refresh rhythm as above.
+  const canSeeTanks = hasSection(role, sections, "tanks", isSuperAdmin);
+  const [tankOverdue, setTankOverdue] = useState(0);
+  useEffect(() => {
+    if (!canSeeTanks) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/tanks/overdue-count", { cache: "no-store" });
+        if (!res.ok) return;
+        const d = (await res.json()) as { count?: number };
+        if (!cancelled) setTankOverdue(Number(d.count) || 0);
+      } catch {
+        // No badge if it can't be read.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 5 * 60000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [canSeeTanks]);
   // Hidden for the pages in HIDE_EMAIL_SHEET_BUTTONS (temporary, 2026-12-04).
   const distReplyCount = (label: string) => (HIDE_EMAIL_SHEET_BUTTONS.includes(label) ? 0 : (replyCounts.byDist[label] ?? 0));
   const replyBadge = (n: number) =>
@@ -714,6 +757,10 @@ export default function Sidebar({
       setSalesExpanded(false);
       localStorage.setItem(SALES_STORAGE_KEY, "false");
     }
+    if (except !== "marketing") {
+      setMarketingExpanded(false);
+      localStorage.setItem(MARKETING_STORAGE_KEY, "false");
+    }
     if (except !== "calendars") {
       setCalendarsExpanded(false);
       localStorage.setItem(CALENDARS_STORAGE_KEY, "false");
@@ -770,6 +817,15 @@ export default function Sidebar({
       const next = !prev;
       localStorage.setItem(CALENDARS_STORAGE_KEY, String(next));
       if (next) closeOtherTopLevelSections("calendars");
+      return next;
+    });
+  }
+
+  function toggleMarketing() {
+    setMarketingExpanded((prev) => {
+      const next = !prev;
+      localStorage.setItem(MARKETING_STORAGE_KEY, String(next));
+      if (next) closeOtherTopLevelSections("marketing");
       return next;
     });
   }
@@ -869,6 +925,14 @@ export default function Sidebar({
   const visibleCalendars = CALENDARS_LINKS.filter((link) => can(link.section));
   const visiblePos = POS_LINKS.filter((link) => can(link.section));
   const visibleTwilio = TWILIO_LINKS.filter((link) => can(link.section));
+  // Marketing (2026-12-08) = the Twilio sub-category + Email Studio.
+  const visibleMarketing = MARKETING_LINKS.filter((link) => can(link.section));
+  const showMarketing = visibleTwilio.length > 0 || visibleMarketing.length > 0;
+  const marketingDescendantIds = [
+    ...(visibleTwilio.length ? ["section:twilio", ...visibleTwilio.map((link) => link.href)] : []),
+    ...visibleMarketing.map((link) => link.href),
+  ];
+  const showStudioReplies = replyCounts.studio && visibleMarketing.some((link) => link.href === "/admin/email");
   // Data (2026-11-03): same access checkboxes as when these lived in Sales.
   const visibleData = DATA_LINKS.filter((link) => can(link.section));
   // Sales holds its own links plus Distributors, POS and UPC's (2026-10-28).
@@ -883,15 +947,9 @@ export default function Sidebar({
   // "managers should not see anything in admin period, only admins, or if
   // an admin grants them access") — see ADMIN_PAGE_SECTIONS.
   const visibleAdmin = ADMIN_LINKS.filter((link) => (link.section ? can(link.section) : role === "admin" && !!isSuperAdmin));
-  // Admin's rows in order, with the Twilio sub-category slotted in right
-  // under Audit Log (then Email Studio, then Ekos Sync); if this person
-  // can't see Audit Log, before Email Studio / Ekos Sync, else at the end.
-  const adminRows: Array<(typeof visibleAdmin)[number] | "twilio" | "data"> = [...visibleAdmin];
-  if (visibleTwilio.length > 0) {
-    const auditIndex = visibleAdmin.findIndex((link) => link.href === "/admin/audit");
-    const nextIndex = visibleAdmin.findIndex((link) => link.href === "/admin/email" || link.href === "/admin/ekos-sync");
-    adminRows.splice(auditIndex !== -1 ? auditIndex + 1 : nextIndex !== -1 ? nextIndex : adminRows.length, 0, "twilio");
-  }
+  // Admin's rows in order. (Twilio and Email Studio moved to Departments →
+  // Marketing on 2026-12-08.)
+  const adminRows: Array<(typeof visibleAdmin)[number] | "data"> = [...visibleAdmin];
   // Data sits at the very top of Admin (2026-11-03).
   if (visibleData.length > 0) adminRows.unshift("data");
 
@@ -914,6 +972,7 @@ export default function Sidebar({
     visibleVipCodes.length === 0 &&
     visibleCalendars.length === 0 &&
     visibleTwilio.length === 0 &&
+    visibleMarketing.length === 0 &&
     visibleData.length === 0 &&
     visibleAdmin.length === 0 &&
     visiblePos.length === 0;
@@ -940,6 +999,7 @@ export default function Sidebar({
     visibleOperations.length > 0 ||
     showPosTree ||
     showSalesSection ||
+    showMarketing ||
     visibleCalendars.length > 0;
 
   // Right side of a parent row: its New! tag (if any) + the open/closed arrow.
@@ -1114,6 +1174,14 @@ export default function Sidebar({
                       <IconTank />
                       Tanks
                       {showsNew("/tanks") && <NewBadge />}
+                      {tankOverdue > 0 && (
+                        <span
+                          className="ml-auto inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white"
+                          title={`${tankOverdue} overdue tank task${tankOverdue === 1 ? "" : "s"}`}
+                        >
+                          {tankOverdue}
+                        </span>
+                      )}
                     </Link>
                   )}
 
@@ -1161,7 +1229,7 @@ export default function Sidebar({
               </button>
               {departmentsOpen && (
                 <>
-                  {/* Order: Operations, Sales, Finance, Calendars (2026-11-03, per Chad). */}
+                  {/* Order: Operations, Sales, Finance, Marketing, Calendars (2026-11-03; Marketing added 2026-12-08, per Chad). */}
                   {(visibleOperations.length > 0 || showPosTree) && (
                     <>
                       <button
@@ -1435,6 +1503,78 @@ export default function Sidebar({
                     </>
                   )}
 
+                  {/* Marketing (2026-12-08, per Chad) — Twilio + Email Studio,
+                      moved here from Admin. Right before Calendars. */}
+                  {showMarketing && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          toggleMarketing();
+                          dismissNew("section:marketing");
+                        }}
+                        className={parentClass(marketingExpanded)}
+                      >
+                        <IconMegaphone />
+                        Marketing
+                        <span className="ml-auto flex items-center gap-2">
+                          {!marketingExpanded && showStudioReplies && replyBadge(replyCounts.total)}
+                          {sectionShowsNew("section:marketing", marketingDescendantIds) && <NewBadge inline />}
+                          <IconChevron open={marketingExpanded} />
+                        </span>
+                      </button>
+                      {marketingExpanded && (
+                        <div className="fcb-nav-sub-group">
+                          {visibleTwilio.length > 0 && (
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  toggleTwilio();
+                                  dismissNew("section:twilio");
+                                }}
+                                className="fcb-nav-sub is-parent"
+                              >
+                                Twilio
+                                {parentRight(
+                                  sectionShowsNew("section:twilio", visibleTwilio.map((link) => link.href)),
+                                  twilioExpanded,
+                                )}
+                              </button>
+                              {twilioExpanded && (
+                                <div className="fcb-nav-sub-group">
+                                  {visibleTwilio.map((link) => (
+                                    <Link
+                                      key={link.href}
+                                      href={link.href}
+                                      className={linkClass(link.href)}
+                                      onClick={() => dismissNew(link.href)}
+                                    >
+                                      {link.label}
+                                      {showsNew(link.href) && <NewBadge />}
+                                    </Link>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          {visibleMarketing.map((link) => (
+                            <Link
+                              key={link.href}
+                              href={link.href}
+                              className={linkClass(link.href)}
+                              onClick={() => dismissNew(link.href)}
+                            >
+                              {link.label}
+                              {showsNew(link.href) && <NewBadge />}
+                              {link.href === "/admin/email" && showStudioReplies && replyBadge(replyCounts.total)}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+
                   {visibleCalendars.length > 0 && (
                     <>
                       <button
@@ -1476,7 +1616,7 @@ export default function Sidebar({
 
           {/* Admin — added 2026-10-03, per Chad (Users, Audit Log, Ekos
               Sync). The section label is its open/close switch. */}
-          {(visibleAdmin.length > 0 || visibleTwilio.length > 0 || visibleData.length > 0) && (
+          {(visibleAdmin.length > 0 || visibleData.length > 0) && (
             <div className="flex flex-col gap-1.5">
               <button
                 type="button"
@@ -1488,10 +1628,8 @@ export default function Sidebar({
               >
                 <span>Admin</span>
                 <span className="flex items-center gap-2">
-                  {!adminExpanded && replyCounts.studio && replyBadge(replyCounts.total)}
                   {sectionShowsNew("section:admin", [
                     ...visibleAdmin.map((link) => link.href),
-                    ...(visibleTwilio.length ? ["section:twilio", ...visibleTwilio.map((link) => link.href)] : []),
                     ...(visibleData.length ? ["section:data", ...visibleData.map((link) => link.href)] : []),
                   ]) && <NewBadge inline />}
                   <IconChevron open={adminExpanded} small />
@@ -1534,41 +1672,6 @@ export default function Sidebar({
                         </div>
                       )}
                     </div>
-                  ) : row === "twilio" ? (
-                    // Twilio (2026-10-29, per Chad) — sub-category between
-                    // Audit Log and Ekos Sync.
-                    <div key="twilio" className="flex flex-col">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          toggleTwilio();
-                          dismissNew("section:twilio");
-                        }}
-                        className={parentClass(twilioExpanded)}
-                      >
-                        <IconMessage />
-                        Twilio
-                        {parentRight(
-                          sectionShowsNew("section:twilio", visibleTwilio.map((link) => link.href)),
-                          twilioExpanded,
-                        )}
-                      </button>
-                      {twilioExpanded && (
-                        <div className="fcb-nav-sub-group">
-                          {visibleTwilio.map((link) => (
-                            <Link
-                              key={link.href}
-                              href={link.href}
-                              className={linkClass(link.href)}
-                              onClick={() => dismissNew(link.href)}
-                            >
-                              {link.label}
-                              {showsNew(link.href) && <NewBadge />}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
                   ) : (
                     <Link
                       key={row.href}
@@ -1579,7 +1682,6 @@ export default function Sidebar({
                       <AdminIcon href={row.href} />
                       {row.label}
                       {showsNew(row.href) && <NewBadge />}
-                      {row.href === "/admin/email" && replyCounts.studio && replyBadge(replyCounts.total)}
                     </Link>
                   ),
                 )}
@@ -1710,14 +1812,16 @@ function IconCalendar() {
     </NavIcon>
   );
 }
-function IconMessage() {
+// Marketing (2026-12-08) — a megaphone.
+function IconMegaphone() {
   return (
     <NavIcon>
-      <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3.5V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
-      <path d="M8 10h8M8 13h5" />
+      <path d="M3 10v4a1 1 0 0 0 1 1h2l5 4V5L6 9H4a1 1 0 0 0-1 1z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
     </NavIcon>
   );
 }
+
 function AdminIcon({ href }: { href: string }) {
   if (href.startsWith("/admin/users")) {
     return (

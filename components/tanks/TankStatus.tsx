@@ -21,6 +21,7 @@
 
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
+import { tankTaskState } from "@/lib/tankOverdue";
 
 export interface StatusTank {
   tank_name: string;
@@ -44,7 +45,6 @@ const ROW =
   "flex w-full flex-col gap-0.5 rounded-lg border border-white/[0.06] bg-white/[0.03] px-3 py-2 text-left hover:border-[rgba(143,209,110,0.35)] hover:bg-[rgba(106,188,70,0.08)]";
 
 const isFull = (t: StatusTank) => t.volume_bbl > 0.05;
-const CLOSE_BATCH = /^close\s+batch$/i;
 
 // natural tank order: CID-1, CID-2, FV01, FV02 … FV16
 const byTank = (a: StatusTank, b: StatusTank) => a.tank_name.localeCompare(b.tank_name, undefined, { numeric: true });
@@ -118,14 +118,14 @@ export default function TankStatus({
 
   // --- Block 1: action items -------------------------------------------------
   const actions: { tank: StatusTank; title: string; due: string | null; late: number }[] = [];
+  // Overdue / due today = the shared rule in lib/tankOverdue.ts (also behind
+  // the red number next to Tanks in the sidebar, 2026-12-08).
   for (const t of full) {
     for (const task of t.tasks_left) {
-      if (CLOSE_BATCH.test(task.title.trim())) continue;
-      if (task.status === "Completed") continue;
+      const state = tankTaskState(task, today);
       const due = task.due ?? task.date;
-      const late = task.overdue || (!!due && due < today);
-      if (late) actions.push({ tank: t, title: task.title, due, late: due ? Math.max(1, daysBetween(due, today)) : 1 });
-      else if (due === today) actions.push({ tank: t, title: task.title, due, late: 0 });
+      if (state === "overdue") actions.push({ tank: t, title: task.title, due, late: due ? Math.max(1, daysBetween(due, today)) : 1 });
+      else if (state === "today") actions.push({ tank: t, title: task.title, due, late: 0 });
     }
   }
   actions.sort((a, b) => b.late - a.late || byTank(a.tank, b.tank));

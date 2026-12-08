@@ -8,6 +8,7 @@ import {
   ADMIN_PAGE_SECTIONS,
   MANAGER_ONLY_ADMIN_SECTIONS,
   GROUP_KEYS,
+  HIDDEN_SECTIONS,
   GROUP_LABEL,
   GROUP_SECTIONS,
   ERNIE_SECTION,
@@ -161,7 +162,7 @@ function accessSummary(user: UserRow): string {
   // list reads as vacuously true, which would otherwise make an empty
   // category show up as "granted" for every single user.
   const groupLabels = GROUP_KEYS.filter(
-    (g) => GROUP_SECTIONS[g].length > 0 && (state[g] || (PER_PAGE_GROUPS.includes(g) && GROUP_SECTIONS[g].some((k) => state.pages.includes(k)))),
+    (g) => GROUP_SECTIONS[g].length > 0 && !GROUP_SECTIONS[g].every((k) => HIDDEN_SECTIONS.includes(k)) && (state[g] || (PER_PAGE_GROUPS.includes(g) && GROUP_SECTIONS[g].some((k) => state.pages.includes(k)))),
   ).map((g) =>
     PER_PAGE_GROUPS.includes(g) && !state[g]
       ? `${GROUP_LABEL[g]} (${GROUP_SECTIONS[g].filter((k) => state.pages.includes(k)).map((k) => SECTION_LABEL[k]).join(", ")})`
@@ -297,8 +298,14 @@ function GroupChecklist({
   // from an earlier Administrator grant, it stays untouched — it's simply
   // not rendered for a Manager to accidentally uncheck).
   // Admin pages are drawn separately below (Administrators only).
+  // Hidden sections (HIDDEN_SECTIONS — Tasks since 2026-12-08) aren't drawn,
+  // but each person's existing grant is kept as-is when their access is saved.
   const visibleGroups = GROUP_KEYS.filter(
-    (group) => GROUP_SECTIONS[group].length > 0 && group !== "admin" && (group !== "finance" || viewerIsSuperAdmin),
+    (group) =>
+      GROUP_SECTIONS[group].length > 0 &&
+      !GROUP_SECTIONS[group].every((k) => HIDDEN_SECTIONS.includes(k)) &&
+      group !== "admin" &&
+      (group !== "finance" || viewerIsSuperAdmin),
   );
 
   return (

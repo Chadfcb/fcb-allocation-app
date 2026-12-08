@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { sendMail } from "@/lib/email/sendMail";
+import { HIDDEN_SECTIONS } from "@/lib/permissions";
 
 // Task due-date email reminders (2026-09-05, per Chad: "we need the push
 // notification to happen the day before it is due, and the day it is due
@@ -177,6 +178,13 @@ export async function GET(req: NextRequest) {
     if (!isAdmin) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+  }
+
+  // Tasks is switched off site-wide for now (2026-12-08, per Chad) — no
+  // reminder emails while it's hidden. Comes back on its own when "tasks" is
+  // taken off HIDDEN_SECTIONS (lib/permissions.ts).
+  if (HIDDEN_SECTIONS.includes("tasks")) {
+    return NextResponse.json({ skipped: "Tasks is switched off for now — no reminders sent." });
   }
 
   const supabase = createAdminClient();

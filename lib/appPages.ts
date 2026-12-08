@@ -106,12 +106,21 @@ export const DATA_LINKS: AppLink[] = [
   { href: "/sales/contribution-margin", label: "Contribution Margin", section: "contribution_margin", about: "Contribution margin per brand and package (revenue per case-equivalent minus cost)." },
 ];
 
-// Twilio (2026-10-29) — texting accounts about new items. Drawn as a
-// sub-category inside Admin, between Audit Log and Ekos Sync.
+// Twilio (2026-10-29) — texting accounts about new items. Since 2026-12-08
+// (per Chad) a sub-category of Departments → Marketing (was inside Admin).
 export const TWILIO_LINKS: AppLink[] = [
   { href: "/twilio/setup", label: "Setup & Compliance", section: "twilio", about: "FCB's Twilio texting setup: the texting number (559) 478-0269, messaging service, brand and campaign registration status, text-to-join keyword and wording, and links to the public Privacy Policy, Terms and text sign-up pages." },
   { href: "/twilio/sign-ups", label: "Text Sign-ups", section: "twilio", about: "Everyone who agreed to get FCB new-item texts (texted JOIN or used the sign-up page): cell, name, business, linked account, rep, when they joined, anyone who opted out with STOP, and contact requests (sent the sign-up form without checking the text box: rep follow-up, never texted)." },
   { href: "/twilio/how-it-works", label: "How It Works", section: "twilio", about: "Plain-English explanation of FCB new-item texts from the customer's point of view: signing up (text JOIN to (559) 478-0269 or the web form), what texts they get, replies going to their sales rep, STOP to opt out, where setup stands, and cost." },
+];
+
+// Marketing (2026-12-08, per Chad: "add a new Department, Marketing, and sub
+// categories of Twilio, and Email Studio") — Departments → Marketing holds the
+// Twilio sub-category (TWILIO_LINKS above) and Email Studio. Both moved here
+// out of Admin; same pages, addresses and access checkboxes as before (the
+// Users screen still lists them under Admin).
+export const MARKETING_LINKS: AppLink[] = [
+  { href: "/admin/email", label: "Email Studio", section: "email_studio", about: "Email Studio: FCB's drag-and-drop email designer (saved email designs with subject, preview, send a test, status Draft / Ready / Sent, Undo / Redo / History of edits; Ernie panel with a Chat tab — one chat per email — plus Edit email, Create, Edit picture, Animate) and the Creative Library of images, GIFs, PSDs and other files used in emails." },
 ];
 
 // Every Admin page has its own section (2026-10-29): Administrators always
@@ -119,7 +128,6 @@ export const TWILIO_LINKS: AppLink[] = [
 export const ADMIN_LINKS: AppLink<SectionKey | undefined>[] = [
   { href: "/admin/users", label: "Users", section: "admin_users", about: "App users and what each can access." },
   { href: "/admin/audit", label: "Audit Log", section: "audit_log", about: "Every change made in the app: who, when, old and new value." },
-  { href: "/admin/email", label: "Email Studio", section: "email_studio", about: "Email Studio: FCB's drag-and-drop email designer (saved email designs with subject, preview, send a test, status Draft / Ready / Sent, Undo / Redo / History of edits; Ernie panel with a Chat tab — one chat per email — plus Edit email, Create, Edit picture, Animate) and the Creative Library of images, GIFs, PSDs and other files used in emails." },
   { href: "/admin/age-check", label: "Age Check", section: "age_check", about: "Age Check: the 21+ birth-date screen visitors must pass on FCB's websites (fcbbrands.com and fullcirclebrewing.com) — edit its logos, background, wording and colors; changes show on both sites within a minute." },
   { href: "/admin/ekos-sync", label: "Ekos Sync", section: "ekos_sync", about: "Automatic Ekos sync: sources, last runs, errors." },
 ];
@@ -259,7 +267,8 @@ export function pagesForErnie(role: Role | undefined, sections: AnySectionKey[],
   for (const l of CALENDARS_LINKS) if (can(l.section)) out.push(line("Calendars > ", l));
   for (const l of POS_LINKS) if (can(l.section)) out.push(line("Sales > POS > ", l));
   for (const l of DATA_LINKS) if (can(l.section)) out.push(line("Admin > Data > ", l));
-  for (const l of TWILIO_LINKS) if (can(l.section)) out.push(line("Admin > Twilio > ", l));
+  for (const l of TWILIO_LINKS) if (can(l.section)) out.push(line("Marketing > Twilio > ", l));
+  for (const l of MARKETING_LINKS) if (can(l.section)) out.push(line("Marketing > ", l));
   for (const l of ADMIN_LINKS) {
     if (l.section ? can(l.section) : role === "admin") out.push(line("Admin > ", l));
   }
