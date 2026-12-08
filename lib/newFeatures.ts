@@ -32,6 +32,13 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Email Studio → Sent: click the Unsubscribed count to see who (2026-12-08, per Chad).
+    id: "feature:email-studio-unsub-list",
+    page: "/admin/email",
+    label: "Email Studio → Sent: click an Unsubscribed number to see who unsubscribed from that email",
+    added: "2026-12-08",
+  },
+  {
     // Email designer: Undo / Redo / History (2026-12-08, Eddie's ask).
     id: "feature:email-studio-undo-history",
     page: "/admin/email",

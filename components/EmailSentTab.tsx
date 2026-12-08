@@ -1,7 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { prettyAccountName } from "@/lib/email/mergeTags";
+import NewBadge from "@/components/NewBadge";
+import { useNewFeature } from "@/lib/newFeatures";
 
 // Email Studio → Sent (added 2026-10-30, Phase 5; reworked the same day for
 // ernie@ Gmail sending). Every email that went out, is going out, or is
@@ -11,6 +15,9 @@ import { useRouter } from "next/navigation";
 // opened; some apps block images so opens never show). Bounces come back
 // as bounce emails to the ernie@ inbox — add those addresses to
 // do-not-email by hand on the Audience tab.
+// Unsubscribed (2026-12-08, per Chad: "we need to be able to click on the
+// unsubscribed count, and have it show who unsubscribed"): a count above 0 is
+// a button that opens the list of who unsubscribed from that send.
 
 export type CampaignRow = {
   id: string;
@@ -45,6 +52,91 @@ function fmt(iso: string) {
   });
 }
 
+type UnsubRow = { id: string; email: string; name: string | null; business: string | null; unsubscribed_at: string };
+
+/** Who unsubscribed from one send. */
+function UnsubscribedWindow({ campaign, onClose }: { campaign: CampaignRow; onClose: () => void }) {
+  const [supabase] = useState(() => createClient());
+  const [rows, setRows] = useState<UnsubRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void supabase
+      .from("email_sends")
+      .select("id, email, name, business, unsubscribed_at")
+      .eq("campaign_id", campaign.id)
+      .not("unsubscribed_at", "is", null)
+      .order("unsubscribed_at", { ascending: false })
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) setErr(error.message);
+        else setRows((data ?? []) as UnsubRow[]);
+      });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [supabase, campaign.id, onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div
+        className="flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+          <div>
+            <h2 className="text-base font-semibold text-neutral-100">Unsubscribed</h2>
+            <p className="text-xs text-neutral-500">
+              {campaign.subject} · {campaign.name} · {fmt(campaign.created_at)}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="text-sm text-neutral-400 hover:text-neutral-100">
+            Close
+          </button>
+        </div>
+        <div className="overflow-y-auto">
+          {err ? (
+            <p className="px-4 py-6 text-sm text-red-300">Couldn&apos;t load the list: {err}</p>
+          ) : !rows ? (
+            <p className="px-4 py-6 text-sm text-neutral-500">Loading…</p>
+          ) : rows.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-neutral-500">Nobody unsubscribed from this email.</p>
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="bg-neutral-900 text-xs uppercase tracking-wide text-neutral-500">
+                <tr>
+                  <th className="px-3 py-2 text-left">Account</th>
+                  <th className="px-3 py-2 text-left">Contact</th>
+                  <th className="px-3 py-2 text-left">Email</th>
+                  <th className="px-3 py-2 text-left">Unsubscribed</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-900">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-3 py-2 text-neutral-200">{prettyAccountName(r.business) || "—"}</td>
+                    <td className="px-3 py-2 text-neutral-300">{r.name || "—"}</td>
+                    <td className="px-3 py-2 text-neutral-300">{r.email}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-neutral-400">{fmt(r.unsubscribed_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <p className="border-t border-neutral-800 px-4 py-2 text-xs text-neutral-500">
+          They&apos;re on Do Not Email now and won&apos;t get future emails.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const pct = (n: number, d: number) => (d > 0 ? `${Math.round((n / d) * 100)}%` : "—");
 
 const STATUS: Record<CampaignRow["status"], { label: string; cls: string }> = {
@@ -70,6 +162,8 @@ export default function EmailSentTab({
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [unsubFor, setUnsubFor] = useState<CampaignRow | null>(null);
+  const unsubNew = useNewFeature("feature:email-studio-unsub-list");
 
   async function act(campaignId: string, action: "pause" | "resume" | "cancel") {
     setBusy(campaignId);
@@ -155,7 +249,24 @@ export default function EmailSentTab({
                   <td className="px-3 py-2 text-right text-neutral-300">
                     {(s?.clicked ?? 0).toLocaleString()} <span className="text-xs text-neutral-500">{pct(s?.clicked ?? 0, sent)}</span>
                   </td>
-                  <td className="px-3 py-2 text-right text-neutral-300">{(s?.unsubscribed ?? 0).toLocaleString()}</td>
+                  <td className="px-3 py-2 text-right text-neutral-300">
+                    {(s?.unsubscribed ?? 0) > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          unsubNew.dismiss();
+                          setUnsubFor(c);
+                        }}
+                        className="rounded-full px-2 py-0.5 font-semibold text-amber-300 underline decoration-dotted underline-offset-2 hover:bg-neutral-800"
+                        title="See who unsubscribed"
+                      >
+                        {(s?.unsubscribed ?? 0).toLocaleString()}
+                        {unsubNew.isNew && <NewBadge inline />}
+                      </button>
+                    ) : (
+                      "0"
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-3 py-2 text-right">
                     {open && (
                       <div className="flex justify-end gap-1.5">
@@ -195,6 +306,7 @@ export default function EmailSentTab({
           the better signal.
         </p>
       </div>
+      {unsubFor && <UnsubscribedWindow campaign={unsubFor} onClose={() => setUnsubFor(null)} />}
     </>
   );
 }
