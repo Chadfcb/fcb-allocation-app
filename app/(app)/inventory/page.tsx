@@ -30,6 +30,7 @@ import { chipText, tone } from "@/lib/appearance";
 import { buildOrderWorkbook, downloadOrder, orderFileName, type OrderLine } from "@/lib/orderSheet";
 import { useNewFeature } from "@/lib/newFeatures";
 import NewBadge from "@/components/NewBadge";
+import CellColorPicker from "@/components/CellColorPicker";
 
 type InventoryEditableField = "on_hand" | "unlabeled" | "to_be_packaged";
 
@@ -3331,39 +3332,14 @@ export default function InventoryPage() {
                           />
                           {/* Tiny corner swatch — click to color-code this cell. Kept small and
                               overlapping the input's corner instead of a separate control, since
-                              the cell itself (the input's background) is what shows the color. */}
-                          <select
-                            aria-label="Color code this cell"
+                              the cell itself (the input's background) is what shows the color.
+                              Its own menu (not the browser's dropdown) so every option shows its
+                              real color — see components/CellColorPicker.tsx. */}
+                          <CellColorPicker
+                            value={flag}
                             disabled={dimmed}
-                            className="absolute -right-1 -top-1 h-3 w-3 cursor-pointer appearance-none overflow-hidden rounded-full border border-neutral-950 p-0 text-xs leading-none disabled:cursor-not-allowed"
-                            style={{ backgroundColor: flagColor ?? tone("#525252") }}
-                            value={flag ?? ""}
-                            title={flag ? STATUS_FLAG_LABELS[flag] : "Color code this cell"}
-                            onChange={(e) =>
-                              handleAllocationFlagChange(
-                                p.id,
-                                d.id,
-                                (e.target.value || null) as StatusFlag
-                              )
-                            }
-                          >
-                            <option value="" style={{ backgroundColor: tone("#404040"), color: tone("#f5f5f5") }}>
-                              — (no color)
-                            </option>
-                            {Object.entries(STATUS_FLAG_LABELS).map(([value, label]) => (
-                              <option
-                                key={value}
-                                value={value}
-                                style={{
-                                  backgroundColor:
-                                    STATUS_FLAG_COLORS[value as keyof typeof STATUS_FLAG_COLORS],
-                                  color: "#000000",
-                                }}
-                              >
-                                {label}
-                              </option>
-                            ))}
-                          </select>
+                            onChange={(next) => handleAllocationFlagChange(p.id, d.id, next)}
+                          />
                         </div>
                       </td>
                     );
