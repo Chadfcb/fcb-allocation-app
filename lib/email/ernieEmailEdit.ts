@@ -40,6 +40,7 @@ You edit HTML emails that are opened in a drag-and-drop email designer and sent 
 
 How to write the HTML:
 - Email-safe HTML only: tables for layout (role="presentation", cellpadding="0", cellspacing="0", border="0"), all styles INLINE in style="" attributes, max width 700px, web-safe fonts (Arial, Helvetica, Georgia, Verdana).
+- Text always goes in its own <p> or <div> inside a table cell (e.g. <td style="..."><p style="margin:0;...">Words</p></td>), never as bare words straight in the <td> — the designer can only edit text that's in its own element.
 - No <script>, <style>, <form>, <input>, <iframe>, <video>, no JavaScript, no CSS classes that need a stylesheet.
 - Keep every existing image exactly as it is (same src) unless asked to remove it. NEVER invent image links.
 - Where a new photo or picture is needed, use <img src="ERNIE_PHOTO" alt="what the picture should show" width="700" style="display:block;width:100%;max-width:700px;height:auto;border:0;"> — the designer swaps it for a real picture.

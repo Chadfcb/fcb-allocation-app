@@ -65,10 +65,10 @@ const STARTER_TEMPLATE = `
         <img src="${LOGO_URL}" alt="Full Circle Brewing" width="120" style="width:120px;max-width:120px;height:auto;"/>
       </td></tr>
       <tr><td style="padding:32px 24px 8px 24px;font-family:Arial,Helvetica,sans-serif;font-size:28px;line-height:34px;font-weight:bold;color:#111111;text-align:center;">
-        New from Full Circle Brewing
+        <div>New from Full Circle Brewing</div>
       </td></tr>
       <tr><td style="padding:8px 24px 24px 24px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:24px;color:#333333;text-align:center;">
-        Write your message here. Drag images, buttons and sections in from the right.
+        <div>Write your message here. Drag images, buttons and sections in from the right.</div>
       </td></tr>
       <tr><td style="padding:0 24px 32px 24px;text-align:center;" align="center">
         <a href="https://fullcirclebrewing.com" style="display:inline-block;background-color:#6ABC46;color:#000000;padding:14px 28px;border-radius:6px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;text-decoration:none;">Contact your rep</a>
@@ -80,6 +80,46 @@ const STARTER_TEMPLATE = `
 // Undo / Redo / History: how many steps are kept while the email is open.
 const HISTORY_MAX = 60;
 type HistoryStep = { label: string; at: number; data: ReturnType<Editor["getProjectData"]>; json: string };
+
+// Editable text in table cells (added 2026-12-08 — Eddie couldn't edit some
+// of Ernie's text). The designer only lets you double-click-edit text that's
+// in its own element; words typed straight into a table cell (<td>Hello</td>,
+// common in Ernie's HTML and in older emails) can't be edited. This puts such
+// text in a <div> inside the cell — same look (the cell keeps its styles),
+// now editable. Run when an email opens and after Ernie / library inserts.
+// Proof + details: claude/email-studio-uneditable-text-2026-12-08.md.
+const INLINE_TAGS = new Set(["b", "strong", "i", "em", "u", "span", "a", "br", "font", "sup", "sub", "small", "s", "strike"]);
+type GComp = ReturnType<Editor["getWrapper"]>;
+function makeCellTextEditable(root: GComp | undefined): number {
+  if (!root) return 0;
+  let fixed = 0;
+  const walk = (c: NonNullable<GComp>) => {
+    const tag = String(c.get("tagName") || "").toLowerCase();
+    const kids = c.components().models;
+    if ((tag === "td" || tag === "th") && kids.length) {
+      const allInline = kids.every((k) => {
+        const t = k.get("type");
+        if (t === "textnode") return true;
+        if (t === "image") return false;
+        return INLINE_TAGS.has(String(k.get("tagName") || "").toLowerCase());
+      });
+      // Only when there are bare words in the cell (a cell with just a link
+      // or just bold text is already editable).
+      const hasWords = kids.some((k) => k.get("type") === "textnode" && /\S/.test(String(k.get("content") ?? "")));
+      if (allInline && hasWords) {
+        const inner = kids.map((k) => k.toHTML()).join("");
+        const align = String(c.getAttributes().align || "").toLowerCase();
+        const style = ["left", "center", "right"].includes(align) ? ` style="text-align:${align};"` : "";
+        c.components(`<div${style}>${inner}</div>`);
+        fixed++;
+        return;
+      }
+    }
+    kids.forEach((k) => walk(k as NonNullable<GComp>));
+  };
+  walk(root);
+  return fixed;
+}
 
 const SWAP_FIRST = "Swap the gray “Swap this picture” boxes for real pictures first (double-click each one).";
 
@@ -265,6 +305,8 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
       } else {
         editor.setComponents(STARTER_TEMPLATE);
       }
+      // Text straight in table cells → editable (2026-12-08).
+      makeCellTextEditable(editor.getWrapper());
 
       editorRef.current = editor;
       setReady(true);
@@ -358,6 +400,7 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
       if (sel && parent) parent.append(html, { at: sel.index() + 1 });
       else editor.getWrapper()?.append(html);
     }
+    makeCellTextEditable(editor.getWrapper());
     setDirty(true);
     setMsg({ text: "Added to the email — drag it where you want it." });
   }, []);
@@ -461,6 +504,7 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
       editor.loadProjectData(before);
       return false;
     }
+    makeCellTextEditable(editor.getWrapper());
     beforeErnieRef.current = before;
     setDirty(true);
     labelNext("Ernie's change", true);
