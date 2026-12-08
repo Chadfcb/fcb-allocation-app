@@ -44,6 +44,7 @@ import { HOWTO } from "@/components/ChainsDropHole";
 import { downloadWorkbook, fdate } from "@/components/SalesDashboardClient";
 import { CARD, ExportButton, MUTED, Modal, exportSheets } from "@/components/SalesDashboardHome";
 import NewBadge from "@/components/NewBadge";
+import { AccountPopup } from "@/components/DistributorPageClient";
 import { useNewFeature } from "@/lib/newFeatures";
 import { isFormerDistributor } from "@/lib/salesAccounts";
 import { loadGapStores } from "@/lib/salesGapMany";
@@ -553,15 +554,6 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     return [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d);
   }, [rows]);
 
-  // Chains for the search bar: every chain with stores at a current distributor
-  // (the same chains the Chain Summary lists), with its store count.
-  const searchChains = useMemo(() => {
-    if (!rows) return null;
-    const m = new Map<string, number>();
-    for (const r of rows) if (dists.includes(r.distributor)) m.set(r.chain, (m.get(r.chain) ?? 0) + Number(r.stores));
-    return [...m.entries()].map(([chain, stores]) => ({ chain, stores })).sort((a, b) => a.chain.localeCompare(b.chain));
-  }, [rows, dists]);
-
   // Authorized items per chain: lines on its Chain Authorizations + Chain Mandates lists.
   const authCount = useMemo(() => {
     const m = new Map<string, number>();
@@ -757,7 +749,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
               </button>
             ))}
           </div>
-          <ChainSearch chains={searchChains} onPick={(c) => openChain(c)} />
+          <ChainStoreSearch supabase={supabase} />
 
           {/* Chain Conversations — closed until a button is clicked */}
           <section className={`${CARD} flex flex-col gap-3`}>
@@ -934,91 +926,165 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
 }
 
 // ---------------------------------------------------------------------------
-// Chains search bar (2026-12-08, per Chad: "add a chains search bar, above the
-// chain conversations block"). Type 2+ letters → matching chains (names that
-// start with it first); click or arrow keys + Enter → that chain's page.
+// Chains search bar → chain STORES (2026-12-08, per Chad: "i dont want it to
+// search conversations, i want it to search actual stores like it does in the
+// distributor sections, so we can see which are buying, last buy date" … "we
+// will only be typing in the store name, like bevmo" … "we also want to click
+// on any of those stores, and have it show their data").
+// Type a chain name (2+ letters) → every store of that chain at our current
+// distributors: store, city, distributor, Buying / Not buying (bought in the
+// last 90 days — Chain Summary rule) and last buy. Buying stores first. Click
+// a store → the same account pop-up as the distributor pages.
+// SQL: sql/chains_store_search.sql (chains_store_search; the pop-up's
+// sales_territory_account also opens chain stores for Chains Dashboard).
 // ---------------------------------------------------------------------------
-function ChainSearch({ chains, onPick }: { chains: { chain: string; stores: number }[] | null; onPick: (chain: string) => void }) {
-  const isNew = useNewFeature("feature:chains-dashboard-search");
+interface ChainStoreRow {
+  outlet_id: string;
+  chain: string;
+  name: string | null;
+  city: string | null;
+  address: string | null;
+  premise: string | null;
+  distributor: string;
+  last_buy: string | null;
+  buying: boolean;
+}
+
+function ChainStoreSearch({ supabase }: { supabase: ReturnType<typeof createClient> }) {
+  const isNew = useNewFeature("feature:chains-dashboard-store-search");
   const [q, setQ] = useState("");
+  const [rows, setRows] = useState<ChainStoreRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
   const [hi, setHi] = useState(0);
   const [show, setShow] = useState(false);
-  const term = q.trim().toLowerCase();
-  const found = useMemo(() => {
-    if (!chains || term.length < 2) return [];
-    const hit = chains.filter((c) => c.chain.toLowerCase().includes(term));
-    const starts = (c: { chain: string }) => (c.chain.toLowerCase().startsWith(term) ? 0 : 1);
-    return hit.sort((a, b) => starts(a) - starts(b) || a.chain.localeCompare(b.chain)).slice(0, 25);
-  }, [chains, term]);
-  const pick = (c: string) => {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const term = q.trim();
+
+  useEffect(() => {
+    if (term.length < 2) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const { data, error } = await supabase.rpc("chains_store_search", { p_q: term });
+      if (cancelled) return;
+      if (error) {
+        setErr(error.message);
+        setRows([]);
+      } else {
+        setErr(null);
+        // Current distributors only (same as the Chain Summary); Buying stores first.
+        const list = (((data as { rows: ChainStoreRow[] } | null)?.rows ?? []) as ChainStoreRow[]).filter(
+          (r) => r.distributor !== "(none)" && !isFormerDistributor(r.distributor),
+        );
+        list.sort((a, b) => Number(b.buying) - Number(a.buying) || (a.name ?? "").localeCompare(b.name ?? "", undefined, { numeric: true }));
+        setRows(list);
+        setHi(0);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [supabase, term]);
+
+  const pick = (r: ChainStoreRow) => {
     isNew.dismiss();
-    setQ("");
     setShow(false);
-    onPick(c);
+    setOpenId(r.outlet_id);
   };
+  const found = term.length >= 2 ? rows : null;
+
   return (
     <div className="relative w-full max-w-[760px]">
-      <div className="flex min-h-11 items-center gap-2 rounded-full border border-neutral-700 bg-neutral-950/60 px-4 focus-within:border-[#6abc46]/50">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-neutral-500" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          id="chains-search"
-          type="text"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setHi(0);
-            setShow(true);
-          }}
-          onFocus={() => setShow(true)}
-          onBlur={() => setTimeout(() => setShow(false), 150)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") {
-              e.preventDefault();
-              setHi((h) => Math.min(h + 1, found.length - 1));
-            } else if (e.key === "ArrowUp") {
-              e.preventDefault();
-              setHi((h) => Math.max(h - 1, 0));
-            } else if (e.key === "Enter" && found[hi]) {
-              e.preventDefault();
-              pick(found[hi].chain);
-            } else if (e.key === "Escape") {
-              setShow(false);
-            }
-          }}
-          placeholder="Search chains — type a chain name"
-          className="min-w-0 flex-1 !border-0 bg-transparent py-2 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
-          autoComplete="off"
-        />
-        {isNew.isNew && <NewBadge inline />}
-      </div>
+      {/* Same search bar look as the distributor pages (Chad's pick, 2026-12-04). */}
+      <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-4 top-[25px] h-5 w-5 -translate-y-1/2 text-[#cfd8d2]" fill="none" stroke="currentColor" strokeWidth="2.3" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        id="chains-search"
+        type="search"
+        value={q}
+        onChange={(e) => {
+          setQ(e.target.value);
+          setShow(true);
+        }}
+        onFocus={() => setShow(true)}
+        onBlur={() => setTimeout(() => setShow(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") return setShow(false);
+          if (!found?.length) return;
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            setHi((h) => Math.min(h + 1, found.length - 1));
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            setHi((h) => Math.max(h - 1, 0));
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            if (found[hi]) pick(found[hi]);
+          }
+        }}
+        placeholder="Search chains — type a chain name, like BevMo"
+        aria-label="Search chain stores"
+        autoComplete="off"
+        style={{ background: "#1a211d" }}
+        className={`h-[50px] w-full rounded-xl border border-white/35 pl-12 text-[15px] font-medium text-neutral-50 placeholder:text-[#aab4ae] focus:!border-[#6abc46] focus:outline-none ${isNew.isNew ? "pr-[190px]" : "pr-[120px]"}`}
+      />
+      {isNew.isNew && (
+        <span className="pointer-events-none absolute right-[112px] top-[25px] -translate-y-1/2">
+          <NewBadge inline />
+        </span>
+      )}
+      <button
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setShow(true)}
+        className="absolute right-[5px] top-[5px] h-[40px] rounded-[9px] border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/30 to-[#6abc46]/10 px-5 text-sm font-semibold text-neutral-50"
+        style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.35), 0 3px 0 -1px rgba(0,0,0,.8)" }}
+      >
+        Search
+      </button>
       {show && term.length >= 2 && (
-        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-[320px] overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-950 shadow-2xl">
-          {!chains ? (
-            <p className={`px-4 py-3 text-sm ${MUTED}`}>Loading chains…</p>
+        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-[420px] overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-950 shadow-2xl">
+          {err ? (
+            <p className="px-4 py-3 text-sm text-red-300">{err}</p>
+          ) : !found ? (
+            <p className={`px-4 py-3 text-sm ${MUTED}`}>Searching…</p>
           ) : !found.length ? (
-            <p className={`px-4 py-3 text-sm ${MUTED}`}>No chains match &ldquo;{q.trim()}&rdquo;.</p>
+            <p className={`px-4 py-3 text-sm ${MUTED}`}>No chain stores match &ldquo;{term}&rdquo;.</p>
           ) : (
-            found.map((c, i) => (
+            found.map((r, i) => (
               <button
-                key={c.chain}
+                key={r.outlet_id}
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setHi(i)}
-                onClick={() => pick(c.chain)}
-                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] ${i === hi ? "bg-[#6abc46]/10 text-neutral-50" : "text-neutral-200"}`}
+                onClick={() => pick(r)}
+                className={`flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-neutral-800/60 px-4 py-2.5 text-left first:border-t-0 ${i === hi ? "bg-[#6abc46]/10" : ""}`}
               >
-                <span className="font-semibold">{c.chain}</span>
-                <span className={`text-[13px] ${MUTED}`}>
-                  {whole(c.stores)} {c.stores === 1 ? "store" : "stores"}
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold text-neutral-100">{r.name ?? "(no name)"}</span>
+                  <span className={`text-[13px] ${MUTED}`}>{[r.city, r.distributor].filter(Boolean).join(" · ")}</span>
+                </span>
+                <span className="flex items-center gap-3">
+                  <span
+                    className="rounded-full border px-2.5 py-0.5 text-[12px] font-semibold"
+                    style={
+                      r.buying
+                        ? { color: "#9edc7f", borderColor: "rgba(106,188,70,.45)", background: "rgba(106,188,70,.12)" }
+                        : { color: "#f0a63c", borderColor: "rgba(240,166,60,.45)", background: "rgba(240,166,60,.10)" }
+                    }
+                  >
+                    {r.buying ? "Buying" : "Not buying"}
+                  </span>
+                  <span className={`whitespace-nowrap text-[13px] ${MUTED}`}>{r.last_buy ? `Last buy ${fdate(r.last_buy)}` : "No buys on record"}</span>
                 </span>
               </button>
             ))
           )}
         </div>
       )}
+      {openId && <AccountPopup supabase={supabase} outletId={openId} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

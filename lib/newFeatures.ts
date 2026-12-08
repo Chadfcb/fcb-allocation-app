@@ -45,9 +45,10 @@ export const NEW_FEATURES: NewFeature[] = [
     added: "2026-12-08",
   },
   {
-    id: "feature:chains-dashboard-search",
+    // Changed 2026-12-08 (same day): the search bar now finds chain stores, so a new id (everyone sees New! again).
+    id: "feature:chains-dashboard-store-search",
     page: "/chains-dashboard",
-    label: "Chains Dashboard: chains search bar above Chain Conversations — type a chain name, pick it → that chain's page",
+    label: "Chains Dashboard: search bar above Chain Conversations — type a chain name (e.g. BevMo) → its stores, buying / not buying, last buy; click a store → its account pop-up",
     added: "2026-12-08",
   },
   {
