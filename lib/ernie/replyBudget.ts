@@ -55,13 +55,34 @@ export function addWrapUpNote(messages: any[]): void {
   if (!last || last.role !== "user") return;
   const note = {
     type: "text",
-    text: "(System note: this reply is out of time. Don't call any more tools — answer now with what you've found so far, and briefly say what you didn't get to, if anything.)",
+    text: "(System note: this reply has reached its limit. Don't call any more tools — answer now with what you've found so far, and briefly say what you didn't get to, if anything. Never say you'll come back, keep working, follow up later, or need a few more minutes — you can't; nothing happens until the person writes again. Don't mention the limit yourself — a note explaining it is added to the end of your reply automatically.)",
   };
   if (typeof last.content === "string") {
     last.content = [{ type: "text", text: last.content }, note];
   } else if (Array.isArray(last.content)) {
     if (!last.content.some((b: { text?: string }) => b?.text === note.text)) last.content.push(note);
   }
+}
+
+// The note added to the end of a reply that hit its limit (2026-12-08).
+// Chad: "i want people to know its not ernies fault, if there is a fault,
+// it is mine". Seen live 2026-12-08 in the "Inventory Assessment" Project:
+// Ernie ran out of time mid-math and said "give me a few minutes … I'll come
+// back", which he can't do — nothing showed and the room looked stuck.
+// "time" = the ~3.5-minute wrap-up (REPLY_WRAP_UP_AFTER_MS), "steps" = the
+// per-reply step cap (app chat / Project chat), "slack" = Slack's lookup cap.
+export function limitHitNote(kind: "time" | "steps" | "slack", steps?: number): string {
+  const limit =
+    kind === "time"
+      ? "a 3½-minute limit on how long I can work on one reply"
+      : kind === "slack"
+        ? `a limit of ${steps ?? 10} lookups per reply in Slack`
+        : `a limit of ${steps ?? 50} steps per reply`;
+  const next =
+    kind === "slack"
+      ? '@-mention me with "continue" and I\'ll pick up where I left off.'
+      : 'Send "continue" and I\'ll pick up where I left off.';
+  return `\n\n⏱️ Heads up: Chad has set ${limit}, and I hit it before finishing. That's a limit on my setup, not a problem with your question. ${next}`;
 }
 
 // ---------------------------------------------------------------------

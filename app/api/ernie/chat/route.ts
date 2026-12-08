@@ -30,6 +30,7 @@ import {
   sandboxOutputFiles,
   isSandboxServerToolName,
   sandboxCallSummary,
+  limitHitNote,
 } from "@/lib/ernie/replyBudget";
 
 // Ernie's chat backend. Open to every signed-in user, read-only: this route
@@ -487,6 +488,8 @@ export async function POST(req: NextRequest) {
         // rather than only discovering a pending render on next page load.
         const videoJobIds: string[] = [];
 
+        // Set when this reply was cut off by its time or step limit.
+        let limitHit: "time" | "steps" | null = null;
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           // On the last round, force a plain-text answer instead of allowing
           // another tool call. Without this, a question the model can't
@@ -505,7 +508,12 @@ export async function POST(req: NextRequest) {
           // with what he has, instead of Vercel killing the reply mid-step.
           const outOfTime = isReplyOutOfTime(replyStartedAt);
           const isLastRound = round === MAX_TOOL_ROUNDS - 1 || outOfTime;
-          if (outOfTime) addWrapUpNote(anthropicMessages);
+          // Any forced last round (time or step cap) gets the wrap-up note,
+          // and the reply gets limitHitNote at the end (2026-12-08).
+          if (isLastRound) {
+            addWrapUpNote(anthropicMessages);
+            limitHit = outOfTime ? "time" : "steps";
+          }
 
           const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
@@ -858,6 +866,7 @@ export async function POST(req: NextRequest) {
             "I wasn't able to put together an answer for that — try rephrasing, or ask something more specific.";
         }
         if (fileCaptureFailures > 0) finalText += fileCaptureFailedNote(fileCaptureFailures);
+        if (limitHit) finalText += limitHitNote(limitHit, MAX_TOOL_ROUNDS);
 
         const { error: insertAssistantErr } = await supabase.from("ernie_messages").insert({
           conversation_id: conversationId,

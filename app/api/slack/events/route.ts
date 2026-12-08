@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getErnieTools, buildErnieSystemPrompt, runErnieTool } from "@/lib/ernie/tools";
 import { buildErnieMaps } from "@/lib/ernie/dataMap";
-import { danglingServerToolUseIds, withoutDanglingServerToolUse } from "@/lib/ernie/replyBudget";
+import { danglingServerToolUseIds, withoutDanglingServerToolUse, addWrapUpNote, limitHitNote } from "@/lib/ernie/replyBudget";
 import { getSlackUserClient } from "@/lib/ernie/slackUserSession";
 import { closeBrowseSession, logBrowseStep } from "@/lib/ernie/browser";
 import { hasSection, getUserSections, ERNIE_SECTION, type AnySectionKey } from "@/lib/permissions";
@@ -432,6 +432,9 @@ async function askErnie(
   try {
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     const isLastRound = round === MAX_TOOL_ROUNDS - 1;
+    // Out of lookups: tell Ernie to wrap up (never promise to come back), and
+    // the reply gets limitHitNote at the end (2026-12-08).
+    if (isLastRound) addWrapUpNote(messages);
 
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -599,7 +602,8 @@ async function askErnie(
       continue;
     }
 
-    return finalText || "Sorry, I couldn't finish an answer to that one -- please @-mention me and ask again.";
+    const reply = finalText || "Sorry, I couldn't finish an answer to that one -- please @-mention me and ask again.";
+    return isLastRound ? reply + limitHitNote("slack", MAX_TOOL_ROUNDS) : reply;
   }
 
   return "Sorry, I wasn't able to put together an answer for that.";

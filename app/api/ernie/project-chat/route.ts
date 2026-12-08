@@ -19,6 +19,7 @@ import {
   sandboxOutputFiles,
   isSandboxServerToolName,
   sandboxCallSummary,
+  limitHitNote,
 } from "@/lib/ernie/replyBudget";
 import { firstNameFor } from "@/lib/displayName";
 
@@ -362,12 +363,19 @@ The message that was just posted, from ${senderName}${
         // for a Project room message, so there's nothing to exclude.
         const noConversationId = undefined;
 
+        // Set when this reply was cut off by its time or step limit.
+        let limitHit: "time" | "steps" | null = null;
         for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
           // Last round = hit the runaway guard, or out of time for this
           // reply (lib/ernie/replyBudget.ts) — forced plain-text wrap-up.
           const outOfTime = isReplyOutOfTime(replyStartedAt);
           const isLastRound = round === MAX_TOOL_ROUNDS - 1 || outOfTime;
-          if (outOfTime) addWrapUpNote(anthropicMessages);
+          // Any forced last round (time or step cap) gets the wrap-up note,
+          // and the reply gets limitHitNote at the end (2026-12-08).
+          if (isLastRound) {
+            addWrapUpNote(anthropicMessages);
+            limitHit = outOfTime ? "time" : "steps";
+          }
 
           const res = await fetch("https://api.anthropic.com/v1/messages", {
             method: "POST",
@@ -620,6 +628,7 @@ The message that was just posted, from ${senderName}${
           finalText = "I wasn't able to put together a reply for that — try asking again.";
         }
         if (fileCaptureFailures > 0) finalText += fileCaptureFailedNote(fileCaptureFailures);
+        if (limitHit) finalText += limitHitNote(limitHit, MAX_TOOL_ROUNDS);
 
         const { error: insertErnieErr } = await supabase.from("ernie_project_messages").insert({
           project_id: projectId,
