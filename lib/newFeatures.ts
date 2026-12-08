@@ -28,6 +28,13 @@ export interface NewFeature {
   page: string; // the sidebar href of the page it lives on
   label: string; // what it is (for humans reading this file)
   added: string; // YYYY-MM-DD
+  // Pages with tabs (2026-12-08, per Chad: "how is someone supposto know where
+  // the new feature is in this section?"): the tab it's under, so the tab shows
+  // New! too. Read with useNewOnTab(page, tab).
+  tab?: string;
+  // Inside something you open from that tab (e.g. "designer" = the email
+  // editor, opened with each email's Open link), so that link shows New! too.
+  inside?: string;
 }
 
 export const NEW_FEATURES: NewFeature[] = [
@@ -37,6 +44,7 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio → Sent: click an Unsubscribed number to see who unsubscribed from that email",
     added: "2026-12-08",
+    tab: "sent",
   },
   {
     // Email designer: Undo / Redo / History (2026-12-08, Eddie's ask).
@@ -44,6 +52,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio designer: ↶ Undo / ↷ Redo buttons and History (list of steps, click one to go back)",
     added: "2026-12-08",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // Email designer: Sent status (2026-12-08, Eddie's ask).
@@ -51,6 +61,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio designer: Sent status (next to Draft / Ready; set by itself when an email is sent to a list)",
     added: "2026-12-08",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // Chains Dashboard: Chain Mandates / Chain Authorizations buttons + chains search bar (2026-12-08, per Chad).
@@ -92,6 +104,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio designer: Ernie Chat tab (chat about the open email; Ernie can change it and make pictures)",
     added: "2026-11-20",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // Completed POs add to Packaging / Label Inventory (2026-11-20, per Chad — received cans still showed short).
@@ -119,6 +133,7 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio: Replies — replies to our emails, checked once an hour, with a red number in the menu",
     added: "2026-11-25",
+    tab: "replies",
   },
   {
     // {{Account Name}} — each account's own name filled into the email (2026-11-25, per Chad).
@@ -126,6 +141,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio: {{Account Name}} fills in each account's name when the email goes out",
     added: "2026-11-25",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // "↔ Make wider" in the email designer's top bar (2026-11-17, per Chad — emails were too narrow).
@@ -133,6 +150,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio designer: Make wider (older 600px emails → 700px) + Phone view button",
     added: "2026-11-17",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // Export button on each email card and in the email designer (2026-11-16, Eddie's ask via Chad).
@@ -140,6 +159,7 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio: Export an email (zip with pictures, or HTML only) to hand to an outside company",
     added: "2026-11-16",
+    tab: "emails",
   },
   {
     // "+ New folder" on Sales → POS → Sales Sheets (2026-11-11, Eddie's ask).
@@ -154,6 +174,7 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio: Folders on the Emails and Creative Library tabs (e.g. all the Oobli emails in one folder)",
     added: "2026-11-06",
+    tab: "emails",
   },
   {
     // Shows on the ✨ Ernie button in the email designer and on the panel's
@@ -162,6 +183,8 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/admin/email",
     label: "Email Studio designer: Ernie → Edit email (Ernie rewrites/fixes the email itself, or rebuilds a picture as an editable email)",
     added: "2026-11-05",
+    tab: "emails",
+    inside: "designer",
   },
   {
     // One id for every distributor column's button, so clicking any one clears them all.
@@ -518,6 +541,11 @@ export function featureIdsOnPage(page: string): string[] {
   return NEW_FEATURES.filter((f) => f.page === page).map((f) => f.id);
 }
 
+/** Flagged features under one tab of a page (optionally only those inside, e.g., "designer"). */
+export function featureIdsOnTab(page: string, tab: string, inside?: string): string[] {
+  return NEW_FEATURES.filter((f) => f.page === page && f.tab === tab && (!inside || f.inside === inside)).map((f) => f.id);
+}
+
 export function isFlaggedFeature(id: string): boolean {
   return NEW_FEATURES.some((f) => f.id === id);
 }
@@ -593,4 +621,47 @@ export function useNewFeature(id: string): { isNew: boolean; dismiss: () => void
   }
 
   return { isNew: flagged && !seen, dismiss };
+}
+
+// For a TAB (or a link that opens something) on a page: shows New! while any
+// feature under it is still new for this person (2026-12-08). It clears by
+// itself once every one of those features has been clicked — clicking the
+// tab alone doesn't clear it, same as the sidebar page links.
+export function useAnyNewFeature(ids: string[]): boolean {
+  const supabase = useMemo(() => createClient(), []);
+  const key = ids.join("|");
+  const [unseen, setUnseen] = useState<string[]>([]);
+  useEffect(() => {
+    const list = key ? key.split("|").filter(isFlaggedFeature) : [];
+    if (!list.length) return;
+    let cancelled = false;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data } = await supabase
+        .from("sidebar_new_seen")
+        .select("item_id")
+        .eq("user_id", user.id)
+        .in("item_id", list.flatMap(featureGroup));
+      const seen = new Set((data ?? []).map((r: { item_id: string }) => r.item_id));
+      if (!cancelled) setUnseen(list.filter((id) => !featureGroup(id).some((g) => seen.has(g))));
+    })().catch(() => {});
+    const onSeen = (e: Event) => {
+      const d = (e as CustomEvent<string>).detail;
+      setUnseen((u) => u.filter((id) => !featureGroup(id).includes(d)));
+    };
+    window.addEventListener(NEW_SEEN_EVENT, onSeen);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(NEW_SEEN_EVENT, onSeen);
+    };
+  }, [supabase, key]);
+  return unseen.length > 0;
+}
+
+/** Tab New!: true while anything flagged under page + tab is still new. */
+export function useNewOnTab(page: string, tab: string, inside?: string): boolean {
+  return useAnyNewFeature(featureIdsOnTab(page, tab, inside));
 }

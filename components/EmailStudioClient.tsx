@@ -20,7 +20,7 @@ import EmailStudioGuide from "@/components/EmailStudioGuide";
 import NewBadge from "@/components/NewBadge";
 import EmailExportButton from "@/components/EmailExportButton";
 import type { ExportInput } from "@/lib/email/exportDesign";
-import { useNewFeature } from "@/lib/newFeatures";
+import { useNewFeature, useNewOnTab } from "@/lib/newFeatures";
 
 // Admin → Email Studio (added 2026-10-29, per Chad — Phase 1 of
 // claude/email-designer-plan.md). Two tabs:
@@ -97,6 +97,11 @@ export default function EmailStudioClient({
   const [tab, setTab] = useState<Tab>("emails");
   // Replies (2026-11-25): red number on the tab = replies not handled yet.
   const repliesNew = useNewFeature("feature:email-studio-replies");
+  // New! on tabs that have something new inside (2026-12-08, per Chad), and on
+  // each email's Open link while the email editor has something new.
+  const emailsTabNew = useNewOnTab("/admin/email", "emails");
+  const sentTabNew = useNewOnTab("/admin/email", "sent");
+  const designerNew = useNewOnTab("/admin/email", "emails", "designer");
   const [openReplies, setOpenReplies] = useState(0);
   useEffect(() => {
     let cancelled = false;
@@ -260,7 +265,7 @@ export default function EmailStudioClient({
     setDesigns((prev) => prev.filter((x) => x.id !== d.id));
   }
 
-  const tabBtn = (key: Tab, label: string, count: number | null) => (
+  const tabBtn = (key: Tab, label: string, count: number | null, isNew = false) => (
     <button
       type="button"
       onClick={() => setTab(key)}
@@ -269,6 +274,7 @@ export default function EmailStudioClient({
       }`}
     >
       {label} {count !== null && <span className="text-neutral-500">{count}</span>}
+      {isNew && <NewBadge inline />}
     </button>
   );
 
@@ -324,10 +330,10 @@ export default function EmailStudioClient({
       )}
 
       <div className="flex flex-wrap gap-2">
-        {tabBtn("emails", "Emails", designs.length)}
+        {tabBtn("emails", "Emails", designs.length, emailsTabNew)}
         {tabBtn("library", "Creative Library", assets.length)}
         {tabBtn("audience", "Audience", lists.length)}
-        {tabBtn("sent", "Sent", campaigns.length)}
+        {tabBtn("sent", "Sent", campaigns.length, sentTabNew)}
         <button
           type="button"
           onClick={() => {
@@ -367,6 +373,7 @@ export default function EmailStudioClient({
             onDuplicate={(d) => void newEmail(d)}
             onArchive={(d) => void archive(d)}
             onMove={(d, f) => void moveDesign(d, f)}
+            openNew={designerNew}
             getExport={async (d) => {
               // The card list doesn't carry the email itself — load the saved version.
               const { data, error } = await supabase
@@ -423,6 +430,7 @@ function EmailsGrid({
   onArchive,
   onMove,
   getExport,
+  openNew = false,
 }: {
   designs: DesignRow[];
   folders: FolderRow[];
@@ -432,6 +440,8 @@ function EmailsGrid({
   onMove: (d: DesignRow, folderId: string | null) => void;
   /** Export (added 2026-11-16): the saved email to download. */
   getExport: (d: DesignRow) => Promise<ExportInput | { error: string }>;
+  /** New! on Open while the email editor has something new for this person. */
+  openNew?: boolean;
 }) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   if (designs.length === 0) {
@@ -471,6 +481,7 @@ function EmailsGrid({
             <Link href={`/admin/email/${d.id}`} className="text-brand underline">
               Open
             </Link>
+            {openNew && <NewBadge inline />}
             <button type="button" onClick={() => onDuplicate(d)} className="text-neutral-300 underline">
               Duplicate
             </button>
