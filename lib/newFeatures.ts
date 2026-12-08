@@ -32,6 +32,25 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Chains Dashboard: Chain Mandates / Chain Authorizations buttons + chains search bar (2026-12-08, per Chad).
+    id: "feature:chains-dashboard-mandates",
+    page: "/chains-dashboard",
+    label: "Chains Dashboard: Chain Mandates button — every current distributor's chain stores with must-carry items, buying / missing, Export",
+    added: "2026-12-08",
+  },
+  {
+    id: "feature:chains-dashboard-authorizations",
+    page: "/chains-dashboard",
+    label: "Chains Dashboard: Chain Authorizations button — every current distributor's chain stores with authorized items, buying / missing, Export",
+    added: "2026-12-08",
+  },
+  {
+    id: "feature:chains-dashboard-search",
+    page: "/chains-dashboard",
+    label: "Chains Dashboard: chains search bar above Chain Conversations — type a chain name, pick it → that chain's page",
+    added: "2026-12-08",
+  },
+  {
     // Text Sign-ups: "Contact requests" (2026-12-04, after Twilio's forced-consent rejection).
     id: "feature:twilio-contact-requests",
     page: "/twilio/sign-ups",

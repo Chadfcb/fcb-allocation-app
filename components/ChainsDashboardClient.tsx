@@ -11,6 +11,12 @@
 //   Chains Drop Box     — the box looks like a hole in the page (ChainsDropHole);
 //                         drag files in, click to see / preview / download them.
 //                         Every "Download Spreadsheet" can also "Add to Drop Box".
+//   Chain Mandates / Chain Authorizations buttons (2026-12-08, per Chad) — click
+//                         → pop-up of every chain store (all current
+//                         distributors) with items on that list: buying /
+//                         listed, what's missing, Export.
+//   Chains search bar (2026-12-08, per Chad) — type 2+ letters of a chain, pick
+//                         it → that chain's page.
 //   Chain Conversations — buttons with counts: Behind · Needs follow-up · In
 //                         progress · Completed · All. Click one → those
 //                         conversations (from Adam's and Ryan's emails). Each
@@ -36,10 +42,12 @@ import { createClient } from "@/lib/supabase/client";
 import DistributorFilesBox, { FILES_ADD_EVENT } from "@/components/DistributorFilesBox";
 import { HOWTO } from "@/components/ChainsDropHole";
 import { downloadWorkbook, fdate } from "@/components/SalesDashboardClient";
-import { CARD, MUTED } from "@/components/SalesDashboardHome";
+import { CARD, ExportButton, MUTED, Modal, exportSheets } from "@/components/SalesDashboardHome";
+import NewBadge from "@/components/NewBadge";
+import { useNewFeature } from "@/lib/newFeatures";
 import { isFormerDistributor } from "@/lib/salesAccounts";
 import { loadGapStores } from "@/lib/salesGapMany";
-import { buildStoreReports, guessChain, resolveLists, type DashOverview } from "@/lib/salesDashboard";
+import { CARRIED_DAYS, buildStoreReports, guessChain, resolveLists, splitKey, statusFor, type DashOverview, type GapStore } from "@/lib/salesDashboard";
 
 type Supa = ReturnType<typeof createClient>;
 
@@ -465,6 +473,9 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
   const [dist, setDist] = useState<string | null>(null); // Chain Summary: closed until a distributor is clicked
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "ce_all", desc: true });
   const [open, setOpen] = useState<string | null>(null); // chain page
+  const [chainList, setChainList] = useState<"mandate" | "flex" | null>(null); // Chain Mandates / Authorizations pop-up
+  const mandatesNew = useNewFeature("feature:chains-dashboard-mandates");
+  const authsNew = useNewFeature("feature:chains-dashboard-authorizations");
 
   // Each block shows as soon as its own data is in (Chad 15:55: "it took a very
   // long time to show the chain summary section") — nothing waits on the slowest.
@@ -541,6 +552,15 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
     }
     return [...tot.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d);
   }, [rows]);
+
+  // Chains for the search bar: every chain with stores at a current distributor
+  // (the same chains the Chain Summary lists), with its store count.
+  const searchChains = useMemo(() => {
+    if (!rows) return null;
+    const m = new Map<string, number>();
+    for (const r of rows) if (dists.includes(r.distributor)) m.set(r.chain, (m.get(r.chain) ?? 0) + Number(r.stores));
+    return [...m.entries()].map(([chain, stores]) => ({ chain, stores })).sort((a, b) => a.chain.localeCompare(b.chain));
+  }, [rows, dists]);
 
   // Authorized items per chain: lines on its Chain Authorizations + Chain Mandates lists.
   const authCount = useMemo(() => {
@@ -713,6 +733,32 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
         />
       ) : (
         <>
+          {/* Chain Mandates / Chain Authorizations buttons, then the chains search
+              bar — both right above Chain Conversations (2026-12-08, per Chad). */}
+          <div className="flex flex-wrap items-center gap-3">
+            {(
+              [
+                { k: "mandate" as const, label: "Chain Mandates", nf: mandatesNew },
+                { k: "flex" as const, label: "Chain Authorizations", nf: authsNew },
+              ]
+            ).map(({ k, label, nf }) => (
+              <button
+                key={k}
+                id={`chains-list-${k}`}
+                type="button"
+                onClick={() => {
+                  setChainList(k);
+                  nf.dismiss();
+                }}
+                className={GREEN_BTN}
+              >
+                {label}
+                {nf.isNew && <NewBadge inline />}
+              </button>
+            ))}
+          </div>
+          <ChainSearch chains={searchChains} onPick={(c) => openChain(c)} />
+
           {/* Chain Conversations — closed until a button is clicked */}
           <section className={`${CARD} flex flex-col gap-3`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -881,7 +927,296 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
           </section>
         </>
       )}
+
+      {chainList && <ChainListPopup supabase={supabase} kind={chainList} ov={ov} resolved={resolved} dists={dists} onClose={() => setChainList(null)} />}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Chains search bar (2026-12-08, per Chad: "add a chains search bar, above the
+// chain conversations block"). Type 2+ letters → matching chains (names that
+// start with it first); click or arrow keys + Enter → that chain's page.
+// ---------------------------------------------------------------------------
+function ChainSearch({ chains, onPick }: { chains: { chain: string; stores: number }[] | null; onPick: (chain: string) => void }) {
+  const isNew = useNewFeature("feature:chains-dashboard-search");
+  const [q, setQ] = useState("");
+  const [hi, setHi] = useState(0);
+  const [show, setShow] = useState(false);
+  const term = q.trim().toLowerCase();
+  const found = useMemo(() => {
+    if (!chains || term.length < 2) return [];
+    const hit = chains.filter((c) => c.chain.toLowerCase().includes(term));
+    const starts = (c: { chain: string }) => (c.chain.toLowerCase().startsWith(term) ? 0 : 1);
+    return hit.sort((a, b) => starts(a) - starts(b) || a.chain.localeCompare(b.chain)).slice(0, 25);
+  }, [chains, term]);
+  const pick = (c: string) => {
+    isNew.dismiss();
+    setQ("");
+    setShow(false);
+    onPick(c);
+  };
+  return (
+    <div className="relative w-full max-w-[760px]">
+      <div className="flex min-h-11 items-center gap-2 rounded-full border border-neutral-700 bg-neutral-950/60 px-4 focus-within:border-[#6abc46]/50">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-neutral-500" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          id="chains-search"
+          type="text"
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setHi(0);
+            setShow(true);
+          }}
+          onFocus={() => setShow(true)}
+          onBlur={() => setTimeout(() => setShow(false), 150)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") {
+              e.preventDefault();
+              setHi((h) => Math.min(h + 1, found.length - 1));
+            } else if (e.key === "ArrowUp") {
+              e.preventDefault();
+              setHi((h) => Math.max(h - 1, 0));
+            } else if (e.key === "Enter" && found[hi]) {
+              e.preventDefault();
+              pick(found[hi].chain);
+            } else if (e.key === "Escape") {
+              setShow(false);
+            }
+          }}
+          placeholder="Search chains — type a chain name"
+          className="min-w-0 flex-1 !border-0 bg-transparent py-2 text-[15px] text-neutral-100 outline-none placeholder:text-neutral-500"
+          autoComplete="off"
+        />
+        {isNew.isNew && <NewBadge inline />}
+      </div>
+      {show && term.length >= 2 && (
+        <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-[320px] overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-950 shadow-2xl">
+          {!chains ? (
+            <p className={`px-4 py-3 text-sm ${MUTED}`}>Loading chains…</p>
+          ) : !found.length ? (
+            <p className={`px-4 py-3 text-sm ${MUTED}`}>No chains match &ldquo;{q.trim()}&rdquo;.</p>
+          ) : (
+            found.map((c, i) => (
+              <button
+                key={c.chain}
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setHi(i)}
+                onClick={() => pick(c.chain)}
+                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[15px] ${i === hi ? "bg-[#6abc46]/10 text-neutral-50" : "text-neutral-200"}`}
+              >
+                <span className="font-semibold">{c.chain}</span>
+                <span className={`text-[13px] ${MUTED}`}>
+                  {whole(c.stores)} {c.stores === 1 ? "store" : "stores"}
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Chain Mandates / Chain Authorizations pop-up (2026-12-08, per Chad) — the
+// distributor pages' All Chain Mandates / Chain Authorizations lists, but for
+// every current distributor at once. Every chain store with items of that kind
+// (Mandate = Chain Mandates must-carry, Flex = Chain Authorizations; a
+// store-number mandate counts as Flex for the other stores — Gap Report rule),
+// how many it's buying (bought in the last 90 days) and what's missing. One
+// database call for all chains (lib/salesGapMany.ts).
+// ---------------------------------------------------------------------------
+interface ListLine {
+  product: string;
+  size: string;
+  buying: boolean;
+  lastBuy: string | null;
+  ce90: number;
+  ce12: number;
+}
+interface ListRow {
+  chain: string;
+  store: GapStore;
+  lines: ListLine[];
+  buying: number;
+}
+
+function ChainListPopup({
+  supabase,
+  kind,
+  ov,
+  resolved,
+  dists,
+  onClose,
+}: {
+  supabase: ReturnType<typeof createClient>;
+  kind: "mandate" | "flex";
+  ov: DashOverview | null;
+  resolved: ReturnType<typeof resolveLists> | null;
+  dists: string[];
+  onClose: () => void;
+}) {
+  const title = kind === "mandate" ? "Chain Mandates" : "Chain Authorizations";
+  const what = kind === "mandate" ? "must-carry (Chain Mandates)" : "authorized (Chain Authorizations)";
+  const [rows, setRows] = useState<ListRow[] | null>(null);
+  const [asOf, setAsOf] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!ov || !resolved || !dists.length) return;
+    let cancelled = false;
+    (async () => {
+      const ours = new Set(ov.chains.map((c) => c.chain));
+      const chains = [...resolved.rules.keys()].filter((c) => ours.has(c)).sort();
+      const all = chains.length ? await loadGapStores(supabase, chains, null) : {};
+      if (cancelled) return;
+      const out: ListRow[] = [];
+      let as: string | null = null;
+      for (const chain of chains) {
+        const { data, error } = all[chain] ?? { data: null, error: null };
+        if (error) {
+          setErr(error);
+          setRows([]);
+          return;
+        }
+        if (!data) continue;
+        as = data.as_of;
+        const rules = resolved.rules.get(chain);
+        if (!rules) continue;
+        const keys = new Set<string>([...rules.mandate.keys(), ...rules.flex, ...rules.picked.keys()]);
+        for (const r of buildStoreReports(data, rules)) {
+          if (!dists.includes(r.store.distributor)) continue; // current distributors only
+          const byKey = new Map([...r.carried, ...r.gaps].map((l) => [l.key, l]));
+          const lines: ListLine[] = [];
+          for (const k of keys) {
+            if (statusFor(rules, k, r.store.store_no) !== kind) continue;
+            const l = byKey.get(k);
+            const { product, size } = splitKey(k);
+            lines.push({ product, size, buying: !!l?.carried, lastBuy: l?.lastBuy ?? null, ce90: l?.ce90 ?? 0, ce12: l?.ce12 ?? 0 });
+          }
+          if (!lines.length) continue;
+          lines.sort((a, b) => Number(a.buying) - Number(b.buying) || a.product.localeCompare(b.product));
+          out.push({ chain, store: r.store, lines, buying: lines.filter((l) => l.buying).length });
+        }
+      }
+      out.sort((a, b) => b.lines.length - b.buying - (a.lines.length - a.buying) || a.store.name.localeCompare(b.store.name));
+      setErr(null);
+      setAsOf(as);
+      setRows(out);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, kind, ov, resolved, dists]);
+
+  const prem = (s: GapStore) => {
+    const p = (s.premise ?? "").toLowerCase();
+    return p.startsWith("on") ? "On-premise" : p.startsWith("off") ? "Off-premise" : "";
+  };
+  const totalItems = (rows ?? []).reduce((t, r) => t + r.lines.length, 0);
+  const totalBuying = (rows ?? []).reduce((t, r) => t + r.buying, 0);
+
+  const doExport = async () => {
+    if (!rows) return;
+    setBusy(true);
+    try {
+      await exportSheets(`${title} - all distributors - ${asOf ?? ""}.xlsx`, [
+        {
+          name: title,
+          title: `${title} — all distributors (buying = bought in the last ${CARRIED_DAYS} days${asOf ? `, sales through ${asOf}` : ""})`,
+          cols: [
+            { header: "Chain", key: "chain", width: 18 },
+            { header: "Store", key: "store", width: 32 },
+            { header: "City", key: "city", width: 18 },
+            { header: "Distributor", key: "dist", width: 16 },
+            { header: "Premise", key: "premise", width: 12 },
+            { header: "Item", key: "item", width: 34 },
+            { header: "Status", key: "status", width: 10 },
+            { header: "Last buy", key: "last_buy", width: 12 },
+            { header: "CEs last 90 days", key: "ce90" },
+            { header: "CEs last 12 months", key: "ce12" },
+          ],
+          rows: rows.flatMap((r) =>
+            r.lines.map((l) => ({
+              chain: r.chain,
+              store: r.store.name,
+              city: r.store.city ?? "",
+              dist: r.store.distributor,
+              premise: prem(r.store),
+              item: `${l.product} ${l.size}`.trim(),
+              status: l.buying ? "Buying" : "Missing",
+              last_buy: l.lastBuy ?? "",
+              ce90: l.ce90,
+              ce12: l.ce12,
+            })),
+          ),
+        },
+      ]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title={`${title} · All distributors`}
+      sub={`Chain stores with ${what} items, every distributor — buying = bought in the last ${CARRIED_DAYS} days. Stores missing the most items are at the top.`}
+      onClose={onClose}
+      actions={rows && rows.length > 0 ? <ExportButton onClick={doExport} busy={busy} /> : undefined}
+    >
+      {err ? (
+        <p className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</p>
+      ) : !rows ? (
+        <p className={`py-4 text-sm ${MUTED}`}>Checking chain stores…</p>
+      ) : rows.length === 0 ? (
+        <p className={`py-4 text-sm ${MUTED}`}>No chain stores have {what} items.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="text-[13px] text-neutral-300">
+            {rows.length} {rows.length === 1 ? "store" : "stores"} · buying {totalBuying} of {totalItems} listed items · missing {totalItems - totalBuying}
+          </p>
+          <div className="flex max-h-[60vh] flex-col divide-y divide-neutral-900 overflow-y-auto rounded-lg border border-neutral-800">
+            {rows.map((r) => {
+              const missing = r.lines.filter((l) => !l.buying);
+              return (
+                <div key={`${r.chain}|${r.store.outlet_id}`} className="flex w-full items-start justify-between gap-3 px-3 py-2.5">
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span className="text-sm text-neutral-100">
+                      {r.store.name}
+                      {r.store.city ? <span className={MUTED}> · {r.store.city}</span> : null}
+                    </span>
+                    <span className={`text-[12px] ${MUTED}`}>
+                      {[r.chain, r.store.distributor, prem(r.store)].filter(Boolean).join(" · ")}
+                      {missing.length ? (
+                        <>
+                          {" · "}
+                          <span className="text-[#ffab9c]">Missing: {missing.map((l) => `${l.product} ${l.size}`.trim()).join(", ")}</span>
+                        </>
+                      ) : (
+                        <span className="text-[#9edc7f]"> · Buying everything listed</span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 flex-col items-end">
+                    <span className={`text-sm font-semibold ${missing.length ? "text-[#ffab9c]" : "text-[#9edc7f]"}`}>
+                      {r.buying} / {r.lines.length}
+                    </span>
+                    <span className={`text-[11px] ${MUTED}`}>buying</span>
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }
 
