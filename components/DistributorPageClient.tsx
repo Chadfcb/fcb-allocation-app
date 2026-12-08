@@ -224,7 +224,7 @@ const COLS_TOP50 = [
   { header: "Outlet ID", key: "id", width: 12 },
 ];
 
-interface AccountDetail {
+export interface AccountDetail {
   account: {
     outlet_id: string;
     name: string;
@@ -2281,24 +2281,15 @@ interface SearchRow {
   saccani_last?: string | null;
 }
 
-export function AccountPopup({
-  supabase,
-  outletId,
-  onClose,
-  onChanged,
+// Account details, split out 2026-12-08 so the same details can show inside
+// other windows (Email Studio → Sent → Unsubscribed, per Chad: "i want the
+// data in the same unsubscribed popup"). AccountPopup = these in a window.
+export function useAccountDetail(
+  supabase: ReturnType<typeof createClient>,
+  outletId: string,
   allTime = false,
   allTimeFn = "markstein_old_bad_account",
-}: {
-  supabase: ReturnType<typeof createClient>;
-  outletId: string;
-  onClose: () => void;
-  onChanged?: () => void;
-  // Old Bay Area Distributing accounts (2026-11-12): all-time purchases (with
-  // who sold it) and every check-in, not just the last 13 months / last 10.
-  allTime?: boolean;
-  // Which all-time function to use (Superior non buy from Saccani, 2026-11-13).
-  allTimeFn?: string;
-}) {
+): { d: AccountDetail | null; err: string | null } {
   const [d, setD] = useState<AccountDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -2312,7 +2303,25 @@ export function AccountPopup({
       cancelled = true;
     };
   }, [supabase, outletId, allTime, allTimeFn]);
+  return { d, err };
+}
 
+/** The account's details: last order, CEs, phone, contacts, what they buy, check-ins. */
+export function AccountDetailBody({
+  supabase,
+  outletId,
+  d,
+  err,
+  onChanged,
+  showRemove = true,
+}: {
+  supabase: ReturnType<typeof createClient>;
+  outletId: string;
+  d: AccountDetail | null;
+  err: string | null;
+  onChanged?: () => void;
+  showRemove?: boolean;
+}) {
   // Items they buy: total cases in the last 13 months + last bought.
   const items = useMemo(() => {
     const m = new Map<string, { item: string; ce: number; last: string | null }>();
@@ -2326,10 +2335,9 @@ export function AccountPopup({
     }
     return [...m.values()].sort((a, b) => b.ce - a.ce);
   }, [d]);
-
   const a = d?.account;
   return (
-    <Modal title={a?.name ?? "Account"} sub={a ? [a.address, a.city, a.zip].filter(Boolean).join(", ") : undefined} onClose={onClose}>
+    <>
       {err && <p className="text-sm text-red-300">{err}</p>}
       {!d && !err && <p className={`text-sm ${MUTED}`}>Loading…</p>}
       {a && (
@@ -2348,7 +2356,9 @@ export function AccountPopup({
             )}
           </div>
           {/* Remove from lists (2026-11-02, per Chad) — reps can take a closed account off every list. */}
-          <RemoveFromLists supabase={supabase} outletId={outletId} name={a.name ?? "this account"} onChanged={onChanged} />
+          {showRemove && (
+            <RemoveFromLists supabase={supabase} outletId={outletId} name={a.name ?? "this account"} onChanged={onChanged} />
+          )}
           {/* Contacts (2026-10-22, per Chad) — same list as Sales → Accounts. */}
           <div>
             <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500">Contacts</h3>
@@ -2443,6 +2453,33 @@ export function AccountPopup({
           </div>
         </div>
       )}
+    </>
+  );
+}
+
+export function AccountPopup({
+  supabase,
+  outletId,
+  onClose,
+  onChanged,
+  allTime = false,
+  allTimeFn = "markstein_old_bad_account",
+}: {
+  supabase: ReturnType<typeof createClient>;
+  outletId: string;
+  onClose: () => void;
+  onChanged?: () => void;
+  // Old Bay Area Distributing accounts (2026-11-12): all-time purchases (with
+  // who sold it) and every check-in, not just the last 13 months / last 10.
+  allTime?: boolean;
+  // Which all-time function to use (Superior non buy from Saccani, 2026-11-13).
+  allTimeFn?: string;
+}) {
+  const { d, err } = useAccountDetail(supabase, outletId, allTime, allTimeFn);
+  const a = d?.account;
+  return (
+    <Modal title={a?.name ?? "Account"} sub={a ? [a.address, a.city, a.zip].filter(Boolean).join(", ") : undefined} onClose={onClose}>
+      <AccountDetailBody supabase={supabase} outletId={outletId} d={d} err={err} onChanged={onChanged} />
     </Modal>
   );
 }

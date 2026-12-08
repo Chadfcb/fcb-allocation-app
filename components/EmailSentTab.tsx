@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { prettyAccountName } from "@/lib/email/mergeTags";
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
-import { AccountPopup } from "@/components/DistributorPageClient";
+import { AccountDetailBody, useAccountDetail } from "@/components/DistributorPageClient";
 
 // Email Studio → Sent (added 2026-10-30, Phase 5; reworked the same day for
 // ernie@ Gmail sending). Every email that went out, is going out, or is
@@ -18,9 +18,9 @@ import { AccountPopup } from "@/components/DistributorPageClient";
 // do-not-email by hand on the Audience tab.
 // Unsubscribed (2026-12-08, per Chad: "we need to be able to click on the
 // unsubscribed count, and have it show who unsubscribed"): a count above 0 is
-// a button that opens the list of who unsubscribed from that send. Click an
-// account there for its details (sales, contacts, last buy, check-ins — the
-// same account pop-up as the other sections).
+// a button that opens the list of who unsubscribed from that send, with each
+// account's details right in that window (sales, contacts, last buy,
+// check-ins — the same details as the account pop-up in the other sections).
 
 export type CampaignRow = {
   id: string;
@@ -69,7 +69,6 @@ function UnsubscribedWindow({ campaign, onClose }: { campaign: CampaignRow; onCl
   const [supabase] = useState(() => createClient());
   const [rows, setRows] = useState<UnsubRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [acct, setAcct] = useState<string | null>(null);
   useEffect(() => {
     let cancelled = false;
     void supabase
@@ -89,16 +88,16 @@ function UnsubscribedWindow({ campaign, onClose }: { campaign: CampaignRow; onCl
   }, [supabase, campaign.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !acct) onClose();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, acct]);
+  }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div
-        className="flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950"
+        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 border-b border-neutral-800 px-4 py-3">
@@ -120,50 +119,50 @@ function UnsubscribedWindow({ campaign, onClose }: { campaign: CampaignRow; onCl
           ) : rows.length === 0 ? (
             <p className="px-4 py-6 text-sm text-neutral-500">Nobody unsubscribed from this email.</p>
           ) : (
-            <table className="min-w-full text-sm">
-              <thead className="bg-neutral-900 text-xs uppercase tracking-wide text-neutral-500">
-                <tr>
-                  <th className="px-3 py-2 text-left">Account</th>
-                  <th className="px-3 py-2 text-left">Contact</th>
-                  <th className="px-3 py-2 text-left">Email</th>
-                  <th className="px-3 py-2 text-left">Unsubscribed</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-900">
-                {rows.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-3 py-2 text-neutral-200">
-                      {r.outlet_id ? (
-                        <button
-                          type="button"
-                          onClick={() => setAcct(r.outlet_id)}
-                          className="text-left text-brand underline"
-                          title="See the account's details"
-                        >
-                          {prettyAccountName(r.business) || "Account"}
-                        </button>
-                      ) : (
-                        prettyAccountName(r.business) || "—"
-                      )}
-                    </td>
-                    <td className="px-3 py-2 text-neutral-300">{r.name || "—"}</td>
-                    <td className="px-3 py-2 text-neutral-300">{r.email}</td>
-                    <td className="whitespace-nowrap px-3 py-2 text-neutral-400">{fmt(r.unsubscribed_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="divide-y divide-neutral-800">
+              {rows.map((r) => (
+                <UnsubPerson key={r.id} row={r} supabase={supabase} />
+              ))}
+            </div>
           )}
         </div>
         <p className="border-t border-neutral-800 px-4 py-2 text-xs text-neutral-500">
-          They&apos;re on Do Not Email now and won&apos;t get future emails. Click an account for its details.
+          They&apos;re on Do Not Email now and won&apos;t get future emails.
         </p>
       </div>
-      {acct && (
-        <div onClick={(e) => e.stopPropagation()}>
-          <AccountPopup supabase={supabase} outletId={acct} onClose={() => setAcct(null)} />
+    </div>
+  );
+}
+
+/** One person who unsubscribed: who, when, and their account's details. */
+function UnsubPerson({ row, supabase }: { row: UnsubRow; supabase: ReturnType<typeof createClient> }) {
+  return (
+    <div className="px-4 py-4">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <div>
+          <p className="text-base font-semibold text-neutral-100">{prettyAccountName(row.business) || "—"}</p>
+          <p className="text-sm text-neutral-300">
+            {row.name || "—"} · {row.email}
+          </p>
         </div>
+        <p className="text-xs text-neutral-400">Unsubscribed {fmt(row.unsubscribed_at)}</p>
+      </div>
+      {row.outlet_id ? (
+        <UnsubAccount outletId={row.outlet_id} supabase={supabase} />
+      ) : (
+        <p className="text-sm text-neutral-500">Not linked to an account in the app (a typed-in address or a pasted list).</p>
       )}
+    </div>
+  );
+}
+
+function UnsubAccount({ outletId, supabase }: { outletId: string; supabase: ReturnType<typeof createClient> }) {
+  const { d, err } = useAccountDetail(supabase, outletId);
+  const a = d?.account;
+  return (
+    <div className="rounded-xl border border-neutral-800 p-3">
+      {a && <p className="mb-3 text-xs text-neutral-500">{[a.address, a.city, a.zip].filter(Boolean).join(", ")}</p>}
+      <AccountDetailBody supabase={supabase} outletId={outletId} d={d} err={err} showRemove={false} />
     </div>
   );
 }
