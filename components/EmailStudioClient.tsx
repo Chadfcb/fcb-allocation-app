@@ -43,7 +43,7 @@ export type DesignRow = {
   id: string;
   name: string;
   subject: string | null;
-  status: "draft" | "ready" | "archived";
+  status: "draft" | "ready" | "sent" | "archived";
   updated_at: string;
   updated_by: string | null;
   updated_by_name: string | null;
@@ -451,10 +451,14 @@ function EmailsGrid({
             </Link>
             <span
               className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                d.status === "ready" ? "bg-green-500/15 text-green-300" : "bg-neutral-700/40 text-neutral-300"
+                d.status === "ready"
+                  ? "bg-green-500/15 text-green-300"
+                  : d.status === "sent"
+                    ? "bg-sky-500/15 text-sky-300"
+                    : "bg-neutral-700/40 text-neutral-300"
               }`}
             >
-              {d.status === "ready" ? "Ready" : "Draft"}
+              {d.status === "ready" ? "Ready" : d.status === "sent" ? "Sent" : "Draft"}
             </span>
           </div>
           <p className="text-sm text-neutral-400">{d.subject || <span className="text-neutral-600">No subject yet</span>}</p>

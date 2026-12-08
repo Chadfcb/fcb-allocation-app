@@ -115,6 +115,9 @@ export async function POST(request: Request) {
     }
   }
 
+  // The email now shows as "Sent" in Email Studio (added 2026-12-08, Eddie's ask).
+  await admin.from("email_designs").update({ status: "sent" }).eq("id", design.id).neq("status", "archived");
+
   let firstBatch = 0;
   if (!scheduledFor) {
     await admin.from("email_campaigns").update({ status: "sending" }).eq("id", campaign.id);

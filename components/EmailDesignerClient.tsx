@@ -30,6 +30,11 @@ import EmailExportButton from "@/components/EmailExportButton";
 //   finished email HTML with styles inlined (what email programs need).
 // - Every sent email gets the fixed footer (address + unsubscribe) added on
 //   send — see lib/email/studio.ts. "Preview email" shows it too.
+// - Undo / Redo / History (added 2026-12-08, Eddie's ask): every change to the
+//   email (typing, moving, styles, pictures, Ernie's changes, Make wider) is a
+//   step. ↶ / ↷ (or Ctrl+Z / Ctrl+Y) step back and forward; History lists the
+//   steps and jumps back to any of them. Kept while the email is open only.
+// - Status: Draft / Ready / Sent. Sending to a list marks it Sent by itself.
 
 export type DesignFull = {
   id: string;
@@ -38,7 +43,7 @@ export type DesignFull = {
   preheader: string | null;
   project_data: Record<string, unknown> | null;
   html: string | null;
-  status: "draft" | "ready" | "archived";
+  status: "draft" | "ready" | "sent" | "archived";
   updated_at: string;
 };
 
@@ -72,6 +77,10 @@ const STARTER_TEMPLATE = `
   </td></tr>
 </table>`;
 
+// Undo / Redo / History: how many steps are kept while the email is open.
+const HISTORY_MAX = 60;
+type HistoryStep = { label: string; at: number; data: ReturnType<Editor["getProjectData"]>; json: string };
+
 const SWAP_FIRST = "Swap the gray “Swap this picture” boxes for real pictures first (double-click each one).";
 
 function toAsset(a: CreativeAsset) {
@@ -86,7 +95,9 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
   const [name, setName] = useState(design.name);
   const [subject, setSubject] = useState(design.subject ?? "");
   const [preheader, setPreheader] = useState(design.preheader ?? "");
-  const [status, setStatus] = useState(design.status === "ready" ? "ready" : "draft");
+  const [status, setStatus] = useState<"draft" | "ready" | "sent">(
+    design.status === "ready" || design.status === "sent" ? design.status : "draft",
+  );
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
@@ -107,6 +118,103 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
   const widerNew = useNewFeature("feature:email-studio-wider");
   const acctNameNew = useNewFeature("feature:email-studio-account-name");
   const beforeErnieRef = useRef<ReturnType<Editor["getProjectData"]> | null>(null);
+  const sentNew = useNewFeature("feature:email-studio-sent-status");
+  const historyNew = useNewFeature("feature:email-studio-undo-history");
+
+  // Undo / Redo / History (2026-12-08). steps[pos] is what's on screen now.
+  const stepsRef = useRef<HistoryStep[]>([]);
+  const posRef = useRef(-1);
+  const [hist, setHist] = useState<{ steps: { label: string; at: number }[]; pos: number }>({ steps: [], pos: -1 });
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // What the next step should be called (set by the canvas events below, or
+  // by Ernie / Make wider, which win over the canvas's own events).
+  const nextLabelRef = useRef<{ text: string; strong: boolean } | null>(null);
+  const restoringRef = useRef(false);
+  const stepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const publishHist = useCallback(() => {
+    setHist({ steps: stepsRef.current.map((x) => ({ label: x.label, at: x.at })), pos: posRef.current });
+  }, []);
+
+  /** Records what's on screen as a new step (skipped if nothing changed). */
+  const recordStep = useCallback(
+    (fallback: string) => {
+      const editor = editorRef.current;
+      if (!editor || restoringRef.current) return;
+      const data = editor.getProjectData();
+      const json = JSON.stringify(data);
+      const cur = stepsRef.current[posRef.current];
+      const label = nextLabelRef.current?.text ?? fallback;
+      nextLabelRef.current = null;
+      if (cur && cur.json === json) return;
+      // A new change after stepping back drops the steps that were ahead.
+      const kept = stepsRef.current.slice(0, posRef.current + 1);
+      kept.push({ label, at: Date.now(), data, json });
+      while (kept.length > HISTORY_MAX) kept.shift();
+      stepsRef.current = kept;
+      posRef.current = kept.length - 1;
+      publishHist();
+    },
+    [publishHist],
+  );
+
+  /** Saves a step once editing pauses (also called right after Ernie / Make wider). */
+  const scheduleStep = useCallback(() => {
+    if (restoringRef.current) return;
+    if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
+    stepTimerRef.current = setTimeout(() => recordStep("Edited the email"), 700);
+  }, [recordStep]);
+
+  /** Names the next step. Ernie / Make wider use strong = true. */
+  const labelNext = useCallback((text: string, strong = false) => {
+    if (nextLabelRef.current?.strong && !strong) return;
+    nextLabelRef.current = { text, strong };
+  }, []);
+
+  /** Puts the email back to step i. */
+  const goToStep = useCallback(
+    (i: number) => {
+      const editor = editorRef.current;
+      const step = stepsRef.current[i];
+      if (!editor || !step || i === posRef.current) return;
+      if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
+      restoringRef.current = true;
+      try {
+        editor.loadProjectData(step.data);
+      } finally {
+        // The canvas fires its change events right after loading; ignore those.
+        setTimeout(() => {
+          restoringRef.current = false;
+          nextLabelRef.current = null;
+        }, 400);
+      }
+      posRef.current = i;
+      publishHist();
+      setSelectedLabel(null);
+      setDirty(true);
+    },
+    [publishHist],
+  );
+  const undo = useCallback(() => {
+    historyNew.dismiss();
+    if (posRef.current <= 0) return;
+    const label = stepsRef.current[posRef.current]?.label;
+    goToStep(posRef.current - 1);
+    setMsg({ text: `Undid: ${label}` });
+  }, [goToStep, historyNew]);
+  const redo = useCallback(() => {
+    historyNew.dismiss();
+    if (posRef.current >= stepsRef.current.length - 1) return;
+    goToStep(posRef.current + 1);
+    setMsg({ text: `Redid: ${stepsRef.current[posRef.current]?.label}` });
+  }, [goToStep, historyNew]);
+  // The designer's keyboard shortcuts are set up once, so they call these.
+  const undoRef = useRef(undo);
+  const redoRef = useRef(redo);
+  useEffect(() => {
+    undoRef.current = undo;
+    redoRef.current = redo;
+  }, [undo, redo]);
 
   // Start the designer once.
   useEffect(() => {
@@ -170,9 +278,49 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
       setTimeout(() => {
         editor?.on("update", () => setDirty(true));
       }, 500);
+
+      // Undo / Redo / History (2026-12-08): name each change, then save it as
+      // a step once the editing pauses for a moment.
+      const nameOf = (c: unknown) => {
+        const n = (c as { getName?: () => string } | null)?.getName?.();
+        return n ? n.toLowerCase() : "a part";
+      };
+      editor.on("component:add", (c) => labelNext(`Added ${nameOf(c)}`));
+      editor.on("component:remove", (c) => labelNext(`Deleted ${nameOf(c)}`));
+      editor.on("component:drag:end", () => labelNext("Moved a part"));
+      editor.on("component:update:content", () => labelNext("Changed text"));
+      editor.on("rte:disable", () => labelNext("Changed text"));
+      editor.on("component:update:src", () => labelNext("Changed a picture"));
+      editor.on("component:update:attributes", () => labelNext("Changed a setting"));
+      editor.on("component:styleUpdate", (c) => labelNext(`Changed the style of ${nameOf(c)}`));
+      editor.on("style:property:update", () => labelNext("Changed a style"));
+      // GrapesJS's own Ctrl+Z / Ctrl+Y go through our history instead
+      // (while typing in text, Ctrl+Z still undoes typing as normal).
+      try {
+        editor.Keymaps.remove("core:undo");
+        editor.Keymaps.remove("core:redo");
+      } catch {
+        // older GrapesJS: nothing to remove
+      }
+      editor.Keymaps.add("fcb:undo", "⌘+z, ctrl+z", () => {
+        if (!editor?.getEditing()) undoRef.current();
+      });
+      editor.Keymaps.add("fcb:redo", "⌘+shift+z, ctrl+shift+z, ctrl+y", () => {
+        if (!editor?.getEditing()) redoRef.current();
+      });
+      setTimeout(() => {
+        if (cancelled || !editor) return;
+        // The starting point: the email as it opened.
+        const data = editor.getProjectData();
+        stepsRef.current = [{ label: "Opened the email", at: Date.now(), data, json: JSON.stringify(data) }];
+        posRef.current = 0;
+        publishHist();
+        editor.on("update", scheduleStep);
+      }, 600);
     })();
     return () => {
       cancelled = true;
+      if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
       editor?.destroy();
       editorRef.current = null;
     };
@@ -315,9 +463,11 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
     }
     beforeErnieRef.current = before;
     setDirty(true);
+    labelNext("Ernie's change", true);
+    scheduleStep();
     setMsg({ text: "Ernie changed the email — look it over, then Save." });
     return true;
-  }, []);
+  }, [labelNext, scheduleStep]);
 
   // "Make wider" (added 2026-11-17): changes an older email's 600px widths
   // (the main column, full-width pictures) to 700px — in the designer's own
@@ -354,6 +504,8 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
     }
     try {
       editor.loadProjectData(JSON.parse(out));
+      labelNext("Made the email wider", true);
+      scheduleStep();
     } catch {
       editor.loadProjectData(before);
       setMsg({ text: "Couldn't widen this email. Nothing was changed.", bad: true });
@@ -364,7 +516,7 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
     setSelectedLabel(null);
     setDirty(true);
     setMsg({ text: `Made the email ${W} pixels wide. Look it over (check the phone view too), then Save.` });
-  }, [widerNew]);
+  }, [widerNew, labelNext, scheduleStep]);
   // "+ Account name" (2026-11-25): puts {{Account Name}} where the cursor is
   // in the text being edited; each account's name replaces it when the email
   // goes out (lib/email/mergeTags.ts). Not editing text → copies it to paste.
@@ -393,12 +545,14 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
   const undoWiden = useCallback(() => {
     const editor = editorRef.current;
     if (!editor || !beforeWidenRef.current) return;
+    labelNext("Undid Make wider", true);
     editor.loadProjectData(beforeWidenRef.current);
     beforeWidenRef.current = null;
     setCanUndoWiden(false);
     setDirty(true);
+    scheduleStep();
     setMsg({ text: "Put the email back to its old width." });
-  }, []);
+  }, [labelNext, scheduleStep]);
 
   // Phone / desktop view toggle (added 2026-11-17) — same as the small screen
   // icons in the canvas, but easy to find. Check the phone view before Ready.
@@ -415,12 +569,14 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
   const undoErnieEmail = useCallback(() => {
     const editor = editorRef.current;
     if (!editor || !beforeErnieRef.current) return;
+    labelNext("Undid Ernie's change", true);
     editor.loadProjectData(beforeErnieRef.current);
     beforeErnieRef.current = null;
     setSelectedLabel(null);
     setDirty(true);
+    scheduleStep();
     setMsg({ text: "Undid Ernie's change." });
-  }, []);
+  }, [labelNext, scheduleStep]);
 
   // Upload from inside the Ernie panel → Creative Library (+ image picker).
   const uploadFromErnie = useCallback(
@@ -554,16 +710,104 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
         />
         <select
           value={status}
+          onFocus={sentNew.dismiss}
           onChange={(e) => {
-            setStatus(e.target.value as "draft" | "ready");
+            setStatus(e.target.value as "draft" | "ready" | "sent");
             setDirty(true);
+            sentNew.dismiss();
           }}
           className={field}
           aria-label="Status"
         >
           <option value="draft">Draft</option>
           <option value="ready">Ready</option>
+          <option value="sent">Sent</option>
         </select>
+        {sentNew.isNew && <NewBadge inline />}
+        {/* Undo / Redo / History (added 2026-12-08, Eddie's ask). */}
+        <button
+          type="button"
+          className={btn}
+          disabled={!ready || hist.pos <= 0}
+          onClick={undo}
+          title={hist.pos > 0 ? `Undo: ${hist.steps[hist.pos]?.label} (Ctrl+Z)` : "Nothing to undo"}
+          aria-label="Undo"
+        >
+          ↶ Undo
+        </button>
+        <button
+          type="button"
+          className={btn}
+          disabled={!ready || hist.pos >= hist.steps.length - 1}
+          onClick={redo}
+          title={hist.pos < hist.steps.length - 1 ? `Redo: ${hist.steps[hist.pos + 1]?.label} (Ctrl+Y)` : "Nothing to redo"}
+          aria-label="Redo"
+        >
+          ↷ Redo
+        </button>
+        <div className="relative">
+          <button
+            type="button"
+            className={btn}
+            disabled={!ready}
+            onClick={() => {
+              historyNew.dismiss();
+              setHistoryOpen((o) => !o);
+            }}
+            title="See the steps you took and go back to any of them"
+          >
+            History ▾
+            {historyNew.isNew && <NewBadge inline />}
+          </button>
+          {historyOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setHistoryOpen(false)} />
+              <div className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border border-neutral-800 bg-neutral-950 p-2 shadow-2xl">
+                <p className="px-2 pb-2 text-xs text-neutral-500">
+                  Click a step to put the email back to that point. Steps are kept while this email is open.
+                </p>
+                <ul className="max-h-80 overflow-y-auto">
+                  {hist.steps
+                    .map((st, i) => ({ ...st, i }))
+                    .reverse()
+                    .map((st) => (
+                      <li key={`${st.i}-${st.at}`}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const label = hist.steps[st.i]?.label;
+                            goToStep(st.i);
+                            setHistoryOpen(false);
+                            setMsg({ text: `Went back to: ${label}` });
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-sm ${
+                            st.i === hist.pos
+                              ? "bg-brand/15 text-neutral-100"
+                              : st.i > hist.pos
+                                ? "text-neutral-500 hover:bg-neutral-900"
+                                : "text-neutral-300 hover:bg-neutral-900"
+                          }`}
+                        >
+                          <span className="truncate">
+                            {st.label}
+                            {st.i === hist.pos ? " (now)" : st.i > hist.pos ? " (undone)" : ""}
+                          </span>
+                          <span className="shrink-0 text-xs text-neutral-500">
+                            {new Date(st.at).toLocaleTimeString("en-US", {
+                              hour: "numeric",
+                              minute: "2-digit",
+                              second: "2-digit",
+                              timeZone: "America/Los_Angeles",
+                            })}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            </>
+          )}
+        </div>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -742,7 +986,13 @@ export default function EmailDesignerClient({ design, assets }: { design: Design
       )}
 
       {sendOpen && (
-        <EmailSendDialog designId={design.id} subject={subject} onClose={() => setSendOpen(false)} beforeSend={save} />
+        <EmailSendDialog
+          designId={design.id}
+          subject={subject}
+          onClose={() => setSendOpen(false)}
+          beforeSend={save}
+          onSent={() => setStatus("sent")}
+        />
       )}
 
       {previewHtml && (

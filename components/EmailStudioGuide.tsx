@@ -89,7 +89,13 @@ export const GUIDE_SECTIONS: Section[] = [
             <K>Move or delete:</K> click a piece — a small toolbar appears on it with a move handle (drag it), copy and trash.
           </li>
           <li>
-            <K>Oops:</K> undo / redo are in the top toolbar (or Ctrl+Z / Cmd+Z).
+            <K>Oops:</K> click <K>↶ Undo</K> or <K>↷ Redo</K> at the top of the page (or Ctrl+Z / Ctrl+Y). They work for every change,
+            Ernie&apos;s changes and Make wider included.
+          </li>
+          <li>
+            <K>History ▾</K> lists every step you took since opening the email (&ldquo;Changed text&rdquo;, &ldquo;Moved a part&rdquo;,
+            &ldquo;Ernie&apos;s change&rdquo;…), newest on top. Click a step to put the email back to that point. The list starts fresh each
+            time you open the email.
           </li>
         </Bullets>
         <p className="font-semibold text-neutral-100">Each account&apos;s name</p>
@@ -125,6 +131,10 @@ export const GUIDE_SECTIONS: Section[] = [
           </li>
           <li>
             <K>Remove</K> hides an email from the list (it asks twice first).
+          </li>
+          <li>
+            <K>Status</K> (next to the email&apos;s name): <K>Draft</K>, <K>Ready</K> or <K>Sent</K>. An email switches to Sent by itself
+            when it&apos;s sent to a list; you can also pick it yourself.
           </li>
         </Bullets>
       </>

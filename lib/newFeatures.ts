@@ -32,6 +32,20 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Email designer: Undo / Redo / History (2026-12-08, Eddie's ask).
+    id: "feature:email-studio-undo-history",
+    page: "/admin/email",
+    label: "Email Studio designer: ↶ Undo / ↷ Redo buttons and History (list of steps, click one to go back)",
+    added: "2026-12-08",
+  },
+  {
+    // Email designer: Sent status (2026-12-08, Eddie's ask).
+    id: "feature:email-studio-sent-status",
+    page: "/admin/email",
+    label: "Email Studio designer: Sent status (next to Draft / Ready; set by itself when an email is sent to a list)",
+    added: "2026-12-08",
+  },
+  {
     // Chains Dashboard: Chain Mandates / Chain Authorizations buttons + chains search bar (2026-12-08, per Chad).
     id: "feature:chains-dashboard-mandates",
     page: "/chains-dashboard",

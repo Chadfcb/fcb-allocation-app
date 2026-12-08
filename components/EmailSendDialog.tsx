@@ -54,12 +54,15 @@ export default function EmailSendDialog({
   subject,
   onClose,
   beforeSend,
+  onSent,
 }: {
   designId: string;
   subject: string;
   onClose: () => void;
   /** Saves the email first; returns false if saving failed. */
   beforeSend: () => Promise<boolean>;
+  /** Called once the send has started (the email is now marked Sent). */
+  onSent?: () => void;
 }) {
   const [opts, setOpts] = useState<Options | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -164,6 +167,7 @@ export default function EmailSendDialog({
         error?: string;
       };
       if (r.ok && j.ok) {
+        onSent?.();
         const n = (j.queued ?? counts.total).toLocaleString();
         const span = j.days && j.days > 1 ? ` It will finish over about ${j.days} days.` : "";
         setResult({
