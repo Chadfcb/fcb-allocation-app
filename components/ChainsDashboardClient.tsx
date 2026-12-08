@@ -1008,7 +1008,12 @@ function ChainStoreSearch({ supabase }: { supabase: ReturnType<typeof createClie
           setQ(e.target.value);
           setShow(true);
         }}
-        onFocus={() => setShow(true)}
+        onFocus={() => {
+          setShow(true);
+          // New! goes away as soon as the bar is clicked into (Chad 2026-12-08:
+          // "it needs to go away as soon as i click in that search bar").
+          isNew.dismiss();
+        }}
         onBlur={() => setTimeout(() => setShow(false), 150)}
         onKeyDown={(e) => {
           if (e.key === "Escape") return setShow(false);
@@ -1038,7 +1043,10 @@ function ChainStoreSearch({ supabase }: { supabase: ReturnType<typeof createClie
       <button
         type="button"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setShow(true)}
+        onClick={() => {
+          setShow(true);
+          isNew.dismiss();
+        }}
         className="absolute right-[5px] top-[5px] h-[40px] rounded-[9px] border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/30 to-[#6abc46]/10 px-5 text-sm font-semibold text-neutral-50"
         style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.35), 0 3px 0 -1px rgba(0,0,0,.8)" }}
       >
