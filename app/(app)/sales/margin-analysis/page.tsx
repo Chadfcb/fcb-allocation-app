@@ -262,6 +262,7 @@ export default function MarginAnalysisPage() {
   const newMarginsTable = useNewFeature("feature:margin-by-package");
   const newTryNumbers = useNewFeature("feature:margin-try-numbers");
   const newTargets = useNewFeature("feature:margin-targets");
+  const newShelfPrice = useNewFeature("feature:margin-shelf-price");
   const newEkosCost = useNewFeature("feature:margin-ekos-cost");
 
   const load = useCallback(async () => {
@@ -1003,6 +1004,8 @@ export default function MarginAnalysisPage() {
               cur={tryFor(activeKey)}
               isNew={newTryNumbers.isNew}
               targetsNew={newTargets.isNew}
+              shelfNew={newShelfPrice.isNew}
+              onShelfTouch={newShelfPrice.dismiss}
               targets={targets}
               onPick={(k) => {
                 newTryNumbers.dismiss();
@@ -1224,6 +1227,8 @@ function TryNumbersCard({
   cur,
   isNew,
   targetsNew,
+  shelfNew,
+  onShelfTouch,
   targets,
   onPick,
   onTouch,
@@ -1240,6 +1245,8 @@ function TryNumbersCard({
   cur: TryState;
   isNew: boolean;
   targetsNew: boolean;
+  shelfNew: boolean;
+  onShelfTouch: () => void;
   targets: { ours: string; dist: string; store: string };
   onPick: (k: PriceListPackageKey) => void;
   onTouch: () => void;
@@ -1257,6 +1264,25 @@ function TryNumbersCard({
   const priceMin = Math.floor(Math.min(base * 0.5, cur.ourPrice || Infinity));
   const priceMax = Math.ceil(Math.max(base * 1.6, cur.ourPrice));
   const tone = c.profitPer >= 0 ? "text-emerald-400" : "text-red-400";
+
+  // "Shelf price you want" (2026-12-09, per Chad): typing a shelf price works
+  // backward to our price to the distributor, keeping the distributor and
+  // store margins where they're set. Cleared when another number is moved,
+  // the package changes or Reset is clicked.
+  const [shelf, setShelf] = useState<{ k: PriceListPackageKey; text: string }>({ k, text: "" });
+  const shelfText = shelf.k === k ? shelf.text : "";
+  const setShelfText = (text: string) => setShelf({ k, text });
+  const change = (patch: Partial<TryState>) => {
+    setShelfText("");
+    onChange(patch);
+  };
+  const onShelf = (text: string) => {
+    setShelfText(text);
+    const want = parseFloat(text);
+    if (!Number.isFinite(want) || want <= 0) return;
+    const ourPrice = Math.round(want * m.units * (1 - cur.dist / 100) * (1 - cur.store / 100) * 100) / 100;
+    onChange({ ourPrice });
+  };
 
   const fixedRow = (label: string, value: string) => (
     <div className="flex items-baseline justify-between rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5">
@@ -1354,7 +1380,10 @@ function TryNumbersCard({
         </div>
         <button
           type="button"
-          onClick={onReset}
+          onClick={() => {
+            setShelfText("");
+            onReset();
+          }}
           className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
         >
           Reset to saved numbers
@@ -1389,29 +1418,47 @@ function TryNumbersCard({
             priceMax,
             0.05,
             money,
-            (n) => onChange({ ourPrice: n })
+            (n) => change({ ourPrice: n })
           )}
-          {slider("Distributor margin", cur.dist, saved.dist, 15, 40, 0.5, fmtPctN, (n) => onChange({ dist: n }))}
-          {slider("Store margin", cur.store, saved.store, 15, 45, 0.5, fmtPctN, (n) => onChange({ store: n }))}
+          {slider("Distributor margin", cur.dist, saved.dist, 15, 40, 0.5, fmtPctN, (n) => change({ dist: n }))}
+          {slider("Store margin", cur.store, saved.store, 15, 45, 0.5, fmtPctN, (n) => change({ store: n }))}
+          <div className="rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <label className="text-sm text-neutral-300">
+                Shelf price you want (per {SHELF_UNIT[k]})
+                {shelfNew && <NewBadge inline />}
+              </label>
+              <div className="flex items-center gap-1.5">
+                <span className="text-neutral-400">$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={shelfText}
+                  placeholder={priced ? c.shelfUnit.toFixed(2) : ""}
+                  onFocus={onShelfTouch}
+                  onChange={(e) => onShelf(e.target.value)}
+                  className="w-24 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-right text-sm text-neutral-100 focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="mt-1 text-[11px] text-neutral-500">
+              Our price to the distributor is worked out from it, keeping the distributor and store margins above.
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col gap-2">
           <div className={GROUP_LABEL}>What that means</div>
           <div className="rounded-lg border border-neutral-800 bg-neutral-950 px-4 py-1">
-            {resultRow(`Our cost per ${per}`, `ingredients + ${m.isKeg ? "" : "packaging + "}labor`, money(c.costPer))}
             {resultRow(
-              `Our profit per ${per}`,
-              "our margin",
-              priced ? (
-                <span className={tone}>
-                  {money(c.profitPer)}
-                  <span className="block text-[11px] font-medium text-neutral-500">{fmtPct(c.ourMargin)}</span>
-                </span>
-              ) : (
-                "—"
-              ),
+              "Our margin",
+              "our profit ÷ our price to the distributor",
+              priced ? <span className={tone}>{fmtPct(c.ourMargin)}</span> : "—",
               true
             )}
+            {resultRow(`Our cost per ${per}`, `ingredients + ${m.isKeg ? "" : "packaging + "}labor`, money(c.costPer))}
+            {resultRow(`Our profit per ${per}`, "", priced ? <span className={tone}>{money(c.profitPer)}</span> : "—", true)}
             {resultRow(
               "Our profit on the whole batch",
               `${costs.yieldAmt} ${per}s`,

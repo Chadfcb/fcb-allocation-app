@@ -71,6 +71,12 @@ export const NEW_FEATURES: NewFeature[] = [
     added: "2026-12-09",
   },
   {
+    id: "feature:margin-shelf-price",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Shelf price you want (works back to our price to the distributor)",
+    added: "2026-12-09",
+  },
+  {
     id: "feature:margin-ekos-cost",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Pull latest batch cost from Ekos (scaled to a 30 BBL batch)",
