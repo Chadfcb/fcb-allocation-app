@@ -25,7 +25,10 @@ import { appDistributor } from "@/lib/syncs/lilypadSales";
 // → Matagrano, Eric → Guardian, Lance → Saccani). Bill Grossman's Saccani
 // route and Ryan Morrison's Valley Wide route (inactive) are left out.
 // Add a name here when a new rep gets a route.
-export const ROUTE_REPS = ["Steve Bruce", "Eric Gutenkauf", "Lance Huravitch"];
+// 2026-12-09 (per Chad): Lance Huravitch removed — no longer with FCB and
+// deactivated in LilyPad, so every run flagged "Lance Huravitch is inactive in
+// LilyPad". Add Mussetter's new rep here once they have a route.
+export const ROUTE_REPS = ["Steve Bruce", "Eric Gutenkauf"];
 
 const ROUTE_NAME = /maintenance\s+route/i;
 
