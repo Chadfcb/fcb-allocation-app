@@ -1721,6 +1721,14 @@ export default function ErnieChatClient({
                   <span className="text-xs font-semibold leading-tight">New Project</span>
                 </button>
               )}
+              {/* How Projects work (2026-12-08, per Chad: "we need to add a
+                  disclaimer at the top here") — beside the tiles. */}
+              <div className="flex min-h-24 min-w-[260px] max-w-2xl flex-1 items-center rounded-xl border border-[color:var(--e-border)] bg-[color:var(--e-surface)] px-4 py-3 font-[family-name:var(--e-font-body)] text-sm leading-snug text-[color:var(--e-text)]">
+                <p>
+                  <strong>Projects are an open chat for everyone in the project.</strong> If you need Ernie AI in the conversation, say
+                  something like &ldquo;Hey Ernie, can you…&rdquo; and Ernie will join in. Otherwise he&apos;s just a fly on the wall.
+                </p>
+              </div>
             </div>
           )}
 
