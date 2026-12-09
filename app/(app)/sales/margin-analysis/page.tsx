@@ -776,15 +776,6 @@ export default function MarginAnalysisPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={pullEkosCost}
-                disabled={ekosBusy}
-                className={`${PILL} ${PILL_ON} disabled:opacity-50`}
-              >
-                {ekosBusy ? "Pulling…" : "Pull latest batch cost from Ekos"}
-                {newEkosCost.isNew && <NewBadge inline />}
-              </button>
-              <button
-                type="button"
                 onClick={startEdit}
                 className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
               >
@@ -807,11 +798,6 @@ export default function MarginAnalysisPage() {
               {STANDARD_BATCH_BBL} BBL batch − {STANDARD_LOSS_BBL} BBL loss ={" "}
               {STANDARD_BATCH_BBL - STANDARD_LOSS_BBL} BBL packaged
             </div>
-            {ekosLine && (
-              <div className={`mt-1 text-xs ${ekosLine.ok ? "text-[color:var(--fcb-accent)]" : "text-amber-400"}`}>
-                {ekosLine.text}
-              </div>
-            )}
           </div>
 
           {(() => {
@@ -970,11 +956,13 @@ export default function MarginAnalysisPage() {
                         setSelectedPackageKey(k);
                       }}
                       className={`cursor-pointer text-neutral-200 hover:bg-neutral-900/60 ${
-                        sel ? "bg-gradient-to-r from-[#6abc46]/15 to-[#6abc46]/[0.03]" : ""
+                        sel
+                          ? "bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/[0.06] text-white shadow-[inset_4px_0_0_#6abc46,inset_0_0_0_1px_rgba(106,188,70,0.45),0_0_24px_rgba(106,188,70,0.15)]"
+                          : ""
                       }`}
                     >
                       <td className="whitespace-nowrap px-3 py-2">
-                        <span className="font-medium">{pkgName(k)}</span>
+                        <span className={sel ? "font-semibold text-[#F2F7F0]" : "font-medium"}>{pkgName(k)}</span>
                       </td>
                       <td className="px-2 py-2 text-right">{money(c.costPer)}</td>
                       <td className="px-2 py-2 text-right">{priced ? money(t.ourPrice) : "—"}</td>
@@ -1006,6 +994,7 @@ export default function MarginAnalysisPage() {
               targetsNew={newTargets.isNew}
               shelfNew={newShelfPrice.isNew}
               onShelfTouch={newShelfPrice.dismiss}
+              ekos={{ busy: ekosBusy, isNew: newEkosCost.isNew, line: ekosLine, onPull: pullEkosCost }}
               targets={targets}
               onPick={(k) => {
                 newTryNumbers.dismiss();
@@ -1229,6 +1218,7 @@ function TryNumbersCard({
   targetsNew,
   shelfNew,
   onShelfTouch,
+  ekos,
   targets,
   onPick,
   onTouch,
@@ -1247,6 +1237,10 @@ function TryNumbersCard({
   targetsNew: boolean;
   shelfNew: boolean;
   onShelfTouch: () => void;
+  // "Pull latest batch cost from Ekos" — moved here from the page header
+  // (Chad, 2026-12-09: "lets move the pull latest batch cost from ekos down
+  // into the try different numbers block").
+  ekos: { busy: boolean; isNew: boolean; line: { ok: boolean; text: string } | null; onPull: () => void };
   targets: { ours: string; dist: string; store: string };
   onPick: (k: PriceListPackageKey) => void;
   onTouch: () => void;
@@ -1405,7 +1399,23 @@ function TryNumbersCard({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.25fr_1fr]">
         <div className="flex flex-col gap-2">
-          <div className={GROUP_LABEL}>Our costs</div>
+          <div className="flex items-center justify-between gap-3">
+            <div className={GROUP_LABEL}>Our costs</div>
+            <button
+              type="button"
+              onClick={ekos.onPull}
+              disabled={ekos.busy}
+              className={`${PILL} ${PILL_ON} disabled:opacity-50`}
+            >
+              {ekos.busy ? "Pulling…" : "Pull latest batch cost from Ekos"}
+              {ekos.isNew && <NewBadge inline />}
+            </button>
+          </div>
+          {ekos.line && (
+            <div className={`text-xs ${ekos.line.ok ? "text-[color:var(--fcb-accent)]" : "text-amber-400"}`}>
+              {ekos.line.text}
+            </div>
+          )}
           {fixedRow(`Batch cost (ingredients, ${STANDARD_BATCH_BBL} BBL batch)`, moneyRounded(costs.batchCost))}
           {!m.isKeg && fixedRow("Packaging cost per case", money(costs.packCost))}
           {fixedRow("Labor (whole batch)", moneyRounded(costs.labor))}
