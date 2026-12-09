@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { NEW_SEEN_EVENT } from "@/lib/newFeatures";
 
@@ -72,6 +72,31 @@ const SEP = "border-l border-neutral-800";
 const GROUP = "px-2.5 pt-2.5 pb-1 text-center text-[11px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]";
 
 export default function BatchYieldClient({ year, rows, newId }: { year: number; rows: BatchYieldRow[]; newId: string | null }) {
+  // Horizontal scroll bar at the TOP of the batch table, never the bottom
+  // (Chad's rule — same synced-strip pattern as Build Orders / Inventory &
+  // Allocation): a thin strip above the table scrolls with it; the table's
+  // own bottom bar is hidden.
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
+  const topScrollRef = useRef<HTMLDivElement | null>(null);
+  const syncing = useRef(false);
+  const [tableScrollWidth, setTableScrollWidth] = useState(0);
+  useLayoutEffect(() => {
+    const el = tableRef.current;
+    if (!el) return;
+    const measure = () => setTableScrollWidth(el.scrollWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [rows.length]);
+  const syncScroll = (to: HTMLDivElement | null, left: number) => {
+    if (syncing.current || !to) return;
+    syncing.current = true;
+    to.scrollLeft = left;
+    syncing.current = false;
+  };
+
   // Opening this year's page clears the sidebar's New! for the newest batch.
   useEffect(() => {
     if (!newId) return;
@@ -184,8 +209,21 @@ export default function BatchYieldClient({ year, rows, newId }: { year: number; 
             </table>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950">
-            <table className="border-collapse text-[13px]">
+          <div className="rounded-lg border border-neutral-800 bg-neutral-950">
+            <div
+              ref={topScrollRef}
+              onScroll={(e) => syncScroll(tableScrollRef.current, e.currentTarget.scrollLeft)}
+              className="overflow-x-scroll overflow-y-hidden"
+              style={{ height: 16 }}
+            >
+              <div style={{ width: tableScrollWidth, height: 1 }} />
+            </div>
+            <div
+              ref={tableScrollRef}
+              onScroll={(e) => syncScroll(topScrollRef.current, e.currentTarget.scrollLeft)}
+              className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+            <table ref={tableRef} className="border-collapse text-[13px]">
               <thead>
                 <tr>
                   <th className={GROUP} colSpan={5}>
@@ -285,6 +323,7 @@ export default function BatchYieldClient({ year, rows, newId }: { year: number; 
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         </>
       )}
