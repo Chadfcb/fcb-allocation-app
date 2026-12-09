@@ -368,8 +368,10 @@ export default function Sidebar({
   const [departmentsOpen, setDepartmentsOpen] = useState(true);
   // Analytics (2026-12-09, per Chad) — same as Main / Departments: folds, not remembered.
   const [analyticsOpen, setAnalyticsOpen] = useState(true);
-  // Batch Yield Data sub-list (2026-12-09). Starts open; not remembered.
-  const [batchYieldOpen, setBatchYieldOpen] = useState(true);
+  // Batch Yield Data sub-list (2026-12-09). Starts closed (2026-12-09, Chad:
+  // "why is it when i log in this sub category is opened all the way?");
+  // opens by itself only on a Batch Yield year page (effect below). Not remembered.
+  const [batchYieldOpen, setBatchYieldOpen] = useState(false);
   // Newest batch the morning Ekos sync added to Batch Yield Data, if this
   // person hasn't opened its year page yet (Chad: "if a new batch is added,
   // the batch Yield category has the new notification").
@@ -490,6 +492,8 @@ export default function Sidebar({
     const sub = salesSubTreeForPath(pathname);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing sidebar expand state to the current route, not a UI-driven update
     if (sub) setPosTreeExpanded((prev) => (prev[sub] ? prev : { ...prev, [sub]: true }));
+    // Batch Yield Data sub-list: open on its year pages, closed everywhere else.
+    setBatchYieldOpen(pathname.startsWith("/analytics/batch-yield"));
     // Landing on a Twilio page opens Marketing's Twilio sub-list too.
     if (pathname.startsWith("/twilio")) {
       setTwilioExpanded(true);
