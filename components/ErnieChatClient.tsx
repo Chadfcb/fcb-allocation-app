@@ -227,6 +227,10 @@ export default function ErnieChatClient({
   // --- Ernie Projects state ---------------------------------------------
   const [projects, setProjects] = useState<ErnieProject[]>([]);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  // Projects this person was just added to and hasn't opened yet (2026-12-08,
+  // per Chad) — green "New" on their tile; opening the Project clears it and
+  // the green number in the sidebar (sql/ernie_project_added_notify.sql).
+  const [newProjectIds, setNewProjectIds] = useState<string[]>([]);
   const activeProject = activeProjectId ? projects.find((p) => p.id === activeProjectId) ?? null : null;
 
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
@@ -591,6 +595,8 @@ export default function ErnieChatClient({
           const data = await res.json();
           setProjects(data.projects ?? []);
         }
+        const { data: fresh } = await supabase.rpc("ernie_new_projects");
+        if (!cancelled && Array.isArray(fresh)) setNewProjectIds(fresh as string[]);
       } catch {
         // Tiles just won't show up this load.
       }
@@ -598,7 +604,7 @@ export default function ErnieChatClient({
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [mode, supabase]);
 
   // Conversation list for the right-hand sidebar — loaded on mount, after
   // every reply, and whenever the active Project tab changes, rather than
@@ -640,6 +646,12 @@ export default function ErnieChatClient({
   // whatever conversation was last open there; "New Conversation"/the
   // history list handle picking one up again.
   async function switchToProject(projectId: string | null) {
+    if (projectId && newProjectIds.includes(projectId)) {
+      setNewProjectIds((ids) => ids.filter((x) => x !== projectId));
+      void supabase
+        .rpc("ernie_project_mark_seen", { p_project: projectId })
+        .then(() => window.dispatchEvent(new Event("fcb-ernie-projects-seen")));
+    }
     if (projectId === activeProjectId) return;
     setActiveProjectId(projectId);
     setMessages([]);
@@ -1675,8 +1687,8 @@ export default function ErnieChatClient({
                   key={p.id}
                   type="button"
                   onClick={() => switchToProject(p.id)}
-                  title={p.description ?? undefined}
-                  className={`flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center font-[family-name:var(--e-font-body)] transition-colors ${
+                  title={newProjectIds.includes(p.id) ? `You were added to this Project${p.description ? ` — ${p.description}` : ""}` : (p.description ?? undefined)}
+                  className={`relative flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center font-[family-name:var(--e-font-body)] transition-colors ${
                     activeProjectId === p.id
                       ? "border-[color:var(--e-accent)]/60 bg-[color:var(--e-accent)] text-[color:var(--e-on-accent)]"
                       : "border-[color:var(--e-border)] bg-[color:var(--e-surface)] text-[color:var(--e-text)] hover:border-[color:var(--e-accent)]/50 hover:text-[color:var(--e-accent-hover)]"
@@ -1691,6 +1703,11 @@ export default function ErnieChatClient({
                   <span className="line-clamp-2 max-w-full break-words text-xs font-semibold leading-tight">
                     {p.name}
                   </span>
+                  {newProjectIds.includes(p.id) && (
+                    <span className="absolute -right-1.5 -top-1.5 rounded-full border border-[rgba(106,188,70,0.6)] bg-[rgba(30,50,25,0.95)] px-1.5 text-[10px] font-bold leading-4 text-[#d6f5c6] shadow-[0_0_10px_rgba(106,188,70,0.45)]">
+                      New
+                    </span>
+                  )}
                 </button>
               ))}
               {canManageProjects && (

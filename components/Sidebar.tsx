@@ -674,6 +674,46 @@ export default function Sidebar({
       window.removeEventListener("focus", onFocus);
     };
   }, [canSeeTanks]);
+  // Ernie AI → Projects (2026-12-08, per Chad: "if someone adds someone to a
+  // project … there also needs to be a notification and a trace" — "lets try
+  // green"): green number = Projects this person was added to and hasn't
+  // opened yet (sql/ernie_project_added_notify.sql). Same refresh rhythm,
+  // plus right away when a Project is opened ("fcb-ernie-projects-seen").
+  const [ernieNewProjects, setErnieNewProjects] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const { data, error } = await supabase.rpc("ernie_new_projects");
+        if (!cancelled && !error) setErnieNewProjects(Array.isArray(data) ? data.length : 0);
+      } catch {
+        // No number if it can't be read.
+      }
+    };
+    void load();
+    const timer = window.setInterval(() => void load(), 5 * 60000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    window.addEventListener("fcb-ernie-projects-seen", onFocus);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("fcb-ernie-projects-seen", onFocus);
+    };
+  }, [supabase]);
+  // Soft green circle with the number (the app's green highlight, not solid green).
+  const greenBadge = (n: number, title: string, inGroup = false) =>
+    n > 0 ? (
+      <span
+        className={`${inGroup ? "" : "ml-auto "}inline-flex min-w-[1.25rem] items-center justify-center rounded-full border border-[rgba(106,188,70,0.6)] bg-[rgba(106,188,70,0.25)] px-1.5 text-[11px] font-bold leading-5 text-[#d6f5c6] shadow-[0_0_10px_rgba(106,188,70,0.35)]`}
+        title={title}
+      >
+        {n}
+      </span>
+    ) : null;
+  const newProjectsTitle = `Added to ${ernieNewProjects} new Project${ernieNewProjects === 1 ? "" : "s"}`;
+
   // Hidden for the pages in HIDE_EMAIL_SHEET_BUTTONS (temporary, 2026-12-04).
   const distReplyCount = (label: string) => (HIDE_EMAIL_SHEET_BUTTONS.includes(label) ? 0 : (replyCounts.byDist[label] ?? 0));
   const replyBadge = (n: number) =>
@@ -1090,13 +1130,14 @@ export default function Sidebar({
               >
                 <IconSparkle />
                 Ernie AI
-                {parentRight(
-                  sectionShowsNew(
+                <span className="ml-auto flex items-center gap-2">
+                  {greenBadge(ernieNewProjects, newProjectsTitle, true)}
+                  {sectionShowsNew(
                     "section:ernie",
                     ERNIE_LINKS.map((link) => link.href),
-                  ),
-                  ernieExpanded,
-                )}
+                  ) && <NewBadge inline />}
+                  <IconChevron open={ernieExpanded} />
+                </span>
               </button>
               {ernieExpanded && (
                 <div className="fcb-nav-sub-group">
@@ -1109,6 +1150,7 @@ export default function Sidebar({
                     >
                       {link.label}
                       {showsNew(link.href) && <NewBadge />}
+                      {link.href === "/ernie/projects" && greenBadge(ernieNewProjects, newProjectsTitle)}
                     </Link>
                   ))}
                 </div>
