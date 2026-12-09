@@ -206,10 +206,9 @@ const TWILIO_STORAGE_KEY = "fcb-sidebar-twilio-expanded";
 // moved out of Admin. Same pages, addresses and access. This key remembers
 // whether Marketing is open. (Twilio's own sub-list keeps TWILIO_STORAGE_KEY.)
 const MARKETING_STORAGE_KEY = "fcb-sidebar-marketing-expanded";
-// Data (2026-11-03, per Chad) — Margin Analysis, Cost Per Case and Contribution
-// Margin, moved out of Sales into a sub-category at the top of Admin. This key
-// remembers whether its sub-list is open.
-const DATA_STORAGE_KEY = "fcb-sidebar-data-expanded";
+// Data (2026-11-03) — Margin Analysis, Cost Per Case and Contribution Margin
+// were a sub-category at the top of Admin. Since 2026-12-09 (per Chad) they're
+// their own ANALYTICS group after Departments (see analyticsOpen below).
 
 // Ernie AI — split into two sub-links, added 2026-09-10 per Chad ("we need
 // to separate them, instead of having them together, its too convoluted the
@@ -263,7 +262,6 @@ function topLevelCategoryForPath(pathname: string): TopLevelCategory | null {
   if (CALENDARS_LINKS.some((l) => l.href === pathname)) return "calendars";
   // Twilio and Email Studio live inside Marketing (2026-12-08; were in Admin).
   if (pathname.startsWith("/twilio") || pathname.startsWith("/admin/email")) return "marketing";
-  if (DATA_LINKS.some((l) => l.href === pathname)) return "admin"; // Data lives inside Admin (2026-11-03)
   if (ADMIN_LINKS.some((l) => l.href === pathname)) return "admin";
   return null;
 }
@@ -364,6 +362,8 @@ export default function Sidebar({
   // their group away. Not remembered — they start open on every page load.
   const [mainOpen, setMainOpen] = useState(true);
   const [departmentsOpen, setDepartmentsOpen] = useState(true);
+  // Analytics (2026-12-09, per Chad) — same as Main / Departments: folds, not remembered.
+  const [analyticsOpen, setAnalyticsOpen] = useState(true);
   // Admins see a small Ekos sync status card at the bottom of the sidebar
   // (latest automatic/Run now/pasted runs from sync_runs, admin-readable).
   const [ekosStatus, setEkosStatus] = useState<{ title: string; detail: string; color: string } | null>(null);
@@ -374,7 +374,6 @@ export default function Sidebar({
   const [calendarsExpanded, setCalendarsExpanded] = useState(true);
   const [twilioExpanded, setTwilioExpanded] = useState(true);
   const [marketingExpanded, setMarketingExpanded] = useState(true);
-  const [dataExpanded, setDataExpanded] = useState(true);
   const [adminExpanded, setAdminExpanded] = useState(true);
   const [posTreeExpanded, setPosTreeExpanded] = useState<
     Record<string, boolean>
@@ -426,10 +425,6 @@ export default function Sidebar({
     const storedTwilio = localStorage.getItem(TWILIO_STORAGE_KEY);
     if (storedTwilio !== null) {
       setTwilioExpanded(storedTwilio === "true");
-    }
-    const storedData = localStorage.getItem(DATA_STORAGE_KEY);
-    if (storedData !== null) {
-      setDataExpanded(storedData === "true");
     }
     const storedPosTree = localStorage.getItem(POS_TREE_STORAGE_KEY);
     if (storedPosTree) {
@@ -489,11 +484,6 @@ export default function Sidebar({
     if (pathname.startsWith("/twilio")) {
       setTwilioExpanded(true);
       localStorage.setItem(TWILIO_STORAGE_KEY, "true");
-    }
-    // Landing on a Data page opens Admin's Data sub-list too.
-    if (DATA_LINKS.some((l) => l.href === pathname)) {
-      setDataExpanded(true);
-      localStorage.setItem(DATA_STORAGE_KEY, "true");
     }
   }, [pathname]);
 
@@ -878,14 +868,6 @@ export default function Sidebar({
     });
   }
 
-  function toggleData() {
-    setDataExpanded((prev) => {
-      const next = !prev;
-      localStorage.setItem(DATA_STORAGE_KEY, String(next));
-      return next;
-    });
-  }
-
   function togglePosTree(key: string) {
     setPosTreeExpanded((prev) => {
       let next = { ...prev, [key]: !prev[key] };
@@ -973,7 +955,7 @@ export default function Sidebar({
     ...visibleMarketing.map((link) => link.href),
   ];
   const showStudioReplies = replyCounts.studio && visibleMarketing.some((link) => link.href === "/admin/email");
-  // Data (2026-11-03): same access checkboxes as when these lived in Sales.
+  // Analytics (was Admin → Data until 2026-12-09): same access checkboxes as when these lived in Sales.
   const visibleData = DATA_LINKS.filter((link) => can(link.section));
   // Sales holds its own links plus Distributors, POS and UPC's (2026-10-28).
   const showSalesSection =
@@ -989,9 +971,8 @@ export default function Sidebar({
   const visibleAdmin = ADMIN_LINKS.filter((link) => (link.section ? can(link.section) : role === "admin" && !!isSuperAdmin));
   // Admin's rows in order. (Twilio and Email Studio moved to Departments →
   // Marketing on 2026-12-08.)
-  const adminRows: Array<(typeof visibleAdmin)[number] | "data"> = [...visibleAdmin];
-  // Data sits at the very top of Admin (2026-11-03).
-  if (visibleData.length > 0) adminRows.unshift("data");
+  // (Data moved out of Admin into its own Analytics group on 2026-12-09.)
+  const adminRows = [...visibleAdmin];
 
   const nothingVisible =
     role !== "admin" &&
@@ -1656,9 +1637,35 @@ export default function Sidebar({
             </div>
           )}
 
+          {/* Analytics — added 2026-12-09, per Chad: "a new main category on
+              the left called Analytics, it will go after departments, it will
+              replace the data sub category". Margin Analysis, Cost Per Case and
+              Contribution Margin (DATA_LINKS) — same pages and access as before. */}
+          {visibleData.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <button type="button" onClick={() => setAnalyticsOpen((v) => !v)} className="fcb-nav-label">
+                <span>Analytics</span>
+                <IconChevron open={analyticsOpen} small />
+              </button>
+              {analyticsOpen &&
+                visibleData.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={topLinkClass(link.href)}
+                    onClick={() => dismissNew(link.href)}
+                  >
+                    <IconChart />
+                    {link.label}
+                    {showsNew(link.href) && <NewBadge />}
+                  </Link>
+                ))}
+            </div>
+          )}
+
           {/* Admin — added 2026-10-03, per Chad (Users, Audit Log, Ekos
               Sync). The section label is its open/close switch. */}
-          {(visibleAdmin.length > 0 || visibleData.length > 0) && (
+          {visibleAdmin.length > 0 && (
             <div className="flex flex-col gap-1.5">
               <button
                 type="button"
@@ -1670,63 +1677,23 @@ export default function Sidebar({
               >
                 <span>Admin</span>
                 <span className="flex items-center gap-2">
-                  {sectionShowsNew("section:admin", [
-                    ...visibleAdmin.map((link) => link.href),
-                    ...(visibleData.length ? ["section:data", ...visibleData.map((link) => link.href)] : []),
-                  ]) && <NewBadge inline />}
+                  {sectionShowsNew("section:admin", visibleAdmin.map((link) => link.href)) && <NewBadge inline />}
                   <IconChevron open={adminExpanded} small />
                 </span>
               </button>
               {adminExpanded &&
-                adminRows.map((row) =>
-                  row === "data" ? (
-                    // Data (2026-11-03, per Chad) — Margin Analysis, Cost Per
-                    // Case, Contribution Margin, moved here from Sales.
-                    <div key="data" className="flex flex-col">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          toggleData();
-                          dismissNew("section:data");
-                        }}
-                        className={parentClass(dataExpanded)}
-                      >
-                        <IconChart />
-                        Data
-                        {parentRight(
-                          sectionShowsNew("section:data", visibleData.map((link) => link.href)),
-                          dataExpanded,
-                        )}
-                      </button>
-                      {dataExpanded && (
-                        <div className="fcb-nav-sub-group">
-                          {visibleData.map((link) => (
-                            <Link
-                              key={link.href}
-                              href={link.href}
-                              className={linkClass(link.href)}
-                              onClick={() => dismissNew(link.href)}
-                            >
-                              {link.label}
-                              {showsNew(link.href) && <NewBadge />}
-                            </Link>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <Link
-                      key={row.href}
-                      href={row.href}
-                      className={topLinkClass(row.href)}
-                      onClick={() => dismissNew(row.href)}
-                    >
-                      <AdminIcon href={row.href} />
-                      {row.label}
-                      {showsNew(row.href) && <NewBadge />}
-                    </Link>
-                  ),
-                )}
+                adminRows.map((row) => (
+                  <Link
+                    key={row.href}
+                    href={row.href}
+                    className={topLinkClass(row.href)}
+                    onClick={() => dismissNew(row.href)}
+                  >
+                    <AdminIcon href={row.href} />
+                    {row.label}
+                    {showsNew(row.href) && <NewBadge />}
+                  </Link>
+                ))}
             </div>
           )}
 

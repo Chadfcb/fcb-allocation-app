@@ -100,6 +100,10 @@ export const POS_LINKS: AppLink[] = [
 // called data"). Same pages, addresses (/sales/...) and access checkboxes as
 // before — only where they show in the sidebar changed. Drawn as a sub-category
 // at the top of Admin.
+// 2026-12-09 (per Chad: "i want a new main category on the left called
+// Analytics, it will go after departments, it will replace the data sub
+// category we have now"): these three are now the ANALYTICS group in the
+// sidebar (after Departments, before Admin). Same pages, addresses, access.
 export const DATA_LINKS: AppLink[] = [
   { href: "/sales/margin-analysis", label: "Margin Analysis", section: "margin_analysis", about: "Margins per brand and package, brands grouped by company (Full Circle Brewing / Speakeasy / Sonoma Cider): our cost, our price to distributor, our profit and margin, distributor's price to store and margin, store margin, shelf price. Based on a 30 BBL batch − 5 BBL loss = 25 BBL packaged. Try-different-numbers sliders, margin targets that set prices, and a button that pulls the latest Ekos batch cost (scaled to 30 BBL)." },
   { href: "/sales/cost-per-case", label: "Cost Per Case", section: "cost_per_case", about: "Full cost to make one case / keg of each brand: ingredients, packaging, labor." },
@@ -266,7 +270,7 @@ export function pagesForErnie(role: Role | undefined, sections: AnySectionKey[],
   for (const l of DISTRIBUTOR_LINKS) if (can(l.section)) out.push(line("Sales > Distributors > ", l));
   for (const l of CALENDARS_LINKS) if (can(l.section)) out.push(line("Calendars > ", l));
   for (const l of POS_LINKS) if (can(l.section)) out.push(line("Sales > POS > ", l));
-  for (const l of DATA_LINKS) if (can(l.section)) out.push(line("Admin > Data > ", l));
+  for (const l of DATA_LINKS) if (can(l.section)) out.push(line("Analytics > ", l));
   for (const l of TWILIO_LINKS) if (can(l.section)) out.push(line("Marketing > Twilio > ", l));
   for (const l of MARKETING_LINKS) if (can(l.section)) out.push(line("Marketing > ", l));
   for (const l of ADMIN_LINKS) {
