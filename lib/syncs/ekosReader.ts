@@ -952,7 +952,19 @@ export async function readEkosPackaging(): Promise<EkosPackagingRead> {
       const produced = (Array.isArray(turns) ? turns : [])
         .map((t) => t?.produced_units?.value)
         .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      const project = (await call(
+        "GET",
+        `project.ashx?action=project_get&projectguid=${encodeURIComponent(b.rowguid)}&relatedobject=${encodeURIComponent(b.relatedObject ?? "")}&record=${encodeURIComponent(b.relatedRecord ?? "")}&task=null&filter=null`,
+      )) as { tasks?: { title?: string; status_title?: string }[] } | null;
+      const packages: { item: string; units: number }[] = [];
+      for (const t of Array.isArray(project?.tasks) ? project.tasks : []) {
+        const m = (t.title ?? "").match(/^\s*Package\s*:\s*(.+?)\s+x\s*([\d.]+)\s*$/i);
+        if (!m || !/^completed/i.test(t.status_title ?? "")) continue;
+        const units = Number(m[2]);
+        if (units > 0) packages.push({ item: m[1].trim(), units });
+      }
       completedBatches.push({
+        packages,
         guid: b.rowguid,
         title: (b.title ?? "").trim(),
         productName: (b.productTitle ?? "").trim(),

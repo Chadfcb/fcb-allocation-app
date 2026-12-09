@@ -421,20 +421,25 @@ on conflict (sheet_row) do nothing;
 
 -- 2026 closed batches the sheet was missing, read from Ekos 2026-12-09
 -- (".1/.2" parts merged into their batch; 1306's 9 12oz 12-pack boxes = 4.5 cases).
+-- 2026-12-09 11:45: these five batches were first loaded without their split
+-- parts' (".1/.2") packaging. If this file was run before, take those rows out
+-- so the corrected numbers below go in (every value recalculates).
+delete from public.batch_yield where source = 'ekos' and ekos_key in ('1299', '1305', '1292', '1295', 'CID021');
+
 select public.batch_yield_add('1306', 'Capt Hazy', date '2026-10-21', date '2026-11-05', '01', 15.82, 10, 17, 4.5, 17, 5, 1058.3);
-select public.batch_yield_add('1305', 'Big Daddy', date '2026-10-15', date '2026-11-23', '02', 42.96, 80, 0, 60, 27, 20, 2617.56);
+select public.batch_yield_add('1305', 'Big Daddy', date '2026-10-15', date '2026-11-23', '02', 42.96, 127, 15, 60, 27, 20, 2617.56);
 select public.batch_yield_add('1304', 'Prohibition', date '2026-10-07', date '2026-10-22', '03', 14.8, 0, 0, 60, 10, 18, 1124.04);
 select public.batch_yield_add('1303', 'Capt Hazy', date '2026-09-24', date '2026-10-15', '03', 14.12, 44, 66, 0, 0, 0, 1053.8);
-select public.batch_yield_add('CID021', 'Hatchet', date '2026-09-04', date '2026-11-03', 'CID-03', 8.5, 0, 16, 0, 2, 12, 756.7);
+select public.batch_yield_add('CID021', 'Hatchet', date '2026-09-04', date '2026-11-03', 'CID-03', 8.5, 0, 16, 0, 5, 17, 756.7);
 select public.batch_yield_add('1301', 'Big Daddy', date '2026-08-26', date '2026-10-08', '01', 41.9, 16, 0, 0, 40, 30, 2677.94);
 select public.batch_yield_add('1300', 'Big Daddy', date '2026-08-14', date '2026-09-09', '03', 32.95, 0, 8, 30, 45, 6, 2350.01);
-select public.batch_yield_add('1299', 'Capt Hazy', date '2026-07-29', date '2026-10-08', '05', 32.62, 5, 30, 10, 6, 5, 3006.45);
+select public.batch_yield_add('1299', 'Capt Hazy', date '2026-07-29', date '2026-10-08', '05', 32.62, 50, 92, 10, 9, 7, 3006.45);
 select public.batch_yield_add('1298', 'Peachy Vibes', date '2026-07-17', date '2026-10-08', '02', 32.83, 45, 0, 100, 12, 24, 1965.25);
 select public.batch_yield_add('1297', 'Big Daddy', date '2026-07-16', date '2026-08-19', '01', 32.9, 12, 0, 40, 42, 2, 2305.39);
 select public.batch_yield_add('1296', 'Big Daddy', date '2026-07-03', date '2026-08-06', '07', 32.77, 39, 45, 20, 24, 38, 2304.73);
-select public.batch_yield_add('1295', 'Nectarine Pie', date '2026-06-23', date '2026-11-06', '16', 35.77, 0, 162, 0, 10, 11, 2440.81);
+select public.batch_yield_add('1295', 'Nectarine Pie', date '2026-06-23', date '2026-11-06', '16', 35.77, 0, 182, 0, 16, 17, 2440.81);
 select public.batch_yield_add('1294', 'Big Daddy', date '2026-06-19', date '2026-07-13', '01', 32.8, 40, 0, 22, 36, 34, 2308.9);
-select public.batch_yield_add('1292', 'Capt Hazy', date '2026-05-28', date '2026-08-17', '04', 32.7, 33, 57, 0, 8, 17, 3148.93);
+select public.batch_yield_add('1292', 'Capt Hazy', date '2026-05-28', date '2026-08-17', '04', 32.7, 73, 87, 0, 8, 17, 3148.93);
 select public.batch_yield_add('1290', 'Prohibition', date '2026-05-15', date '2026-08-11', '03', 32.45, 0, 0, 51, 27, 55, 2280.07);
 select public.batch_yield_add('1289', 'Capt Hazy', date '2026-05-14', date '2026-07-09', '02', 32.83, 30, 78, 20, 14, 32, 3118.18);
 select public.batch_yield_add('1287', 'Peachy Vibes', date '2026-04-28', date '2026-08-13', '18', 32.77, 35, 0, 120, 27, 43, 1954.93);

@@ -50,6 +50,10 @@ export interface EkosClosedBatch {
   startDate: string | null; // YYYY-MM-DD
   closedOn: string | null; // YYYY-MM-DD
   producedBbl: number | null; // every turn's Produced (bbl brewed)
+  // Completed "Package: <item> x N" steps on this batch/part. Used instead of
+  // the packaging list, which comes back empty for split parts (".1/.2") —
+  // found on #1299, 2026-12-09.
+  packages?: { item: string; units: number }[];
 }
 
 // First day whose packaging counts (keep in step with

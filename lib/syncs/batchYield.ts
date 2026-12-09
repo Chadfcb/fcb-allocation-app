@@ -87,17 +87,17 @@ export async function syncBatchYield(
     const main = parts.find((p) => !isPart(p.title));
     if (!main) continue; // only a ".1/.2" part is closed; the batch itself isn't
 
-    const guids = new Set(parts.map((p) => p.guid));
     const c = { c19: 0, c16: 0, c12: 0, half: 0, sixth: 0 };
-    for (const run of read.runs) {
-      if (!guids.has(run.batchGuid) || !/^completed/i.test(run.status) || !(run.units > 0)) continue;
-      const item = run.itemTitle;
-      if (/19\.2\s*oz/i.test(item)) c.c19 += run.units;
-      else if (/16\s*oz/i.test(item)) c.c16 += run.units;
-      else if (/12\s*pk\s*box/i.test(item)) c.c12 += run.units / 2; // 12 cans = half a 24-can case
-      else if (/12\s*oz/i.test(item)) c.c12 += run.units;
-      else if (/1\/2\s*bbl/i.test(item)) c.half += run.units;
-      else if (/1\/6\s*bbl/i.test(item)) c.sixth += run.units;
+    // Every part's Completed "Package:" steps (main batch + ".1/.2" parts —
+    // Ekos's packaging list leaves the parts out).
+    for (const pk of parts.flatMap((p) => p.packages ?? [])) {
+      const { item, units } = pk;
+      if (/19\.2\s*oz/i.test(item)) c.c19 += units;
+      else if (/16\s*oz/i.test(item)) c.c16 += units;
+      else if (/12\s*pk\s*box/i.test(item)) c.c12 += units / 2; // 12 cans = half a 24-can case
+      else if (/12\s*oz/i.test(item)) c.c12 += units;
+      else if (/1\/2\s*bbl/i.test(item)) c.half += units;
+      else if (/1\/6\s*bbl/i.test(item)) c.sixth += units;
       else issues.push(`Batch Yield Data: batch ${num} — packaging item "${item}" isn't a known package size; left out.`);
     }
 
