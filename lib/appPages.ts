@@ -110,6 +110,28 @@ export const DATA_LINKS: AppLink[] = [
   { href: "/sales/contribution-margin", label: "Contribution Margin", section: "contribution_margin", about: "Contribution margin per brand and package (revenue per case-equivalent minus cost)." },
 ];
 
+// Batch Yield Data (2026-12-09, per Chad: "a new sub category of the Analytics
+// category, called Batch Yield data … sub categories for it, for each year,
+// current year at the top"). One page per year from 2023 to this year, newest
+// first. Data: batch_yield (sql/batch_yield.sql); new closed Ekos batches are
+// added by the morning sync (lib/syncs/batchYield.ts).
+export const BATCH_YIELD_FIRST_YEAR = 2023;
+export function batchYieldHref(year: number): string {
+  return `/analytics/batch-yield/${year}`;
+}
+export function batchYieldLinks(now: Date = new Date()): AppLink[] {
+  const out: AppLink[] = [];
+  for (let y = now.getFullYear(); y >= BATCH_YIELD_FIRST_YEAR; y--) {
+    out.push({
+      href: batchYieldHref(y),
+      label: String(y),
+      section: "batch_yield",
+      about: `Batch Yield Data for ${y}: per product — batches brewed, total BBLs brewed, average ingredient batch cost, average CM per CE, average margin %; then every batch brewed in ${y}, newest first — product, batch #, brew date, FV, KO BBL, cases/kegs packaged (19.2oz, 16oz, 12oz, 1/2, 1/6), yield BBL / loss / yield %, our price to distributors, inventory value, batch cost, labor, packaging, excise, total cost, contribution margin, cost / revenue / CM per CE, margin %, comments.`,
+    });
+  }
+  return out;
+}
+
 // Twilio (2026-10-29) — texting accounts about new items. Since 2026-12-08
 // (per Chad) a sub-category of Departments → Marketing (was inside Admin).
 export const TWILIO_LINKS: AppLink[] = [
@@ -272,6 +294,7 @@ export function pagesForErnie(role: Role | undefined, sections: AnySectionKey[],
   for (const l of CALENDARS_LINKS) if (can(l.section)) out.push(line("Calendars > ", l));
   for (const l of POS_LINKS) if (can(l.section)) out.push(line("Sales > POS > ", l));
   for (const l of DATA_LINKS) if (can(l.section)) out.push(line("Analytics > ", l));
+  for (const l of batchYieldLinks()) if (can(l.section)) out.push(line("Analytics > Batch Yield Data > ", l));
   for (const l of TWILIO_LINKS) if (can(l.section)) out.push(line("Marketing > Twilio > ", l));
   for (const l of MARKETING_LINKS) if (can(l.section)) out.push(line("Marketing > ", l));
   for (const l of ADMIN_LINKS) {

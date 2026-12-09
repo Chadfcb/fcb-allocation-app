@@ -35,6 +35,21 @@ export interface EkosPackagingRead {
   batchesRead: string[]; // Ekos batch ids whose packaging list was read in full
   inProgressCount: number;
   completedCount: number;
+  // Batch Yield Data (2026-12-09): the recently Completed (closed) batches
+  // themselves, the In-Progress batch titles (to hold back a batch whose
+  // ".1/.2" part is still open), and each batch's Bill of Materials rows.
+  completedBatches?: EkosClosedBatch[];
+  inProgressTitles?: string[];
+  bom?: Record<string, { item: string; cost: number }[]>;
+}
+
+export interface EkosClosedBatch {
+  guid: string;
+  title: string;
+  productName: string;
+  startDate: string | null; // YYYY-MM-DD
+  closedOn: string | null; // YYYY-MM-DD
+  producedBbl: number | null; // every turn's Produced (bbl brewed)
 }
 
 // First day whose packaging counts (keep in step with

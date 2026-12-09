@@ -62,6 +62,7 @@ import {
   TWILIO_LINKS,
   MARKETING_LINKS,
   DATA_LINKS,
+  batchYieldLinks,
   POS_LABEL_BRANDS,
   UPC_BRANDS,
   VIP_CODE_LINKS,
@@ -96,6 +97,8 @@ const NEW_SIDEBAR_IDS: string[] = [
   "/twilio/how-it-works",
   // Email Studio (2026-10-29) — Eddie's email designer, under Departments → Marketing (was Admin until 2026-12-08).
   "/admin/email",
+  // Batch Yield Data (2026-12-09) — Analytics → Batch Yield Data → one page per year.
+  ...batchYieldLinks().map((l) => l.href),
   // Age Check (2026-10-30) — website 21+ check editor. Under Marketing since 2026-12-09 (was Admin).
   "/admin/age-check",
   // Oobli and Ugly Fresca — new brands added under Labels (2026-09-05),
@@ -365,6 +368,12 @@ export default function Sidebar({
   const [departmentsOpen, setDepartmentsOpen] = useState(true);
   // Analytics (2026-12-09, per Chad) — same as Main / Departments: folds, not remembered.
   const [analyticsOpen, setAnalyticsOpen] = useState(true);
+  // Batch Yield Data sub-list (2026-12-09). Starts open; not remembered.
+  const [batchYieldOpen, setBatchYieldOpen] = useState(true);
+  // Newest batch the morning Ekos sync added to Batch Yield Data, if this
+  // person hasn't opened its year page yet (Chad: "if a new batch is added,
+  // the batch Yield category has the new notification").
+  const [batchYieldNew, setBatchYieldNew] = useState<{ id: string; href: string } | null>(null);
   // Admins see a small Ekos sync status card at the bottom of the sidebar
   // (latest automatic/Run now/pasted runs from sync_runs, admin-readable).
   const [ekosStatus, setEkosStatus] = useState<{ title: string; detail: string; color: string } | null>(null);
@@ -510,6 +519,42 @@ export default function Sidebar({
       cancelled = true;
     };
   }, [supabase]);
+
+  // Batch Yield Data (2026-12-09): New! when the morning sync added a batch
+  // this person hasn't seen yet (seen = opened that batch's year page, which
+  // records "batch-yield-new:<id>" in sidebar_new_seen).
+  const canBatchYield = hasSection(role, sections, "batch_yield", isSuperAdmin);
+  useEffect(() => {
+    if (!canBatchYield) return;
+    let cancelled = false;
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: newest } = await supabase
+        .from("batch_yield")
+        .select("id, brew_date")
+        .eq("source", "ekos")
+        .order("added_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1);
+      const row = (newest as { id: number; brew_date: string }[] | null)?.[0];
+      if (!row || cancelled) return;
+      const id = `batch-yield-new:${row.id}`;
+      const { data: seen } = await supabase
+        .from("sidebar_new_seen")
+        .select("item_id")
+        .eq("user_id", user.id)
+        .eq("item_id", id)
+        .limit(1);
+      if (cancelled || seen?.length) return;
+      setBatchYieldNew({ id, href: `/analytics/batch-yield/${row.brew_date.slice(0, 4)}` });
+    })().catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, canBatchYield]);
 
   // A new button/feature inside a page (lib/newFeatures.ts) being clicked
   // clears its trail here immediately, without a reload.
@@ -956,6 +1001,9 @@ export default function Sidebar({
     ...visibleMarketing.map((link) => link.href),
   ];
   const showStudioReplies = replyCounts.studio && visibleMarketing.some((link) => link.href === "/admin/email");
+  // Batch Yield Data (2026-12-09) — its own "batch_yield" access.
+  const visibleBatchYield = batchYieldLinks().filter((link) => can(link.section));
+  const batchYieldNewHref = batchYieldNew && !seenNew[batchYieldNew.id] ? batchYieldNew.href : null;
   // Analytics (was Admin → Data until 2026-12-09): same access checkboxes as when these lived in Sales.
   const visibleData = DATA_LINKS.filter((link) => can(link.section));
   // Sales holds its own links plus Distributors, POS and UPC's (2026-10-28).
@@ -996,6 +1044,7 @@ export default function Sidebar({
     visibleTwilio.length === 0 &&
     visibleMarketing.length === 0 &&
     visibleData.length === 0 &&
+    visibleBatchYield.length === 0 &&
     visibleAdmin.length === 0 &&
     visiblePos.length === 0;
 
@@ -1642,7 +1691,7 @@ export default function Sidebar({
               the left called Analytics, it will go after departments, it will
               replace the data sub category". Margin Analysis, Cost Per Case and
               Contribution Margin (DATA_LINKS) — same pages and access as before. */}
-          {visibleData.length > 0 && (
+          {(visibleData.length > 0 || visibleBatchYield.length > 0) && (
             <div className="flex flex-col gap-1.5">
               <button type="button" onClick={() => setAnalyticsOpen((v) => !v)} className="fcb-nav-label">
                 <span>Analytics</span>
@@ -1661,6 +1710,42 @@ export default function Sidebar({
                     {showsNew(link.href) && <NewBadge />}
                   </Link>
                 ))}
+              {/* Batch Yield Data (2026-12-09, per Chad) — one page per year, newest first. */}
+              {analyticsOpen && visibleBatchYield.length > 0 && (
+                <div className="flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBatchYieldOpen((v) => !v);
+                      dismissNew("section:batch-yield");
+                    }}
+                    className={parentClass(batchYieldOpen)}
+                  >
+                    <IconChart />
+                    Batch Yield Data
+                    {parentRight(
+                      !!batchYieldNewHref ||
+                        sectionShowsNew("section:batch-yield", visibleBatchYield.map((link) => link.href)),
+                      batchYieldOpen,
+                    )}
+                  </button>
+                  {batchYieldOpen && (
+                    <div className="fcb-nav-sub-group">
+                      {visibleBatchYield.map((link) => (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className={linkClass(link.href)}
+                          onClick={() => dismissNew(link.href)}
+                        >
+                          {link.label}
+                          {(showsNew(link.href) || batchYieldNewHref === link.href) && <NewBadge />}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

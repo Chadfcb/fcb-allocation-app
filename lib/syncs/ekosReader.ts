@@ -3,7 +3,7 @@ import { launchBrowser } from "@/lib/ernie/browser";
 import type { EkosPurchaseOrder, EkosPoItem } from "@/lib/syncs/ekosPurchaseOrders";
 import type { EkosInventoryRow } from "@/lib/syncs/ekosNameMap";
 import type { EkosBatch, EkosBatchTask, EkosBomRow, EkosTankMapItem, EkosTaskInputs, EkosTanksRead } from "@/lib/syncs/ekosTanks";
-import type { EkosPackagingRead, EkosPackagingRun } from "@/lib/syncs/ekosPackaging";
+import type { EkosClosedBatch, EkosPackagingRead, EkosPackagingRun } from "@/lib/syncs/ekosPackaging";
 import { snap, watchPage } from "@/lib/syncs/snapshots";
 
 // Ekos reader for the Automatic Syncs (Admin → Ekos Sync) — added
@@ -938,7 +938,49 @@ export async function readEkosPackaging(): Promise<EkosPackagingRead> {
       }
     });
   }
-  return { runs, batchesRead, inProgressCount: inProgress.length, completedCount: completed.length };
+  // Batch Yield Data (2026-12-09): for the closed batches, BBL brewed (every
+  // turn's Produced) and the Bill of Materials report (ingredient costs).
+  // Read only; a failure here is reported, never stops the packaging sync.
+  const completedBatches: EkosClosedBatch[] = [];
+  let bom: Record<string, { item: string; cost: number }[]> | undefined;
+  try {
+    for (const b of completed) {
+      if (!b.rowguid) continue;
+      const turns = (await call("GET", `projectOverview.ashx?action=turn_entries_get&project=${encodeURIComponent(b.rowguid)}`)) as
+        | { produced_units?: { value?: number | null } | null }[]
+        | null;
+      const produced = (Array.isArray(turns) ? turns : [])
+        .map((t) => t?.produced_units?.value)
+        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+      completedBatches.push({
+        guid: b.rowguid,
+        title: (b.title ?? "").trim(),
+        productName: (b.productTitle ?? "").trim(),
+        startDate: datePart(b.startDate),
+        closedOn: datePart(b.endDate),
+        producedBbl: produced.length ? produced.reduce((a, v) => a + v, 0) : null,
+      });
+    }
+    const bomMap = await readBillOfMaterials(frame, base);
+    bom = {};
+    for (const [k, rows] of bomMap) bom[k] = rows.map((r) => ({ item: r.item, cost: r.cost }));
+  } catch {
+    // Batch Yield step reports "couldn't read" when completedBatches/bom are missing.
+  }
+  return {
+    runs,
+    batchesRead,
+    inProgressCount: inProgress.length,
+    completedCount: completed.length,
+    completedBatches,
+    inProgressTitles: inProgress.map((r) => (r.title ?? "").trim()).filter(Boolean),
+    bom,
+  };
+}
+
+// Same key the Bill of Materials map uses (exported for Batch Yield Data).
+export function ekosBomKey(title: string): string {
+  return bomKey(title);
 }
 
 // Reports → All Reports → "Batch - Bill of Materials" (Chad's choice for the

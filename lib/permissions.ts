@@ -30,6 +30,8 @@ export type SectionKey =
   | "audit_log"
   | "price_list"
   | "margin_analysis"
+  // Batch Yield Data (2026-12-09) — Analytics → Batch Yield Data → <year>.
+  | "batch_yield"
   | "cost_per_case"
   | "contribution_margin"
   | "events_calendar"
@@ -168,6 +170,7 @@ export const SECTION_GROUPS: { key: GroupKey; label: string; items: SectionInfo[
     items: [
       { key: "price_list", label: "Price List" },
       { key: "margin_analysis", label: "Margin Analysis" },
+      { key: "batch_yield", label: "Batch Yield Data" },
       { key: "cost_per_case", label: "Cost Per Case" },
       { key: "contribution_margin", label: "Contribution Margin" },
       // Added 2026-09-05, per Chad — imported from a chain

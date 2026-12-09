@@ -7,6 +7,7 @@ import { syncEkosDistributorInventory } from "@/lib/syncs/ekosDistributorInvento
 import { translateEkosInventory } from "@/lib/syncs/ekosNameMap";
 import { syncEkosTanks } from "@/lib/syncs/ekosTanks";
 import { syncEkosPackaging } from "@/lib/syncs/ekosPackaging";
+import { syncBatchYield } from "@/lib/syncs/batchYield";
 import {
   closeEkosSession,
   readEkosDistributorInventory,
@@ -94,10 +95,22 @@ export const SYNC_SOURCES: SyncSourceDef[] = [
     key: "ekos_packaging",
     label: "Ekos — Packaging",
     description:
-      "Every case and keg packaged off a tank in Ekos → adds to our On Hand on Inventory & Allocation, and takes the cans, lids, trays, Pak-Techs, labels and kegs it used off the Packaging and Label Inventory.",
+      "Every case and keg packaged off a tank in Ekos → adds to our On Hand on Inventory & Allocation, and takes the cans, lids, trays, Pak-Techs, labels and kegs it used off the Packaging and Label Inventory. Also adds each newly closed (Completed) batch to Analytics → Batch Yield Data.",
     run: async () => {
       const read = await readEkosPackaging();
-      return syncEkosPackaging(createAdminClient(), read);
+      const admin = createAdminClient();
+      const result = await syncEkosPackaging(admin, read);
+      // Batch Yield Data (2026-12-09): newly closed batches. Never fails the packaging sync.
+      try {
+        const by = await syncBatchYield(admin, read);
+        return {
+          ...result,
+          issues: [...result.issues, ...by.issues],
+          summary: `${result.summary ?? ""}${by.added.length ? ` · Batch Yield Data: ${by.added.length} closed batch${by.added.length === 1 ? "" : "es"} added (${by.added.join(", ")})` : ""}`,
+        };
+      } catch (err) {
+        return { ...result, issues: [...result.issues, `Batch Yield Data step failed: ${err instanceof Error ? err.message : String(err)}`] };
+      }
     },
   },
   {
