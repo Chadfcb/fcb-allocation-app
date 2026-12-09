@@ -1,4 +1,5 @@
 import type { PriceListPackageKey } from "@/lib/types/db";
+import { BASES } from "@/lib/brewPlanner";
 
 // Standard defaults per package format, carried over exactly from the old
 // FCB Pricing desktop app. packCost/labor/defaultYield here are used
@@ -82,6 +83,10 @@ export interface BatchCalc {
 }
 
 // Full-batch economics for can formats (packaging cost applies).
+// packCost is PER CASE (Cost Per Case's packaging total for one case), so it's
+// multiplied by the cases in the batch. Fixed 2026-12-09: it used to be added
+// once for the whole batch (~$11 instead of ~$11 × 258 cases), which showed
+// can batch profit thousands of dollars too high (page and Ernie).
 export function calcBatchCan(
   ptd: number,
   yieldCases: number,
@@ -90,7 +95,7 @@ export function calcBatchCan(
   labor: number
 ): BatchCalc {
   const revenue = ptd * yieldCases;
-  const total = batchCost + packCost + labor;
+  const total = batchCost + packCost * yieldCases + labor;
   const profit = revenue - total;
   const margin = revenue > 0 ? profit / revenue : 0;
   return { revenue, total, profit, margin };
@@ -108,4 +113,86 @@ export function calcBatchKeg(
   const profit = revenue - total;
   const margin = revenue > 0 ? profit / revenue : 0;
   return { revenue, total, profit, margin };
+}
+
+// ---------------------------------------------------------------------------
+// Margin Analysis rebuild (2026-12-09, per Chad — plan:
+// claude/margin-analysis-sliders-plan.md). Everything is based on a 30 BBL
+// batch with a 5 BBL loss = 25 BBL packaged (the default yields above already
+// equal 25 BBL packaged). Batch cost = ingredients for a 30 BBL batch.
+// ---------------------------------------------------------------------------
+export const STANDARD_BATCH_BBL = 30;
+export const STANDARD_LOSS_BBL = 5;
+
+// What one package's shelf price is counted per.
+export const SHELF_UNIT: Record<PriceListPackageKey, string> = {
+  "6pk": "6-pack",
+  "4pack": "4-pack",
+  single: "can",
+  sixth: "keg",
+  half: "keg",
+};
+
+export interface MarginCalc {
+  costPer: number; // our cost per case / keg
+  profitPer: number; // our profit per case / keg
+  ourMargin: number; // 0–1
+  toStore: number; // distributor's price to the store, per case / keg
+  shelfCase: number; // shelf price for the whole case / keg
+  shelfUnit: number; // shelf price per 6-pack / 4-pack / can / keg
+  batchProfit: number; // our profit on the whole batch
+}
+
+// ourPrice = our price to the distributor; distMargin / storeMargin as 0–1.
+export function calcMargins(
+  key: PriceListPackageKey,
+  costs: { batchCost: number; packCost: number; labor: number; yieldAmt: number },
+  ourPrice: number,
+  distMargin: number,
+  storeMargin: number
+): MarginCalc {
+  const m = PKG_META[key];
+  const y = costs.yieldAmt > 0 ? costs.yieldAmt : m.defaultYield;
+  const costPer = costs.batchCost / y + (m.isKeg ? 0 : costs.packCost) + costs.labor / y;
+  const profitPer = ourPrice - costPer;
+  const toStore = distMargin < 1 ? ourPrice / (1 - distMargin) : 0;
+  const shelfCase = storeMargin < 1 ? toStore / (1 - storeMargin) : 0;
+  return {
+    costPer,
+    profitPer,
+    ourMargin: ourPrice > 0 ? profitPer / ourPrice : 0,
+    toStore,
+    shelfCase,
+    shelfUnit: shelfCase / m.units,
+    batchProfit: profitPer * y,
+  };
+}
+
+// Our price to the distributor that gives our target margin (0–1).
+export function priceForMargin(costPer: number, ourMarginTarget: number): number {
+  if (ourMarginTarget >= 1) return 0;
+  return Math.round((costPer / (1 - ourMarginTarget)) * 100) / 100;
+}
+
+// Which Ekos batches count as a Margin Analysis brand, for "Pull latest batch
+// cost from Ekos". Uses the Brew Planner's base-beer list: brands brewed from
+// the same base share its batches (Capt Hazy / Juicy / Mystic Haze / Mango
+// Bomb = the Captain Hazy base; Big Daddy / Capt WC = the Big Daddy base).
+// Ciders are matched one by one (The Hatchet ≠ The Pitchfork). A brand that
+// isn't on that list is matched by its own name.
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+export function ekosBatchTest(brandName: string): RegExp {
+  const b = squash(brandName);
+  for (const base of BASES) {
+    for (const br of base.brands) {
+      const n = squash(br.name);
+      if (!n || !b || !(n.startsWith(b) || b.startsWith(n))) continue;
+      return base.key === "CI" ? br.app : base.tank;
+    }
+  }
+  const words = brandName
+    .split(/\s+/)
+    .filter((w) => w && !/^the$/i.test(w))
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(words.join(".*") || "^$", "i");
 }

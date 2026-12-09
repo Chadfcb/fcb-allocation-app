@@ -38,6 +38,37 @@ export interface NewFeature {
 }
 
 export const NEW_FEATURES: NewFeature[] = [
+  // Margin Analysis rebuild (2026-12-09, per Chad — claude/margin-analysis-sliders-plan.md).
+  {
+    id: "feature:margin-company-add",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis: brands split by company; Add a brand asks whose product it is first",
+    added: "2026-12-09",
+  },
+  {
+    id: "feature:margin-by-package",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Margins by package table (our / distributor / store margins, shelf price)",
+    added: "2026-12-09",
+  },
+  {
+    id: "feature:margin-try-numbers",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Try different numbers sliders (our price, distributor margin, store margin)",
+    added: "2026-12-09",
+  },
+  {
+    id: "feature:margin-targets",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Margin targets + Set prices to hit these targets",
+    added: "2026-12-09",
+  },
+  {
+    id: "feature:margin-ekos-cost",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Pull latest batch cost from Ekos (scaled to a 30 BBL batch)",
+    added: "2026-12-09",
+  },
   {
     // Email Studio → Sent: click the Unsubscribed count to see who (2026-12-08, per Chad).
     id: "feature:email-studio-unsub-list",

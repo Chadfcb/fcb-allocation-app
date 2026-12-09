@@ -256,6 +256,27 @@ export async function syncEkosTanks(
 
   const { error: upErr } = await admin.from("ekos_tanks").upsert(rows, { onConflict: "tank_name" });
   if (upErr) throw new Error(`Couldn't save the tanks: ${upErr.message}`);
+
+  // Batch cost history (2026-12-09, Margin Analysis's "Pull latest batch cost
+  // from Ekos"): keep each batch's ingredient cost after its tank is emptied.
+  // One row per batch (a batch in two tanks is saved once). Never fails the sync.
+  const costRows = new Map<string, { batch_title: string; product_name: string | null; start_date: string | null; yield_bbl: number | null; ingredient_cost: number; updated_at: string }>();
+  for (const r of rows) {
+    const d = r.batch_details;
+    if (!r.batch_title || !d || !d.costs_found || !(d.total > 0)) continue;
+    costRows.set(r.batch_title, {
+      batch_title: r.batch_title,
+      product_name: r.product_name,
+      start_date: r.start_date,
+      yield_bbl: d.yield_bbl,
+      ingredient_cost: d.total,
+      updated_at: now,
+    });
+  }
+  if (costRows.size > 0) {
+    const { error: costErr } = await admin.from("ekos_batch_costs").upsert([...costRows.values()], { onConflict: "batch_title" });
+    if (costErr) issues.push(`Couldn't save batch costs for Margin Analysis (has sql/margin_analysis_ekos_costs.sql been run?): ${costErr.message}`);
+  }
   // Spots that are no longer on Ekos's map.
   const names = rows.map((r) => r.tank_name);
   const { error: delErr } = await admin.from("ekos_tanks").delete().not("tank_name", "in", `(${names.map((n) => `"${n.replace(/"/g, '""')}"`).join(",")})`);

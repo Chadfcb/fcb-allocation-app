@@ -101,7 +101,7 @@ export const POS_LINKS: AppLink[] = [
 // before — only where they show in the sidebar changed. Drawn as a sub-category
 // at the top of Admin.
 export const DATA_LINKS: AppLink[] = [
-  { href: "/sales/margin-analysis", label: "Margin Analysis", section: "margin_analysis", about: "Margin per brand and package from batch cost and yield." },
+  { href: "/sales/margin-analysis", label: "Margin Analysis", section: "margin_analysis", about: "Margins per brand and package, brands grouped by company (Full Circle Brewing / Speakeasy / Sonoma Cider): our cost, our price to distributor, our profit and margin, distributor's price to store and margin, store margin, shelf price. Based on a 30 BBL batch − 5 BBL loss = 25 BBL packaged. Try-different-numbers sliders, margin targets that set prices, and a button that pulls the latest Ekos batch cost (scaled to 30 BBL)." },
   { href: "/sales/cost-per-case", label: "Cost Per Case", section: "cost_per_case", about: "Full cost to make one case / keg of each brand: ingredients, packaging, labor." },
   { href: "/sales/contribution-margin", label: "Contribution Margin", section: "contribution_margin", about: "Contribution margin per brand and package (revenue per case-equivalent minus cost)." },
 ];
