@@ -212,6 +212,9 @@ export default function MarginAnalysisPage() {
   const [draft, setDraft] = useState<AnalysisDraft | null>(null);
 
   const [newBrandCompany, setNewBrandCompany] = useState("");
+  // Company picked on the Edit / New form (2026-12-09, Chad: "theres no way for
+  // me to set the company" — for brands added before companies, e.g. Lime 30).
+  const [formCompany, setFormCompany] = useState("");
   const [newBrandName, setNewBrandName] = useState("");
   const [addingBrand, setAddingBrand] = useState(false);
 
@@ -314,6 +317,7 @@ export default function MarginAnalysisPage() {
 
   function openBrand(brandId: string) {
     setSelectedBrandId(brandId);
+    setFormCompany(brands.find((b) => b.id === brandId)?.company ?? "");
     setTries({});
     setEkosLine(null);
     const analysis = analyses[brandId];
@@ -339,6 +343,7 @@ export default function MarginAnalysisPage() {
 
   function startEdit() {
     if (!selectedBrandId) return;
+    setFormCompany(brands.find((b) => b.id === selectedBrandId)?.company ?? "");
     const analysis = analyses[selectedBrandId];
     if (analysis) {
       const existingPackages =
@@ -361,8 +366,29 @@ export default function MarginAnalysisPage() {
   }
 
   async function handleSave() {
-    if (!selectedBrandId || !draft || !userId) return;
+    if (!selectedBrandId || !draft || !userId || !formCompany) return;
     setSaving(true);
+
+    const brandBefore = brands.find((b) => b.id === selectedBrandId);
+    if (brandBefore && brandBefore.company !== formCompany) {
+      const { error: coErr } = await supabase
+        .from("pricing_brands")
+        .update({ company: formCompany })
+        .eq("id", selectedBrandId);
+      if (coErr) {
+        setSaving(false);
+        return;
+      }
+      await logChange(supabase, {
+        weekId: null,
+        tableName: "pricing_brands",
+        recordId: selectedBrandId,
+        fieldName: "company",
+        oldValue: brandBefore.company ?? null,
+        newValue: formCompany,
+        changedBy: userId,
+      });
+    }
 
     const existing = analyses[selectedBrandId];
 
@@ -850,6 +876,21 @@ export default function MarginAnalysisPage() {
 
           <div className="flex flex-wrap gap-6 rounded-lg border border-neutral-800 bg-neutral-950 p-4">
             <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-400">Whose product is it?</label>
+              <select
+                value={formCompany}
+                onChange={(e) => setFormCompany(e.target.value)}
+                className="w-64 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
+              >
+                <option value="">Choose a company…</option>
+                {COMPANIES.map((co) => (
+                  <option key={co} value={co}>
+                    {co}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
               <label className="mb-1 block text-xs font-medium text-neutral-400">
                 Batch cost $ (ingredients, 30 BBL batch)
               </label>
@@ -995,7 +1036,7 @@ export default function MarginAnalysisPage() {
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || !formCompany}
               className="rounded-md bg-white px-4 py-2 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save Analysis"}
