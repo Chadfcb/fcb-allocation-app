@@ -122,9 +122,11 @@ export const TWILIO_LINKS: AppLink[] = [
 // categories of Twilio, and Email Studio") — Departments → Marketing holds the
 // Twilio sub-category (TWILIO_LINKS above) and Email Studio. Both moved here
 // out of Admin; same pages, addresses and access checkboxes as before (the
-// Users screen still lists them under Admin).
+// Users screen still lists them under Admin). Age Check joined them on
+// 2026-12-09 (per Chad: "we need to move age check into the marketing section").
 export const MARKETING_LINKS: AppLink[] = [
   { href: "/admin/email", label: "Email Studio", section: "email_studio", about: "Email Studio: FCB's drag-and-drop email designer (saved email designs with subject, preview, send a test, status Draft / Ready / Sent, Undo / Redo / History of edits; Ernie panel with a Chat tab — one chat per email — plus Edit email, Create, Edit picture, Animate) and the Creative Library of images, GIFs, PSDs and other files used in emails." },
+  { href: "/admin/age-check", label: "Age Check", section: "age_check", about: "Age Check: the 21+ birth-date screen visitors must pass on FCB's websites (fcbbrands.com and fullcirclebrewing.com) — edit its logos, background, wording and colors; changes show on both sites within a minute." },
 ];
 
 // Every Admin page has its own section (2026-10-29): Administrators always
@@ -132,7 +134,6 @@ export const MARKETING_LINKS: AppLink[] = [
 export const ADMIN_LINKS: AppLink<SectionKey | undefined>[] = [
   { href: "/admin/users", label: "Users", section: "admin_users", about: "App users and what each can access." },
   { href: "/admin/audit", label: "Audit Log", section: "audit_log", about: "Every change made in the app: who, when, old and new value." },
-  { href: "/admin/age-check", label: "Age Check", section: "age_check", about: "Age Check: the 21+ birth-date screen visitors must pass on FCB's websites (fcbbrands.com and fullcirclebrewing.com) — edit its logos, background, wording and colors; changes show on both sites within a minute." },
   { href: "/admin/ekos-sync", label: "Ekos Sync", section: "ekos_sync", about: "Automatic Ekos sync: sources, last runs, errors." },
 ];
 

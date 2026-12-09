@@ -96,7 +96,7 @@ const NEW_SIDEBAR_IDS: string[] = [
   "/twilio/how-it-works",
   // Email Studio (2026-10-29) — Eddie's email designer, under Departments → Marketing (was Admin until 2026-12-08).
   "/admin/email",
-  // Age Check (2026-10-30) — website 21+ check editor, under Admin.
+  // Age Check (2026-10-30) — website 21+ check editor. Under Marketing since 2026-12-09 (was Admin).
   "/admin/age-check",
   // Oobli and Ugly Fresca — new brands added under Labels (2026-09-05),
   // per Chad: "remember, these will be new to everyone."
@@ -261,7 +261,8 @@ function topLevelCategoryForPath(pathname: string): TopLevelCategory | null {
   }
   if (CALENDARS_LINKS.some((l) => l.href === pathname)) return "calendars";
   // Twilio and Email Studio live inside Marketing (2026-12-08; were in Admin).
-  if (pathname.startsWith("/twilio") || pathname.startsWith("/admin/email")) return "marketing";
+  // Age Check joined Marketing on 2026-12-09 (was Admin).
+  if (pathname.startsWith("/twilio") || pathname.startsWith("/admin/email") || pathname.startsWith("/admin/age-check")) return "marketing";
   if (ADMIN_LINKS.some((l) => l.href === pathname)) return "admin";
   return null;
 }
