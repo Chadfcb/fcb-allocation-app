@@ -28,6 +28,8 @@ import {
   SHELF_UNIT,
   STANDARD_BATCH_BBL,
   STANDARD_LOSS_BBL,
+  pkgName,
+  POSTING_DISTRIBUTORS,
 } from "@/lib/marginAnalysis";
 import { useNewFeature } from "@/lib/newFeatures";
 import NewBadge from "@/components/NewBadge";
@@ -185,6 +187,26 @@ const PILL_ON =
   "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]";
 const GROUP_LABEL = "text-[11px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]";
 
+// "What's posted now" (2026-12-09): CA ABC postings per brand + package
+// (sql/margin_analysis_postings.sql). A snapshot — nothing on this page changes it.
+interface PostingRow {
+  brand_id: string;
+  package_key: PriceListPackageKey;
+  our_price: number | null;
+  dist_prices: Record<string, number> | null;
+  typical_store_price: number | null;
+  as_of: string | null;
+}
+
+// Light grey block (Chad, 2026-12-09: "what if we add a light grey background
+// for the block") so it doesn't look like the working blocks below it.
+const POSTED_STYLE: React.CSSProperties = {
+  borderRadius: 20,
+  background: "#2a2e2c",
+  border: "1px solid #3a403d",
+  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.6), 0 14px 30px rgba(0,0,0,0.5)",
+};
+
 interface EkosBatchCostRow {
   batch_title: string;
   product_name: string | null;
@@ -212,6 +234,10 @@ export default function MarginAnalysisPage() {
   const [draft, setDraft] = useState<AnalysisDraft | null>(null);
 
   const [newBrandCompany, setNewBrandCompany] = useState("");
+  // Add Brand pop-up (Chad, 2026-12-09: "make a new button, clicking it brings
+  // up a popup … where you enter the information").
+  const [addOpen, setAddOpen] = useState(false);
+  const [postings, setPostings] = useState<Record<string, Partial<Record<PriceListPackageKey, PostingRow>>>>({});
   // Company picked on the Edit / New form (2026-12-09, Chad: "theres no way for
   // me to set the company" — for brands added before companies, e.g. Lime 30).
   const [formCompany, setFormCompany] = useState("");
@@ -231,7 +257,8 @@ export default function MarginAnalysisPage() {
   const [ekosBusy, setEkosBusy] = useState(false);
   const [ekosLine, setEkosLine] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const newCompanyAdd = useNewFeature("feature:margin-company-add");
+  const newAddBrand = useNewFeature("feature:margin-add-brand-popup");
+  const newPostedNow = useNewFeature("feature:margin-posted-now");
   const newMarginsTable = useNewFeature("feature:margin-by-package");
   const newTryNumbers = useNewFeature("feature:margin-try-numbers");
   const newTargets = useNewFeature("feature:margin-targets");
@@ -288,6 +315,14 @@ export default function MarginAnalysisPage() {
     });
     setPackagesByAnalysis(pkgMap);
 
+    const { data: postingData } = await supabase.from("abc_price_postings").select("*");
+    const postMap: Record<string, Partial<Record<PriceListPackageKey, PostingRow>>> = {};
+    (postingData as PostingRow[] | null)?.forEach((p) => {
+      if (!postMap[p.brand_id]) postMap[p.brand_id] = {};
+      postMap[p.brand_id][p.package_key] = p;
+    });
+    setPostings(postMap);
+
     setLoading(false);
   }, [supabase]);
 
@@ -310,6 +345,7 @@ export default function MarginAnalysisPage() {
     if (!error) {
       setNewBrandName("");
       setNewBrandCompany("");
+      setAddOpen(false);
       await load();
     }
     setAddingBrand(false);
@@ -623,48 +659,76 @@ export default function MarginAnalysisPage() {
 
       {mode === "list" && (
         <div className="flex flex-col space-y-4">
-          <form
-            onSubmit={handleAddBrand}
-            className="flex flex-wrap items-end gap-3 rounded-lg border border-neutral-800 bg-neutral-950 p-3"
-          >
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-400">
-                1. Whose product is it?
-                {newCompanyAdd.isNew && <NewBadge inline />}
-              </label>
-              <select
-                value={newBrandCompany}
-                onFocus={newCompanyAdd.dismiss}
-                onChange={(e) => setNewBrandCompany(e.target.value)}
-                className="w-64 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
-              >
-                <option value="">Choose a company…</option>
-                {COMPANIES.map((co) => (
-                  <option key={co} value={co}>
-                    {co}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-neutral-400">2. Product name</label>
-              <input
-                type="text"
-                value={newBrandName}
-                disabled={!newBrandCompany}
-                onChange={(e) => setNewBrandName(e.target.value)}
-                placeholder="Brand name"
-                className="w-64 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none disabled:opacity-50"
-              />
-            </div>
+          <div>
             <button
-              type="submit"
-              disabled={addingBrand || !newBrandCompany || !newBrandName.trim()}
-              className="rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
+              type="button"
+              onClick={() => {
+                newAddBrand.dismiss();
+                setAddOpen(true);
+              }}
+              className="rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black hover:bg-neutral-200"
             >
-              {addingBrand ? "Adding…" : "Add Brand"}
+              Add Brand
+              {newAddBrand.isNew && <NewBadge inline />}
             </button>
-          </form>
+          </div>
+
+          {addOpen && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+              onClick={() => setAddOpen(false)}
+            >
+              <form
+                onSubmit={handleAddBrand}
+                onClick={(e) => e.stopPropagation()}
+                className="flex w-full max-w-md flex-col gap-4 rounded-xl border border-neutral-700 bg-neutral-950 p-5"
+              >
+                <div className="text-base font-semibold text-neutral-100">Add a brand</div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-400">1. Whose product is it?</label>
+                  <select
+                    value={newBrandCompany}
+                    onChange={(e) => setNewBrandCompany(e.target.value)}
+                    className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none"
+                  >
+                    <option value="">Choose a company…</option>
+                    {COMPANIES.map((co) => (
+                      <option key={co} value={co}>
+                        {co}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-neutral-400">2. Product name</label>
+                  <input
+                    type="text"
+                    value={newBrandName}
+                    disabled={!newBrandCompany}
+                    onChange={(e) => setNewBrandName(e.target.value)}
+                    placeholder="Brand name"
+                    className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 focus:border-neutral-500 focus:outline-none disabled:opacity-50"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddOpen(false)}
+                    className="rounded-md border border-neutral-700 px-4 py-1.5 text-sm text-neutral-300 hover:bg-neutral-900"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={addingBrand || !newBrandCompany || !newBrandName.trim()}
+                    className="rounded-md bg-white px-4 py-1.5 text-sm font-medium text-black hover:bg-neutral-200 disabled:opacity-50"
+                  >
+                    {addingBrand ? "Adding…" : "Add Brand"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           {[...brandsByCompany, { co: "No company set", list: noCompany }]
             .filter((g) => g.list.length > 0)
@@ -749,6 +813,112 @@ export default function MarginAnalysisPage() {
             )}
           </div>
 
+          {(() => {
+            // "What's posted now" (Chad, 2026-12-09): what's filed with the CA ABC —
+            // our price to distributors, each distributor's price to stores, margins.
+            const brandPosts = postings[selectedBrand.id] ?? {};
+            const rows = PRICE_LIST_PACKAGE_KEYS.filter((k) => {
+              const r = brandPosts[k];
+              return !!r && (r.our_price != null || r.typical_store_price != null || Object.keys(r.dist_prices ?? {}).length > 0);
+            });
+            if (rows.length === 0) return null;
+            const asOf = rows
+              .map((k) => brandPosts[k]?.as_of)
+              .filter((d): d is string => !!d)
+              .sort()
+              .pop();
+            const line = "1px solid #343a37";
+            return (
+              <div style={POSTED_STYLE} className="overflow-x-auto" onClick={newPostedNow.dismiss}>
+                <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-1 pt-3">
+                  <div>
+                    <div className="text-sm font-semibold text-neutral-100">
+                      What&apos;s posted now
+                      {newPostedNow.isNew && <NewBadge inline />}
+                    </div>
+                    <div className="text-xs" style={{ color: "#a3aaa6" }}>
+                      What&apos;s filed with the CA ABC right now. Per case / keg. The sliders and targets below
+                      don&apos;t change these numbers.
+                    </div>
+                  </div>
+                  {asOf && (
+                    <div className="text-xs" style={{ color: "#a3aaa6" }}>
+                      Postings as of {new Date(asOf + "T12:00:00").toLocaleDateString()}
+                    </div>
+                  )}
+                </div>
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="text-xs" style={{ color: "#b9c0bc" }}>
+                      <th className="whitespace-nowrap px-3 py-2 text-left font-medium" style={{ borderBottom: line }}>Package</th>
+                      <th className="px-2 py-2 text-right font-medium" style={{ borderBottom: line }}>
+                        Our posted price<div className="font-normal" style={{ color: "#a3aaa6" }}>to distributors</div>
+                      </th>
+                      <th className="px-2 py-2 text-right font-medium" style={{ borderBottom: line }}>
+                        In FCB-Data<div className="font-normal" style={{ color: "#a3aaa6" }}>our saved price</div>
+                      </th>
+                      {POSTING_DISTRIBUTORS.map((d) => (
+                        <th key={d} className="whitespace-nowrap px-2 py-2 text-right font-medium" style={{ borderBottom: line }}>
+                          {d}
+                        </th>
+                      ))}
+                      <th className="px-2 py-2 text-right font-medium" style={{ borderBottom: line }}>
+                        Distributor margin<div className="font-normal" style={{ color: "#a3aaa6" }}>at typical price</div>
+                      </th>
+                      <th className="px-3 py-2 text-right font-medium" style={{ borderBottom: line }}>
+                        Our margin<div className="font-normal" style={{ color: "#a3aaa6" }}>at our posted price</div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-neutral-100">
+                    {rows.map((k, i) => {
+                      const r = brandPosts[k] as PostingRow;
+                      const ours = r.our_price;
+                      const saved = selectedPackages[k]?.ptd ?? null;
+                      const typical = r.typical_store_price;
+                      const ourMargin = ours != null && ours > 0 ? calcMargins(k, costsFor(k), ours, 0, 0).ourMargin : null;
+                      const rowLine = i < rows.length - 1 ? line : undefined;
+                      const dash = <span style={{ color: "#a3aaa6" }}>—</span>;
+                      return (
+                        <tr key={k}>
+                          <td className="whitespace-nowrap px-3 py-2 font-medium" style={{ borderBottom: rowLine }}>
+                            {pkgName(k)}
+                          </td>
+                          <td className="px-2 py-2 text-right" style={{ borderBottom: rowLine }}>
+                            {ours != null ? money(ours) : dash}
+                          </td>
+                          <td className="px-2 py-2 text-right" style={{ borderBottom: rowLine }}>
+                            {saved != null && saved > 0 ? money(saved) : dash}
+                          </td>
+                          {POSTING_DISTRIBUTORS.map((d) => {
+                            const v = r.dist_prices?.[d];
+                            return (
+                              <td key={d} className="px-2 py-2 text-right" style={{ borderBottom: rowLine }}>
+                                {typeof v === "number" ? money(v) : dash}
+                              </td>
+                            );
+                          })}
+                          <td className="px-2 py-2 text-right font-semibold" style={{ borderBottom: rowLine }}>
+                            {ours != null && typical != null && typical > 0 ? fmtPct((typical - ours) / typical) : dash}
+                          </td>
+                          <td
+                            className={`px-3 py-2 text-right font-semibold ${
+                              ourMargin == null ? "" : ourMargin >= 0 ? "text-emerald-400" : "text-red-400"
+                            }`}
+                            style={{ borderBottom: rowLine }}
+                          >
+                            {ourMargin != null ? fmtPct(ourMargin) : dash}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <div className="h-2" />
+              </div>
+            );
+          })()}
+
           <div className="overflow-x-auto rounded-lg border border-neutral-800 bg-neutral-950">
             <div className="px-4 pb-1 pt-3">
               <div className="text-sm font-semibold text-neutral-100">
@@ -786,7 +956,6 @@ export default function MarginAnalysisPage() {
               </thead>
               <tbody className="divide-y divide-neutral-900">
                 {shownKeys.map((k) => {
-                  const m = PKG_META[k];
                   const t = tryFor(k);
                   const priced = t.ourPrice > 0;
                   const c = calcMargins(k, costsFor(k), t.ourPrice, t.dist / 100, t.store / 100);
@@ -804,8 +973,7 @@ export default function MarginAnalysisPage() {
                       }`}
                     >
                       <td className="whitespace-nowrap px-3 py-2">
-                        <span className="font-medium">{m.label}</span>{" "}
-                        <span className="text-xs text-neutral-500">{m.vol}</span>
+                        <span className="font-medium">{pkgName(k)}</span>
                       </td>
                       <td className="px-2 py-2 text-right">{money(c.costPer)}</td>
                       <td className="px-2 py-2 text-right">{priced ? money(t.ourPrice) : "—"}</td>
@@ -956,11 +1124,8 @@ export default function MarginAnalysisPage() {
                             checked={pkg.enabled}
                             onChange={(e) => updatePackageDraft(k, "enabled", e.target.checked)}
                           />
-                          <span className="font-medium text-neutral-200">{m.label}</span>
+                          <span className="font-medium text-neutral-200">{pkgName(k)}</span>
                         </label>
-                        <span className="ml-6 text-xs text-neutral-500">
-                          {m.units} × {m.vol}
-                        </span>
                       </td>
                       <td className="px-2 py-1.5 text-right">
                         <input
@@ -1204,7 +1369,7 @@ function TryNumbersCard({
             onClick={() => onPick(key)}
             className={`${PILL} ${key === k ? PILL_ON : PILL_OFF}`}
           >
-            {PKG_META[key].label} {PKG_META[key].vol}
+            {pkgName(key)}
           </button>
         ))}
       </div>
@@ -1305,7 +1470,7 @@ function BatchFormCard({
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-3">
       <div className="mb-2 text-sm font-semibold text-neutral-200">
-        {m.label} {m.vol}
+        {pkgName(packageKey)}
       </div>
       {!m.isKeg && (
         <div className="mb-2 flex items-center justify-between gap-2 text-xs">

@@ -196,3 +196,15 @@ export function ekosBatchTest(brandName: string): RegExp {
     .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return new RegExp(words.join(".*") || "^$", "i");
 }
+
+// Package names, size first and no gallons (Chad, 2026-12-09: "16oz 4pk,
+// instead of 4pk 16oz" / "we dont need 5.2g and 15.5g"): 12oz 6pk, 16oz 4pk,
+// 19.2oz Single, 1/6 bbl, 1/2 bbl.
+export function pkgName(key: PriceListPackageKey): string {
+  const m = PKG_META[key];
+  return m.isKeg ? m.label : `${m.vol.replace(/\s+/g, "")} ${m.label}`;
+}
+
+// The current distributors shown in Margin Analysis's "What's posted now"
+// block, in column order (names match abc_price_postings.dist_prices keys).
+export const POSTING_DISTRIBUTORS = ["Matagrano", "Markstein", "Mussetter", "Valley Wide", "Superior", "Guardian"];

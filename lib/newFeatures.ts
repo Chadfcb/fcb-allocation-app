@@ -40,9 +40,16 @@ export interface NewFeature {
 export const NEW_FEATURES: NewFeature[] = [
   // Margin Analysis rebuild (2026-12-09, per Chad — claude/margin-analysis-sliders-plan.md).
   {
-    id: "feature:margin-company-add",
+    // Replaces feature:margin-company-add (the inline Add a brand box is gone).
+    id: "feature:margin-add-brand-popup",
     page: "/sales/margin-analysis",
-    label: "Margin Analysis: brands split by company; Add a brand asks whose product it is first",
+    label: "Margin Analysis: brands split by company; Add Brand button opens a pop-up (whose product it is, then the name)",
+    added: "2026-12-09",
+  },
+  {
+    id: "feature:margin-posted-now",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: What's posted now (our CA ABC posted price, each distributor's price to stores, margins)",
     added: "2026-12-09",
   },
   {
