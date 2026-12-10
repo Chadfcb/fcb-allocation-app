@@ -90,6 +90,24 @@ export const NEW_FEATURES: NewFeature[] = [
     inside: "brand",
   },
   {
+    // 2026-12-10, per Chad: Try different numbers is live — everyone on the
+    // same brand sees slider / price changes as they happen. Moving a margin
+    // slider holds the shelf price. Shown on the Try different numbers heading.
+    id: "feature:margin-live",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: Try different numbers is live — work on the numbers together and see each other's changes; moving a margin slider keeps the shelf price where it is",
+    added: "2026-12-10",
+    inside: "brand",
+  },
+  {
+    // Brand cards' New! for the live release (the first card gate,
+    // feature:margin-brand-cards, was already cleared by most people).
+    id: "feature:margin-brand-cards-live",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis: brand cards show New! for what's new inside",
+    added: "2026-12-10",
+  },
+  {
     id: "feature:margin-cost-details",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: click Batch cost, Packaging cost per case or Labor for the details",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState, useCallback } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logChange } from "@/lib/audit";
 import type {
@@ -152,12 +152,37 @@ function previewFor(
 // pricing_brands.company already uses for Contribution Margin.
 const COMPANIES = ["Full Circle Brewing", "Speakeasy Ales & Lagers", "Sonoma Cider"];
 
-// Slider settings for one package while trying numbers (nothing is saved).
+// Slider settings for one package while trying numbers. Shared live with
+// everyone on the same brand (margin_analysis_live, 2026-12-10); the saved
+// analysis never changes from here.
 interface TryState {
   ourPrice: number;
   dist: number; // distributor margin, %
   store: number; // store margin, %
+  // Shelf price per unit held steady while the margin sliders move
+  // (2026-12-10, Chad: "lets not have the store and distributor margin change
+  // the shelf price"). Cleared when our price is set another way.
+  shelfHold?: number;
 }
+
+// One row of margin_analysis_live (see sql/margin_analysis_live.sql).
+interface LiveRow {
+  analysis_id: string;
+  package_key: string;
+  our_price: number | string;
+  dist_margin: number | string;
+  store_margin: number | string;
+  shelf_hold: number | string | null;
+  updated_by: string | null;
+}
+const isPackageKey = (k: unknown): k is PriceListPackageKey =>
+  typeof k === "string" && (PRICE_LIST_PACKAGE_KEYS as readonly string[]).includes(k);
+const liveToTry = (r: LiveRow): TryState => ({
+  ourPrice: Number(r.our_price) || 0,
+  dist: Number(r.dist_margin),
+  store: Number(r.store_margin),
+  shelfHold: r.shelf_hold == null ? undefined : Number(r.shelf_hold),
+});
 
 const DEFAULT_STORE_MARGIN = 28; // % — FCB's usual store margin (cider pricing, 2026-12-07)
 
@@ -284,6 +309,10 @@ export default function MarginAnalysisPage() {
   // products … nobody wants to click on 13 things"). The new things inside
   // still carry their own New!.
   const newBrandCards = useNewFeature("feature:margin-brand-cards");
+  // Live Try different numbers (2026-12-10): its own brand-card gate so the
+  // trail shows again for people who already cleared the first one.
+  const newBrandCardsLive = useNewFeature("feature:margin-brand-cards-live");
+  const newLive = useNewFeature("feature:margin-live");
   const newEkosCost = useNewFeature("feature:margin-ekos-cost");
 
   const load = useCallback(async () => {
@@ -506,6 +535,8 @@ export default function MarginAnalysisPage() {
     setSaving(false);
     setMode("detail");
     setDraft(null);
+    // Saving the analysis clears tried numbers, as before — now for everyone.
+    resetLive(existing?.id ?? null, "all");
     setTries({});
     if (!selectedPackageKey) setSelectedPackageKey(PRICE_LIST_PACKAGE_KEYS[0]);
   }
@@ -636,6 +667,55 @@ export default function MarginAnalysisPage() {
     });
   }
 
+  // Live Try different numbers — hooks sit above the Loading return (see setTry below).
+  const liveTimers = useRef<Partial<Record<PriceListPackageKey, ReturnType<typeof setTimeout>>>>({});
+  const liveAnalysisId = mode === "detail" && selectedBrandId ? analyses[selectedBrandId]?.id ?? null : null;
+
+  useEffect(() => {
+    if (!liveAnalysisId) return;
+    let gone = false;
+    supabase
+      .from("margin_analysis_live")
+      .select("*")
+      .eq("analysis_id", liveAnalysisId)
+      .then(({ data }) => {
+        if (gone || !data) return;
+        setTries((prev) => {
+          const next = { ...prev };
+          for (const r of data as LiveRow[]) if (isPackageKey(r.package_key)) next[r.package_key] = liveToTry(r);
+          return next;
+        });
+      });
+    const channel = supabase
+      .channel(`margin-live-${liveAnalysisId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "margin_analysis_live", filter: `analysis_id=eq.${liveAnalysisId}` },
+        (payload) => {
+          if (payload.eventType === "DELETE") {
+            const k = (payload.old as Partial<LiveRow>).package_key;
+            if (!isPackageKey(k) || liveTimers.current[k]) return; // someone is moving it again
+            setTries((prev) => {
+              const next = { ...prev };
+              delete next[k];
+              return next;
+            });
+            return;
+          }
+          const r = payload.new as LiveRow;
+          if (!isPackageKey(r.package_key)) return;
+          if (r.updated_by && r.updated_by === userId) return; // our own change coming back
+          const k = r.package_key;
+          setTries((prev) => ({ ...prev, [k]: liveToTry(r) }));
+        },
+      )
+      .subscribe();
+    return () => {
+      gone = true;
+      supabase.removeChannel(channel);
+    };
+  }, [supabase, liveAnalysisId, userId]);
+
   if (loading) return <p className="text-sm text-neutral-400">Loading…</p>;
 
   const selectedBrand = brands.find((b) => b.id === selectedBrandId) ?? null;
@@ -668,8 +748,51 @@ export default function MarginAnalysisPage() {
   const shownKeys = PRICE_LIST_PACKAGE_KEYS.filter((k) => selectedPackages[k]?.enabled !== false);
   const activeKey = selectedPackageKey && shownKeys.includes(selectedPackageKey) ? selectedPackageKey : shownKeys[0] ?? null;
 
+  // Live "Try different numbers" (2026-12-10, per Chad: "make the margins
+  // pages where the sliders and price feature are live, so i can work on them
+  // together with other people and see their changes"). Every change is
+  // written to margin_analysis_live (a quarter second after the last move) and
+  // everyone on the same brand gets it right away. Reset deletes the row.
+  function writeLive(k: PriceListPackageKey, t: TryState) {
+    if (!liveAnalysisId) return;
+    const analysisId = liveAnalysisId;
+    const pending = liveTimers.current[k];
+    if (pending) clearTimeout(pending);
+    liveTimers.current[k] = setTimeout(() => {
+      delete liveTimers.current[k];
+      void supabase.from("margin_analysis_live").upsert(
+        {
+          analysis_id: analysisId,
+          package_key: k,
+          our_price: t.ourPrice,
+          dist_margin: t.dist,
+          store_margin: t.store,
+          shelf_hold: t.shelfHold ?? null,
+          updated_by: userId,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "analysis_id,package_key" },
+      );
+    }, 250);
+  }
+
   function setTry(k: PriceListPackageKey, patch: Partial<TryState>) {
-    setTries((prev) => ({ ...prev, [k]: { ...(prev[k] ?? savedFor(k)), ...patch } }));
+    const next = { ...(tries[k] ?? savedFor(k)), ...patch };
+    setTries((prev) => ({ ...prev, [k]: next }));
+    writeLive(k, next);
+  }
+
+  // Back to the saved numbers — for everyone on this brand.
+  function resetLive(analysisId: string | null, keys: PriceListPackageKey[] | "all") {
+    for (const k of keys === "all" ? PRICE_LIST_PACKAGE_KEYS : keys) {
+      const pending = liveTimers.current[k];
+      if (pending) clearTimeout(pending);
+      delete liveTimers.current[k];
+    }
+    if (!analysisId) return;
+    let q = supabase.from("margin_analysis_live").delete().eq("analysis_id", analysisId);
+    if (keys !== "all") q = q.in("package_key", keys);
+    void q;
   }
 
 
@@ -776,13 +899,14 @@ export default function MarginAnalysisPage() {
                         type="button"
                         onClick={() => {
                           newBrandCards.dismiss();
+                          newBrandCardsLive.dismiss();
                           openBrand(b.id);
                         }}
                         className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
                       >
                         <div className="font-semibold text-neutral-100">
                           {b.name}
-                          {analysis && brandPageNew && newBrandCards.isNew && <NewBadge inline />}
+                          {analysis && brandPageNew && (newBrandCards.isNew || newBrandCardsLive.isNew) && <NewBadge inline />}
                         </div>
                         <div className="mt-1 text-xs text-neutral-500">
                           {analysis
@@ -1025,7 +1149,7 @@ export default function MarginAnalysisPage() {
               costs={costsFor(activeKey)}
               saved={savedFor(activeKey)}
               cur={tryFor(activeKey)}
-              isNew={newTryNumbers.isNew}
+              isNew={newTryNumbers.isNew || newLive.isNew}
               targetsNew={newTargets.isNew}
               shelfNew={newShelfPrice.isNew}
               onShelfTouch={newShelfPrice.dismiss}
@@ -1044,10 +1168,15 @@ export default function MarginAnalysisPage() {
                 newTryNumbers.dismiss();
                 setSelectedPackageKey(k);
               }}
-              onTouch={newTryNumbers.dismiss}
+              onTouch={() => {
+                newTryNumbers.dismiss();
+                newLive.dismiss();
+              }}
               onChange={(patch) => setTry(activeKey, patch)}
               onReset={() => {
                 newTryNumbers.dismiss();
+                newLive.dismiss();
+                resetLive(selectedAnalysis.id, [activeKey]);
                 setTries((prev) => {
                   const next = { ...prev };
                   delete next[activeKey];
@@ -1317,7 +1446,7 @@ function TryNumbersCard({
     const want = parseFloat(text);
     if (!Number.isFinite(want) || want <= 0) return;
     const ourPrice = Math.round(want * m.units * (1 - cur.dist / 100) * (1 - cur.store / 100) * 100) / 100;
-    onChange({ ourPrice });
+    onChange({ ourPrice, shelfHold: want });
   };
 
   // "Set our price by" — our margin target OR the shelf price, one at a time
@@ -1330,12 +1459,24 @@ function TryNumbersCard({
     setTarget({ k, text });
     const t = parseFloat(text);
     if (!Number.isFinite(t) || t < 0 || t >= 100) return;
-    onChange({ ourPrice: priceForMargin(c.costPer, t / 100) });
+    onChange({ ourPrice: priceForMargin(c.costPer, t / 100), shelfHold: undefined });
   };
   const change = (patch: Partial<TryState>) => {
-    // Moving a margin slider keeps the shelf box honest: if the price came from
-    // a typed shelf price, clear it (the shelf price changes with the margins).
-    if (priceBy === "shelf") setShelfText("");
+    // 2026-12-10, per Chad: "lets not have the store and distributor margin
+    // change the shelf price". Moving either margin slider now holds the shelf
+    // price where it is and works our price to the distributor back from it
+    // (the distributor or store takes more → we get less). A typed margin
+    // target no longer matches, so its box is cleared; a typed shelf price
+    // still does, so it stays.
+    if (priceBy === "margin") setTarget({ k, text: "" });
+    if (cur.ourPrice > 0 && (patch.dist !== undefined || patch.store !== undefined)) {
+      const hold = cur.shelfHold ?? c.shelfUnit;
+      const d = patch.dist ?? cur.dist;
+      const s = patch.store ?? cur.store;
+      const ourPrice = Math.round(hold * m.units * (1 - d / 100) * (1 - s / 100) * 100) / 100;
+      onChange({ ...patch, ourPrice, shelfHold: hold });
+      return;
+    }
     onChange(patch);
   };
 
@@ -1435,8 +1576,8 @@ function TryNumbersCard({
             {isNew && <NewBadge inline />}
           </div>
           <div className="text-xs text-neutral-500">
-            Drag a slider to see what happens to the margins and prices. Nothing is saved — your
-            real numbers stay the same.
+            Drag a slider to see what happens to the margins and prices. Everyone looking at this
+            brand sees your changes live, and you see theirs. Your saved numbers stay the same.
           </div>
         </div>
         <button
