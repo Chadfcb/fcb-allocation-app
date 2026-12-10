@@ -704,8 +704,11 @@ export default function MarginAnalysisPage() {
           }
           const r = payload.new as LiveRow;
           if (!isPackageKey(r.package_key)) return;
-          if (r.updated_by && r.updated_by === userId) return; // our own change coming back
           const k = r.package_key;
+          // While this screen is still moving that package, skip what comes back
+          // (it's our own slightly older change). Not by person, so the same
+          // login on two screens still sees each other.
+          if (liveTimers.current[k]) return;
           setTries((prev) => ({ ...prev, [k]: liveToTry(r) }));
         },
       )
@@ -714,7 +717,7 @@ export default function MarginAnalysisPage() {
       gone = true;
       supabase.removeChannel(channel);
     };
-  }, [supabase, liveAnalysisId, userId]);
+  }, [supabase, liveAnalysisId]);
 
   if (loading) return <p className="text-sm text-neutral-400">Loading…</p>;
 
@@ -760,7 +763,9 @@ export default function MarginAnalysisPage() {
     if (pending) clearTimeout(pending);
     liveTimers.current[k] = setTimeout(() => {
       delete liveTimers.current[k];
-      void supabase.from("margin_analysis_live").upsert(
+      // A Supabase request only runs once it's awaited / .then()'d — the first
+      // version used "void" here, so nothing was ever sent (fixed 2026-12-10).
+      supabase.from("margin_analysis_live").upsert(
         {
           analysis_id: analysisId,
           package_key: k,
@@ -772,7 +777,9 @@ export default function MarginAnalysisPage() {
           updated_at: new Date().toISOString(),
         },
         { onConflict: "analysis_id,package_key" },
-      );
+      ).then(({ error }) => {
+        if (error) console.error("Margin Analysis live save failed:", error.message);
+      });
     }, 250);
   }
 
@@ -792,7 +799,9 @@ export default function MarginAnalysisPage() {
     if (!analysisId) return;
     let q = supabase.from("margin_analysis_live").delete().eq("analysis_id", analysisId);
     if (keys !== "all") q = q.in("package_key", keys);
-    void q;
+    q.then(({ error }) => {
+      if (error) console.error("Margin Analysis live reset failed:", error.message);
+    });
   }
 
 
