@@ -277,6 +277,11 @@ export default function MarginAnalysisPage() {
   // New! on the brand cards while anything new on the brand page hasn't been
   // clicked yet — the trail from the sidebar to where the new things are.
   const brandPageNew = useAnyNewFeature(featureIdsInside("/sales/margin-analysis", "brand"));
+  // Opening ANY one brand clears the New! on all the brand cards (Chad,
+  // 2026-12-09: "needs to go away when you click on only one of the
+  // products … nobody wants to click on 13 things"). The new things inside
+  // still carry their own New!.
+  const newBrandCards = useNewFeature("feature:margin-brand-cards");
   const newEkosCost = useNewFeature("feature:margin-ekos-cost");
 
   const load = useCallback(async () => {
@@ -767,12 +772,15 @@ export default function MarginAnalysisPage() {
                       <button
                         key={b.id}
                         type="button"
-                        onClick={() => openBrand(b.id)}
+                        onClick={() => {
+                          newBrandCards.dismiss();
+                          openBrand(b.id);
+                        }}
                         className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
                       >
                         <div className="font-semibold text-neutral-100">
                           {b.name}
-                          {analysis && brandPageNew && <NewBadge inline />}
+                          {analysis && brandPageNew && newBrandCards.isNew && <NewBadge inline />}
                         </div>
                         <div className="mt-1 text-xs text-neutral-500">
                           {analysis

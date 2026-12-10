@@ -47,6 +47,13 @@ export const NEW_FEATURES: NewFeature[] = [
     added: "2026-12-09",
   },
   {
+    // The New! on the brand cards — cleared by opening any one brand.
+    id: "feature:margin-brand-cards",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis: new things inside each brand page (open any brand)",
+    added: "2026-12-09",
+  },
+  {
     id: "feature:margin-posted-now",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: What's posted now (our CA ABC posted price, each distributor's price to stores, margins)",
