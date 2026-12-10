@@ -7,6 +7,7 @@ import { prettyAccountName } from "@/lib/email/mergeTags";
 import NewBadge from "@/components/NewBadge";
 import { useNewFeature } from "@/lib/newFeatures";
 import { AccountDetailBody, useAccountDetail } from "@/components/DistributorPageClient";
+import { ExportButton, exportSheets } from "@/components/SalesDashboardHome";
 
 // Email Studio → Sent (added 2026-10-30, Phase 5; reworked the same day for
 // ernie@ Gmail sending). Every email that went out, is going out, or is
@@ -21,6 +22,10 @@ import { AccountDetailBody, useAccountDetail } from "@/components/DistributorPag
 // a button that opens the list of who unsubscribed from that send, with each
 // account's details right in that window (sales, contacts, last buy,
 // check-ins — the same details as the account pop-up in the other sections).
+// Recipients (2026-12-10, per Chad: "we need to click on the recipients number
+// and see all the accounts it went to, and be able to export that list, it
+// needs to be clickable like the unsubscribe number"): the Recipients number
+// opens the list of everyone that send went to, with Export.
 
 export type CampaignRow = {
   id: string;
@@ -134,6 +139,134 @@ function UnsubscribedWindow({ campaign, onClose }: { campaign: CampaignRow; onCl
   );
 }
 
+type RecipientRow = {
+  id: string;
+  email: string;
+  name: string | null;
+  business: string | null;
+  status: "queued" | "sending" | "accepted" | "failed" | "skipped";
+  sent_at: string | null;
+};
+
+const SEND_STATUS: Record<RecipientRow["status"], string> = {
+  queued: "Waiting",
+  sending: "Sending",
+  accepted: "Sent",
+  failed: "Failed",
+  skipped: "Skipped",
+};
+
+/** Everyone one send went to, with Export. */
+function RecipientsWindow({ campaign, onClose }: { campaign: CampaignRow; onClose: () => void }) {
+  const [supabase] = useState(() => createClient());
+  const [rows, setRows] = useState<RecipientRow[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void supabase
+      .from("email_sends")
+      .select("id, email, name, business, status, sent_at")
+      .eq("campaign_id", campaign.id)
+      .order("business", { ascending: true, nullsFirst: false })
+      .range(0, 9999)
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) setErr(error.message);
+        else setRows((data ?? []) as RecipientRow[]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, campaign.id]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const doExport = () =>
+    void exportSheets(`${campaign.name || campaign.subject} - Recipients.xlsx`.replace(/[\\/:*?"<>|]/g, "-"), [
+      {
+        name: "Recipients",
+        title: `${campaign.subject} · ${campaign.name} · ${fmt(campaign.created_at)}`,
+        cols: [
+          { key: "account", header: "Account", width: 32 },
+          { key: "contact", header: "Contact", width: 22 },
+          { key: "email", header: "Email address", width: 32 },
+          { key: "status", header: "Status", width: 10 },
+          { key: "sent", header: "Sent", width: 20 },
+        ],
+        rows: (rows ?? []).map((r) => ({
+          account: prettyAccountName(r.business) || "",
+          contact: r.name ?? "",
+          email: r.email,
+          status: SEND_STATUS[r.status] ?? r.status,
+          sent: r.sent_at ? fmt(r.sent_at) : "",
+        })),
+      },
+    ]);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
+      <div
+        className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-neutral-800 px-4 py-3">
+          <div>
+            <h2 className="text-base font-semibold text-neutral-100">
+              Recipients{rows ? ` (${rows.length.toLocaleString()})` : ""}
+            </h2>
+            <p className="text-xs text-neutral-500">
+              {campaign.subject} · {campaign.name} · {fmt(campaign.created_at)}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            {rows && rows.length > 0 && <ExportButton onClick={doExport} />}
+            <button type="button" onClick={onClose} className="text-sm text-neutral-400 hover:text-neutral-100">
+              Close
+            </button>
+          </div>
+        </div>
+        <div className="overflow-y-auto">
+          {err ? (
+            <p className="px-4 py-6 text-sm text-red-300">Couldn&apos;t load the list: {err}</p>
+          ) : !rows ? (
+            <p className="px-4 py-6 text-sm text-neutral-500">Loading…</p>
+          ) : rows.length === 0 ? (
+            <p className="px-4 py-6 text-sm text-neutral-500">No recipients on this email.</p>
+          ) : (
+            <table className="min-w-full text-sm">
+              <thead className="sticky top-0 bg-neutral-900 text-xs uppercase tracking-wide text-neutral-500">
+                <tr>
+                  <th className="px-3 py-2 text-left">Account</th>
+                  <th className="px-3 py-2 text-left">Contact</th>
+                  <th className="px-3 py-2 text-left">Email</th>
+                  <th className="px-3 py-2 text-left">Status</th>
+                  <th className="px-3 py-2 text-left">Sent</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-900">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-3 py-2 text-neutral-200">{prettyAccountName(r.business) || "—"}</td>
+                    <td className="px-3 py-2 text-neutral-300">{r.name || "—"}</td>
+                    <td className="px-3 py-2 text-neutral-300">{r.email}</td>
+                    <td className="px-3 py-2 text-neutral-300">{SEND_STATUS[r.status] ?? r.status}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-neutral-400">{r.sent_at ? fmt(r.sent_at) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** One person who unsubscribed: who, when, and their account's details. */
 function UnsubPerson({ row, supabase }: { row: UnsubRow; supabase: ReturnType<typeof createClient> }) {
   return (
@@ -194,6 +327,8 @@ export default function EmailSentTab({
   const [err, setErr] = useState<string | null>(null);
   const [unsubFor, setUnsubFor] = useState<CampaignRow | null>(null);
   const unsubNew = useNewFeature("feature:email-studio-unsub-list");
+  const [recipFor, setRecipFor] = useState<CampaignRow | null>(null);
+  const recipNew = useNewFeature("feature:email-studio-recipients-list");
 
   async function act(campaignId: string, action: "pause" | "resume" | "cancel") {
     setBusy(campaignId);
@@ -270,7 +405,24 @@ export default function EmailSentTab({
                     {(s?.failed ?? c.failed_count) > 0 && <p className="mt-0.5 text-xs text-red-300">{s?.failed ?? c.failed_count} failed</p>}
                     {(s?.skipped ?? 0) > 0 && <p className="mt-0.5 text-xs text-neutral-500">{s?.skipped} skipped</p>}
                   </td>
-                  <td className="px-3 py-2 text-right text-neutral-200">{c.recipient_count.toLocaleString()}</td>
+                  <td className="px-3 py-2 text-right text-neutral-200">
+                    {c.recipient_count > 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          recipNew.dismiss();
+                          setRecipFor(c);
+                        }}
+                        className="rounded-full px-2 py-0.5 font-semibold text-neutral-100 underline decoration-dotted underline-offset-2 hover:bg-neutral-800"
+                        title="See every account this email went to"
+                      >
+                        {c.recipient_count.toLocaleString()}
+                        {recipNew.isNew && <NewBadge inline />}
+                      </button>
+                    ) : (
+                      "0"
+                    )}
+                  </td>
                   <td className="px-3 py-2 text-right text-neutral-300">{sent.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right text-neutral-300">{waiting.toLocaleString()}</td>
                   <td className="px-3 py-2 text-right text-neutral-300">
@@ -337,6 +489,7 @@ export default function EmailSentTab({
         </p>
       </div>
       {unsubFor && <UnsubscribedWindow campaign={unsubFor} onClose={() => setUnsubFor(null)} />}
+      {recipFor && <RecipientsWindow campaign={recipFor} onClose={() => setRecipFor(null)} />}
     </>
   );
 }

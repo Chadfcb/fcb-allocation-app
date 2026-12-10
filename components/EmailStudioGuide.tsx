@@ -445,7 +445,7 @@ export const GUIDE_SECTIONS: Section[] = [
             <K>Clicked</K> — people who clicked a link. The most reliable sign of interest.
           </li>
           <li>
-            <K>Unsubscribed</K> — they&apos;re on Do Not Email now and won&apos;t get future emails. Click the number to see who unsubscribed (account, contact, email and when).
+            <K>Unsubscribed</K> — they&apos;re on Do Not Email now and won&apos;t get future emails. Click the number to see who unsubscribed (account, contact, email and when). Click a <K>Recipients</K> number to see every account that email went to, and <K>Export</K> the list.
           </li>
           <li>
             <K>Pause</K>, <K>Resume</K> and <K>Cancel</K> work on any email that&apos;s still going out. Cancel skips everyone still waiting

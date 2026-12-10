@@ -38,6 +38,14 @@ export interface NewFeature {
 }
 
 export const NEW_FEATURES: NewFeature[] = [
+  {
+    // Email Studio → Sent: click the Recipients number for the list + Export (2026-12-10, per Chad).
+    id: "feature:email-studio-recipients-list",
+    page: "/admin/email",
+    label: "Email Studio → Sent: click a Recipients number to see every account that email went to, with Export",
+    added: "2026-12-10",
+    tab: "sent",
+  },
   // Margin Analysis rebuild (2026-12-09, per Chad — claude/margin-analysis-sliders-plan.md).
   {
     // Replaces feature:margin-company-add (the inline Add a brand box is gone).
