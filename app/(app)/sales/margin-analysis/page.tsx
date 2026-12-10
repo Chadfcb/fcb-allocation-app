@@ -668,6 +668,14 @@ export default function MarginAnalysisPage() {
   }
 
   // Live Try different numbers — hooks sit above the Loading return (see setTry below).
+  // Counts changes from other screens, per package (clears typed boxes).
+  const [remoteTicks, setRemoteTicks] = useState<Partial<Record<PriceListPackageKey, number>>>({});
+  const bumpRemote = (k: PriceListPackageKey) => setRemoteTicks((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+  // Latest tried numbers, for telling our own saved change apart when it comes back.
+  const triesRef = useRef(tries);
+  useEffect(() => {
+    triesRef.current = tries;
+  }, [tries]);
   const liveTimers = useRef<Partial<Record<PriceListPackageKey, ReturnType<typeof setTimeout>>>>({});
   const liveAnalysisId = mode === "detail" && selectedBrandId ? analyses[selectedBrandId]?.id ?? null : null;
 
@@ -695,6 +703,7 @@ export default function MarginAnalysisPage() {
           if (payload.eventType === "DELETE") {
             const k = (payload.old as Partial<LiveRow>).package_key;
             if (!isPackageKey(k) || liveTimers.current[k]) return; // someone is moving it again
+            bumpRemote(k);
             setTries((prev) => {
               const next = { ...prev };
               delete next[k];
@@ -709,7 +718,16 @@ export default function MarginAnalysisPage() {
           // (it's our own slightly older change). Not by person, so the same
           // login on two screens still sees each other.
           if (liveTimers.current[k]) return;
-          setTries((prev) => ({ ...prev, [k]: liveToTry(r) }));
+          const incoming = liveToTry(r);
+          const mine = triesRef.current[k];
+          const same =
+            mine &&
+            Math.abs(mine.ourPrice - incoming.ourPrice) < 0.005 &&
+            mine.dist === incoming.dist &&
+            mine.store === incoming.store;
+          if (same) return; // our own change coming back — nothing new
+          bumpRemote(k);
+          setTries((prev) => ({ ...prev, [k]: incoming }));
         },
       )
       .subscribe();
@@ -1193,6 +1211,7 @@ export default function MarginAnalysisPage() {
                 });
               }}
               onTargetsTouch={newTargets.dismiss}
+              remoteTick={remoteTicks[activeKey] ?? 0}
             />
           )}
         </div>
@@ -1405,6 +1424,7 @@ function TryNumbersCard({
   onChange,
   onReset,
   onTargetsTouch,
+  remoteTick,
 }: {
   k: PriceListPackageKey;
   shownKeys: PriceListPackageKey[];
@@ -1436,6 +1456,7 @@ function TryNumbersCard({
   onChange: (patch: Partial<TryState>) => void;
   onReset: () => void;
   onTargetsTouch: () => void;
+  remoteTick: number; // goes up each time someone else changes this package
 }) {
   const m = PKG_META[k];
   const per = m.isKeg ? "keg" : "case";
@@ -1447,9 +1468,12 @@ function TryNumbersCard({
   // backward to our price to the distributor, keeping the distributor and
   // store margins where they're set. Cleared when another number is moved,
   // the package changes or Reset is clicked.
-  const [shelf, setShelf] = useState<{ k: PriceListPackageKey; text: string }>({ k, text: "" });
-  const shelfText = shelf.k === k ? shelf.text : "";
-  const setShelfText = (text: string) => setShelf({ k, text });
+  // Typed text only lives while this person is typing (null = not typing →
+  // the box shows the current shared number). 2026-12-10: a typed number used
+  // to stay in the box, so someone else's price change never showed there.
+  const [shelf, setShelf] = useState<{ k: PriceListPackageKey; text: string | null }>({ k, text: null });
+  const shelfText = shelf.k === k ? shelf.text : null;
+  const setShelfText = (text: string | null) => setShelf({ k, text });
   const onShelf = (text: string) => {
     setShelfText(text);
     const want = parseFloat(text);
@@ -1462,8 +1486,16 @@ function TryNumbersCard({
   // (Chad, 2026-12-09: "its almost like an either or"). The price slider is
   // gone; these are the only two ways to set our price here.
   const [priceBy, setPriceBy] = useState<"margin" | "shelf">("margin");
-  const [target, setTarget] = useState<{ k: PriceListPackageKey; text: string }>({ k, text: "" });
-  const targetText = target.k === k ? target.text : "";
+  const [target, setTarget] = useState<{ k: PriceListPackageKey; text: string | null }>({ k, text: null });
+  const targetText = target.k === k ? target.text : null;
+  // Someone else changed this package → drop what this screen had typed so
+  // the boxes show the new shared numbers.
+  const [seenRemote, setSeenRemote] = useState(remoteTick);
+  if (seenRemote !== remoteTick) {
+    setSeenRemote(remoteTick);
+    setShelf({ k, text: null });
+    setTarget({ k, text: null });
+  }
   const onTarget = (text: string) => {
     setTarget({ k, text });
     const t = parseFloat(text);
@@ -1477,7 +1509,7 @@ function TryNumbersCard({
     // (the distributor or store takes more → we get less). A typed margin
     // target no longer matches, so its box is cleared; a typed shelf price
     // still does, so it stays.
-    if (priceBy === "margin") setTarget({ k, text: "" });
+    if (priceBy === "margin") setTarget({ k, text: null });
     if (cur.ourPrice > 0 && (patch.dist !== undefined || patch.store !== undefined)) {
       const hold = cur.shelfHold ?? c.shelfUnit;
       const d = patch.dist ?? cur.dist;
@@ -1592,7 +1624,8 @@ function TryNumbersCard({
         <button
           type="button"
           onClick={() => {
-            setShelfText("");
+            setShelfText(null);
+            setTarget({ k, text: null });
             onReset();
           }}
           className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
@@ -1675,13 +1708,21 @@ function TryNumbersCard({
                   type="number"
                   step={priceBy === "margin" ? "0.5" : "0.01"}
                   min="0"
-                  value={priceBy === "margin" ? targetText : shelfText}
+                  value={
+                    priceBy === "margin"
+                      ? targetText ?? (priced ? (c.ourMargin * 100).toFixed(1) : "")
+                      : shelfText ?? (priced ? c.shelfUnit.toFixed(2) : "")
+                  }
                   placeholder={
                     priced ? (priceBy === "margin" ? (c.ourMargin * 100).toFixed(1) : c.shelfUnit.toFixed(2)) : ""
                   }
                   onFocus={() => {
                     onTargetsTouch();
                     onShelfTouch();
+                  }}
+                  onBlur={() => {
+                    setShelfText(null);
+                    setTarget({ k, text: null });
                   }}
                   onChange={(e) => (priceBy === "margin" ? onTarget(e.target.value) : onShelf(e.target.value))}
                   className="w-24 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-right text-sm text-neutral-100 focus:outline-none"
