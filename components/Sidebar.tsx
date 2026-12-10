@@ -62,6 +62,7 @@ import {
   TWILIO_LINKS,
   MARKETING_LINKS,
   DATA_LINKS,
+  MARGIN_ANALYSIS_SUB_LINKS,
   batchYieldLinks,
   POS_LABEL_BRANDS,
   UPC_BRANDS,
@@ -99,6 +100,8 @@ const NEW_SIDEBAR_IDS: string[] = [
   "/admin/email",
   // Batch Yield Data (2026-12-09) — Analytics → Batch Yield Data → one page per year.
   ...batchYieldLinks().map((l) => l.href),
+  // Proposed Price Changes (2026-12-10) — Analytics → Margin Analysis → Proposed Price Changes.
+  "/sales/margin-analysis/proposed-price-changes",
   // Age Check (2026-10-30) — website 21+ check editor. Under Marketing since 2026-12-09 (was Admin).
   "/admin/age-check",
   // Oobli and Ugly Fresca — new brands added under Labels (2026-09-05),
@@ -378,6 +381,9 @@ export default function Sidebar({
   // "why is it when i log in this sub category is opened all the way?");
   // opens by itself only on a Batch Yield year page (effect below). Not remembered.
   const [batchYieldOpen, setBatchYieldOpen] = useState(false);
+  // Margin Analysis sub-list (2026-12-10): Margin Analysis + Proposed Price
+  // Changes. Same as Batch Yield Data: opens by itself on its pages, else closed.
+  const [marginOpen, setMarginOpen] = useState(false);
   // Newest batch the morning Ekos sync added to Batch Yield Data, if this
   // person hasn't opened its year page yet (Chad: "if a new batch is added,
   // the batch Yield category has the new notification").
@@ -538,6 +544,8 @@ export default function Sidebar({
     if (sub) setPosTreeExpanded((prev) => (prev[sub] ? prev : { ...prev, [sub]: true }));
     // Batch Yield Data sub-list: open on its year pages, closed everywhere else.
     setBatchYieldOpen(pathname.startsWith("/analytics/batch-yield"));
+    // Margin Analysis sub-list: open on its pages, closed everywhere else.
+    setMarginOpen(pathname.startsWith("/sales/margin-analysis"));
     // Landing on a Twilio page opens Marketing's Twilio sub-list too.
     if (pathname.startsWith("/twilio")) {
       setTwilioExpanded(true);
@@ -1054,6 +1062,11 @@ export default function Sidebar({
   const batchYieldNewHref = batchYieldNew && !seenNew[batchYieldNew.id] ? batchYieldNew.href : null;
   // Analytics (was Admin → Data until 2026-12-09): same access checkboxes as when these lived in Sales.
   const visibleData = DATA_LINKS.filter((link) => can(link.section));
+  // Margin Analysis is a folder (2026-12-10): the Margin Analysis page + its sub-pages.
+  const MARGIN_HREF = "/sales/margin-analysis";
+  const visibleMarginSubs = visibleData.some((link) => link.href === MARGIN_HREF)
+    ? MARGIN_ANALYSIS_SUB_LINKS.filter((link) => can(link.section))
+    : [];
   // Sales holds its own links plus Distributors, POS and UPC's (2026-10-28).
   const showSalesSection =
     visibleSales.length > 0 || visibleDistributors.length > 0 || visiblePos.length > 0 || showUpcTree || visibleVipCodes.length > 0;
@@ -1746,18 +1759,55 @@ export default function Sidebar({
                 <IconChevron open={analyticsOpen} small />
               </button>
               {analyticsOpen &&
-                visibleData.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    className={topLinkClass(link.href)}
-                    onClick={() => dismissNew(link.href)}
-                  >
-                    <IconChart />
-                    {link.label}
-                    {showsNew(link.href) && <NewBadge />}
-                  </Link>
-                ))}
+                visibleData.map((link) =>
+                  link.href === MARGIN_HREF && visibleMarginSubs.length > 0 ? (
+                    // Margin Analysis folder (2026-12-10, per Chad): the Margin
+                    // Analysis page + Proposed Price Changes underneath it.
+                    <div key={link.href} className="flex flex-col">
+                      <button
+                        type="button"
+                        onClick={() => setMarginOpen((v) => !v)}
+                        className={parentClass(marginOpen)}
+                      >
+                        <IconChart />
+                        {link.label}
+                        {parentRight(
+                          sectionShowsNew("section:margin-analysis", [
+                            link.href,
+                            ...visibleMarginSubs.map((sub) => sub.href),
+                          ]),
+                          marginOpen,
+                        )}
+                      </button>
+                      {marginOpen && (
+                        <div className="fcb-nav-sub-group">
+                          {[link, ...visibleMarginSubs].map((sub) => (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              className={linkClass(sub.href)}
+                              onClick={() => dismissNew(sub.href)}
+                            >
+                              {sub.label}
+                              {showsNew(sub.href) && <NewBadge />}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className={topLinkClass(link.href)}
+                      onClick={() => dismissNew(link.href)}
+                    >
+                      <IconChart />
+                      {link.label}
+                      {showsNew(link.href) && <NewBadge />}
+                    </Link>
+                  ),
+                )}
               {/* Batch Yield Data (2026-12-09, per Chad) — one page per year, newest first. */}
               {analyticsOpen && visibleBatchYield.length > 0 && (
                 <div className="flex flex-col">

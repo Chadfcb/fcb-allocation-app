@@ -110,6 +110,14 @@ export const DATA_LINKS: AppLink[] = [
   { href: "/sales/contribution-margin", label: "Contribution Margin", section: "contribution_margin", about: "Contribution margin per brand and package (revenue per case-equivalent minus cost)." },
 ];
 
+// Margin Analysis sub-pages (2026-12-10, per Chad: "i want to build another sub
+// category of margin analysis"). In the sidebar, Analytics → Margin Analysis
+// opens to the Margin Analysis page (DATA_LINKS above) + these. Same access as
+// Margin Analysis (the margin-analysis layout gates every page under it).
+export const MARGIN_ANALYSIS_SUB_LINKS: AppLink[] = [
+  { href: "/sales/margin-analysis/proposed-price-changes", label: "Proposed Price Changes", section: "margin_analysis", about: "Line pricing: one block per can size (12oz 6pk, 16oz 4pk, 19.2oz Single). CURRENT PRICING (grey): each product's current PTD (our price to distributor, per case, saved in Margin Analysis), current margin, and current estimated shelf price (PTR 28% + PTC 32.5%). PROPOSED PRICING CHANGES: type one shelf price per can size (starts 12oz $12.99 / 16oz $16.99 / 19.2oz $3.99; Nectarine has its own, $17.99) and every product in that size gets that shelf price, the proposed PTD that lands on it (shelf × units × 0.72 × 0.675), our new margin and the percent change in margin (new − current, in points). Nothing on the page is saved." },
+];
+
 // Batch Yield Data (2026-12-09, per Chad: "a new sub category of the Analytics
 // category, called Batch Yield data … sub categories for it, for each year,
 // current year at the top"). One page per year from 2023 to this year, newest
@@ -294,6 +302,7 @@ export function pagesForErnie(role: Role | undefined, sections: AnySectionKey[],
   for (const l of CALENDARS_LINKS) if (can(l.section)) out.push(line("Calendars > ", l));
   for (const l of POS_LINKS) if (can(l.section)) out.push(line("Sales > POS > ", l));
   for (const l of DATA_LINKS) if (can(l.section)) out.push(line("Analytics > ", l));
+  for (const l of MARGIN_ANALYSIS_SUB_LINKS) if (can(l.section)) out.push(line("Analytics > Margin Analysis > ", l));
   for (const l of batchYieldLinks()) if (can(l.section)) out.push(line("Analytics > Batch Yield Data > ", l));
   for (const l of TWILIO_LINKS) if (can(l.section)) out.push(line("Marketing > Twilio > ", l));
   for (const l of MARKETING_LINKS) if (can(l.section)) out.push(line("Marketing > ", l));
