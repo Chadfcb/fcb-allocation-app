@@ -216,6 +216,8 @@ interface EkosBatchCostRow {
   yield_bbl: number | null;
   ingredient_cost: number;
   updated_at: string;
+  // Grouped Ekos Bill of Materials lines (sql/margin_batch_ingredients.sql).
+  ingredient_lines?: { key: string; items: { name: string; qty: number; uom: string; cost: number }[] }[] | null;
 }
 
 export default function MarginAnalysisPage() {
@@ -532,7 +534,7 @@ export default function MarginAnalysisPage() {
     if (!brand) return null;
     const { data } = await supabase
       .from("ekos_batch_costs")
-      .select("batch_title, product_name, start_date, yield_bbl, ingredient_cost, updated_at")
+      .select("batch_title, product_name, start_date, yield_bbl, ingredient_cost, updated_at, ingredient_lines")
       .order("start_date", { ascending: false, nullsFirst: false })
       .order("updated_at", { ascending: false })
       .limit(1000);
@@ -1615,45 +1617,91 @@ function TryNumbersCard({
 
             {detail === "batch" && (
               <div className="flex flex-col gap-2 text-sm">
-                <DetailLine label={`Ingredients for a ${STANDARD_BATCH_BBL} BBL batch`} value={money(costs.batchCost)} strong />
-                <DetailLine label={`Per ${per}: ${money(costs.batchCost)} ÷ ${yieldN} ${per}s`} value={money(costs.batchCost / yieldN)} />
-                <DetailLine label="Saved on this brand" value={new Date(details.batchUpdated).toLocaleDateString()} />
-                <div className="mt-1 rounded-lg border border-neutral-800 bg-neutral-900/50 px-3 py-2 text-xs text-neutral-400">
-                  {ekosBatch.loading
-                    ? "Looking for the latest Ekos batch…"
-                    : ekosBatch.row
-                      ? (() => {
-                          const r = ekosBatch.row;
-                          const bbl = Number(r.yield_bbl);
-                          const cost = Number(r.ingredient_cost);
-                          return (
-                            <>
-                              Latest Ekos batch: <span className="text-neutral-200">{r.batch_title}</span>
-                              {r.product_name ? ` · ${r.product_name}` : ""}
-                              {r.start_date ? ` · brewed ${new Date(r.start_date + "T12:00:00").toLocaleDateString()}` : ""}
-                              <br />
-                              {bbl > 0
-                                ? `${bbl} BBL brewed at ${money(cost)} → scaled to a ${STANDARD_BATCH_BBL} BBL batch: ${money((cost * STANDARD_BATCH_BBL) / bbl)}`
-                                : `${money(cost)} (BBL brewed not shown in Ekos)`}
-                            </>
-                          );
-                        })()
-                      : "No Ekos batch of this beer found yet."}
-                </div>
+                <DetailLine
+                  label={`Batch cost saved on this brand (${new Date(details.batchUpdated).toLocaleDateString()})`}
+                  value={money(costs.batchCost)}
+                  strong
+                />
+                {ekosBatch.loading ? (
+                  <div className="text-xs text-neutral-400">Looking for the latest Ekos batch…</div>
+                ) : !ekosBatch.row ? (
+                  <div className="text-xs text-neutral-400">No Ekos batch of this beer found yet.</div>
+                ) : (
+                  (() => {
+                    const r = ekosBatch.row;
+                    const bbl = Number(r.yield_bbl);
+                    const scale = bbl > 0 ? STANDARD_BATCH_BBL / bbl : 1;
+                    const groups = ingredientGroups(r.ingredient_lines ?? null, scale);
+                    const total = groups.reduce((sum, g) => sum + g.total, 0);
+                    return (
+                      <>
+                        <div className="text-xs text-neutral-400">
+                          From Ekos batch <span className="text-neutral-200">{r.batch_title}</span>
+                          {r.product_name ? ` · ${r.product_name}` : ""}
+                          {r.start_date ? ` · brewed ${new Date(r.start_date + "T12:00:00").toLocaleDateString()}` : ""}
+                          {bbl > 0 ? ` · ${bbl} BBL brewed, scaled to a ${STANDARD_BATCH_BBL} BBL batch` : ""}
+                        </div>
+                        {groups.length === 0 ? (
+                          <div className="text-xs text-neutral-400">
+                            Ekos hasn&apos;t sent this batch&apos;s ingredient lines yet (the morning sync saves them while the batch is in a tank).
+                          </div>
+                        ) : (
+                          <div className="max-h-[50vh] overflow-y-auto pr-1">
+                            {groups.map((g) => (
+                              <div key={g.label} className="mb-2">
+                                <div className="flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-[color:var(--fcb-accent)]">
+                                  <span>{g.label}</span>
+                                  <span className="tabular-nums">{money(g.total)}</span>
+                                </div>
+                                {g.items.map((it) => (
+                                  <div key={it.name} className="flex items-baseline justify-between gap-3 py-0.5 text-xs">
+                                    <span className="text-neutral-300">
+                                      {it.name}
+                                      <span className="ml-1.5 text-neutral-500">
+                                        {fmtQty(it.qty)} {it.uom}
+                                      </span>
+                                    </span>
+                                    <span className="tabular-nums text-neutral-200">{money(it.cost)}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {groups.length > 0 && (
+                          <DetailLine label={`Ingredients, ${STANDARD_BATCH_BBL} BBL batch`} value={money(total)} strong />
+                        )}
+                        {groups.length > 0 && Math.abs(total - costs.batchCost) >= 1 && (
+                          <div className="text-[11px] text-amber-400">
+                            The batch cost saved on this brand is different from this Ekos batch. &quot;Pull latest batch cost from Ekos&quot; updates it.
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()
+                )}
               </div>
             )}
 
             {detail === "pack" && (
               <div className="flex flex-col gap-2 text-sm">
                 {details.packOverride ? (
-                  <DetailLine label="Saved on this brand (Edit form)" value={money(costs.packCost)} strong />
+                  <>
+                    <DetailLine label="Saved on this brand (Edit form)" value={money(costs.packCost)} strong />
+                    <DetailLine
+                      label={`Packaging for the whole batch: ${money(costs.packCost)} × ${yieldN} cases`}
+                      value={money(costs.packCost * yieldN)}
+                      strong
+                    />
+                  </>
                 ) : (
                   <>
-                    <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1.5 text-xs">
+                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 gap-y-1.5 text-xs">
                       <span className="text-neutral-500">Part</span>
                       <span className="text-right text-neutral-500">Per case</span>
                       <span className="text-right text-neutral-500">Each</span>
-                      <span className="text-right text-neutral-500">Cost</span>
+                      <span className="text-right text-neutral-500">Cost per case</span>
+                      <span className="text-right text-neutral-500">{yieldN} cases</span>
                       {Object.entries(PACKAGE_COMPOSITION[k] ?? {}).map(([part, qty]) => {
                         const each = details.packagingPrices[part] ?? 0;
                         return (
@@ -1662,11 +1710,17 @@ function TryNumbersCard({
                             <span className="text-right tabular-nums text-neutral-300">{qty}</span>
                             <span className="text-right tabular-nums text-neutral-300">{fmtEach(each)}</span>
                             <span className="text-right tabular-nums text-neutral-100">{money(qty * each)}</span>
+                            <span className="text-right tabular-nums text-neutral-100">{money(qty * each * yieldN)}</span>
                           </Fragment>
                         );
                       })}
                     </div>
                     <DetailLine label="Packaging per case" value={money(costs.packCost)} strong />
+                    <DetailLine
+                      label={`Packaging for the whole batch: ${money(costs.packCost)} × ${yieldN} cases`}
+                      value={money(costs.packCost * yieldN)}
+                      strong
+                    />
                     <div className="text-[11px] text-neutral-500">Part prices come from Sales → Cost Per Case.</div>
                   </>
                 )}
@@ -1721,6 +1775,40 @@ function DetailLine({ label, value, strong = false }: { label: string; value: st
 }
 
 const fmtEach = (n: number) => (n < 1 ? `$${n.toFixed(3)}` : money(n));
+const fmtQty = (n: number) => (n >= 100 ? Math.round(n).toLocaleString() : (Math.round(n * 100) / 100).toLocaleString());
+
+// Ekos Bill of Materials groups (grain / kettle / dry / fruit / yeast, from the
+// Tanks sync) → Grain / Hops / Yeast / Other, scaled to a 30 BBL batch.
+function ingredientGroups(
+  lines: { key: string; items: { name: string; qty: number; uom: string; cost: number }[] }[] | null,
+  scale: number
+) {
+  const order: { label: string; keys: string[] }[] = [
+    { label: "Grain", keys: ["grain"] },
+    { label: "Hops", keys: ["kettle", "dry"] },
+    { label: "Yeast", keys: ["yeast"] },
+    { label: "Other", keys: ["fruit"] },
+  ];
+  const known = new Set(order.flatMap((o) => o.keys));
+  return order
+    .map((o) => {
+      const merged = new Map<string, { name: string; qty: number; uom: string; cost: number }>();
+      for (const g of lines ?? []) {
+        if (!(o.keys.includes(g.key) || (o.label === "Other" && !known.has(g.key)))) continue;
+        for (const it of g.items ?? []) {
+          const key = `${it.name}|${it.uom}`;
+          const m = merged.get(key);
+          if (m) {
+            m.qty += Number(it.qty) * scale;
+            m.cost += Number(it.cost) * scale;
+          } else merged.set(key, { name: it.name, uom: it.uom, qty: Number(it.qty) * scale, cost: Number(it.cost) * scale });
+        }
+      }
+      const items = [...merged.values()].sort((a, b) => b.cost - a.cost);
+      return { label: o.label, items, total: items.reduce((s, i) => s + i.cost, 0) };
+    })
+    .filter((g) => g.items.length > 0);
+}
 
 function BatchFormCard({
   packageKey,

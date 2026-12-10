@@ -44,8 +44,11 @@ export const PACKAGING_COMPONENT_LABELS: Record<string, string> = {
 // How many of each packaging component go into one case, per can format.
 // Keg formats (sixth/half) have no packaging cost line.
 export const PACKAGE_COMPOSITION: Record<string, Record<string, number>> = {
-  "6pk": { can_12oz: 24, lid: 24, label_12oz: 24, paktek_6pk: 6, tray_12_16oz: 1 },
-  "4pack": { can_16oz: 24, lid: 24, label_16oz: 24, paktek_6pk: 6, tray_12_16oz: 1 },
+  // Pakteks fixed 2026-12-09 (Chad: "fix the pakteks"): a 24-can case is
+  // 4 six-pack carriers (12oz 6pk) or 6 four-pack carriers (16oz 4pk). The old
+  // app had 6 × Paktek 6pk for both.
+  "6pk": { can_12oz: 24, lid: 24, label_12oz: 24, paktek_6pk: 4, tray_12_16oz: 1 },
+  "4pack": { can_16oz: 24, lid: 24, label_16oz: 24, paktek_4pk: 6, tray_12_16oz: 1 },
   single: { can_19_2oz: 12, lid: 12, label_19_2oz: 12, tray_19_2oz: 1 },
 };
 
