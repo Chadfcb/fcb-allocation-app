@@ -228,6 +228,8 @@ const MARKETING_STORAGE_KEY = "fcb-sidebar-marketing-expanded";
 // rules (Users: admins only; Audit Log: the "audit_log" section) — they're
 // just grouped here now instead of standing alone.
 const ADMIN_STORAGE_KEY = "fcb-sidebar-admin-expanded";
+// Main / Departments / Analytics open state, tied to the current login (2026-12-09).
+const GROUPS_STORAGE_KEY = "fcb-sidebar-groups-open";
 // ADMIN_LINKS — moved to lib/appPages.ts (2026-10-16) so Ernie reads the same page list.
 
 // ERNIE_LINKS — moved to lib/appPages.ts (2026-10-16) so Ernie reads the same page list.
@@ -362,12 +364,16 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const [hidden, setHidden] = useState(false);
-  // Facelift (2026-10-03): the MAIN and DEPARTMENTS group labels can fold
-  // their group away. Not remembered — they start open on every page load.
-  const [mainOpen, setMainOpen] = useState(true);
-  const [departmentsOpen, setDepartmentsOpen] = useState(true);
-  // Analytics (2026-12-09, per Chad) — same as Main / Departments: folds, not remembered.
-  const [analyticsOpen, setAnalyticsOpen] = useState(true);
+  // Facelift (2026-10-03): the MAIN, DEPARTMENTS and ANALYTICS group labels
+  // can fold their group away. 2026-12-09, per Chad ("this is what i want the
+  // sidebar to look like when someone logs in" — all headers closed): they
+  // start CLOSED at every login. While logged in, whatever you open stays open
+  // from page to page; logging in again starts them closed again. The saved
+  // state is stamped with the login time, so a new login ignores it.
+  const [mainOpen, setMainOpen] = useState(false);
+  const [departmentsOpen, setDepartmentsOpen] = useState(false);
+  const [analyticsOpen, setAnalyticsOpen] = useState(false);
+  const [groupLogin, setGroupLogin] = useState<string | null>(null);
   // Batch Yield Data sub-list (2026-12-09). Starts closed (2026-12-09, Chad:
   // "why is it when i log in this sub category is opened all the way?");
   // opens by itself only on a Batch Yield year page (effect below). Not remembered.
@@ -397,6 +403,44 @@ export default function Sidebar({
   // device or browser they next log in from. Created once and reused for
   // the life of this component.
   const [supabase] = useState(() => createClient());
+
+  // Sidebar groups (Main / Departments / Analytics): read what was left open
+  // during THIS login. A different login time = a fresh login = all closed.
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      const login = data.session?.user?.last_sign_in_at ?? null;
+      setGroupLogin(login);
+      if (!login) return;
+      try {
+        const saved = JSON.parse(localStorage.getItem(GROUPS_STORAGE_KEY) || "null");
+        if (saved && saved.login === login) {
+          setMainOpen(!!saved.main);
+          setDepartmentsOpen(!!saved.departments);
+          setAnalyticsOpen(!!saved.analytics);
+        }
+      } catch {
+        // bad saved value — leave everything closed
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase]);
+
+  // Save the open/closed groups for this login whenever one is toggled.
+  useEffect(() => {
+    if (!groupLogin) return;
+    try {
+      localStorage.setItem(
+        GROUPS_STORAGE_KEY,
+        JSON.stringify({ login: groupLogin, main: mainOpen, departments: departmentsOpen, analytics: analyticsOpen }),
+      );
+    } catch {
+      // storage unavailable — groups just won't be remembered between pages
+    }
+  }, [groupLogin, mainOpen, departmentsOpen, analyticsOpen]);
 
   useEffect(() => {
     // Hydrate persisted expand/collapse prefs after mount rather than in the
