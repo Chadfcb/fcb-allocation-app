@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { Fragment, useEffect, useMemo, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { logChange } from "@/lib/audit";
 import type {
@@ -30,10 +30,12 @@ import {
   STANDARD_LOSS_BBL,
   pkgName,
   POSTING_DISTRIBUTORS,
+  laborLines,
+  laborForBatch,
 } from "@/lib/marginAnalysis";
-import { useNewFeature } from "@/lib/newFeatures";
+import { useNewFeature, useAnyNewFeature, featureIdsInside } from "@/lib/newFeatures";
 import NewBadge from "@/components/NewBadge";
-import { calcPackagingCost } from "@/lib/costPerCase";
+import { calcPackagingCost, PACKAGE_COMPOSITION, PACKAGING_COMPONENT_LABELS } from "@/lib/costPerCase";
 
 // packCost/labor an admin can now edit under Sales > Cost Per Case — these
 // live values are what "no override" packages actually fall back to;
@@ -250,10 +252,18 @@ export default function MarginAnalysisPage() {
     () => buildLiveDefaults(packagingPrices, laborCosts),
     [packagingPrices, laborCosts]
   );
+  // The Edit / New form's labor placeholder + preview use the brewing +
+  // packaging labor breakdown (Chad, 2026-12-09), beer or cider by company.
+  const formDefaults = useMemo(() => {
+    const out = { ...liveDefaults };
+    PRICE_LIST_PACKAGE_KEYS.forEach((k) => {
+      out[k] = { ...liveDefaults[k], labor: laborForBatch(k, formCompany === "Sonoma Cider") };
+    });
+    return out;
+  }, [liveDefaults, formCompany]);
 
   // "Try different numbers" — per package, until Reset or leaving the brand.
   const [tries, setTries] = useState<Partial<Record<PriceListPackageKey, TryState>>>({});
-  const [targets, setTargets] = useState({ ours: "30", dist: "28", store: "28" });
   const [ekosBusy, setEkosBusy] = useState(false);
   const [ekosLine, setEkosLine] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -263,6 +273,10 @@ export default function MarginAnalysisPage() {
   const newTryNumbers = useNewFeature("feature:margin-try-numbers");
   const newTargets = useNewFeature("feature:margin-targets");
   const newShelfPrice = useNewFeature("feature:margin-shelf-price");
+  const newCostDetails = useNewFeature("feature:margin-cost-details");
+  // New! on the brand cards while anything new on the brand page hasn't been
+  // clicked yet — the trail from the sidebar to where the new things are.
+  const brandPageNew = useAnyNewFeature(featureIdsInside("/sales/margin-analysis", "brand"));
   const newEkosCost = useNewFeature("feature:margin-ekos-cost");
 
   const load = useCallback(async () => {
@@ -506,6 +520,21 @@ export default function MarginAnalysisPage() {
   // takes the newest batch of this beer, scales it to a 30 BBL batch ("whatever
   // is pulled from ekos, has to be scaled correctly before its put into fcb
   // data") and saves it as this brand's batch cost.
+  // Newest Ekos batch of this beer (same lookup as the button) — shown in the
+  // Batch cost pop-up.
+  async function loadEkosBatch(): Promise<EkosBatchCostRow | null> {
+    const brand = brands.find((b) => b.id === selectedBrandId);
+    if (!brand) return null;
+    const { data } = await supabase
+      .from("ekos_batch_costs")
+      .select("batch_title, product_name, start_date, yield_bbl, ingredient_cost, updated_at")
+      .order("start_date", { ascending: false, nullsFirst: false })
+      .order("updated_at", { ascending: false })
+      .limit(1000);
+    const test = ekosBatchTest(brand.name);
+    return ((data as EkosBatchCostRow[] | null) ?? []).find((r) => test.test(r.product_name ?? "") || test.test(r.batch_title)) ?? null;
+  }
+
   async function pullEkosCost() {
     newEkosCost.dismiss();
     if (!selectedBrandId || !userId) return;
@@ -608,13 +637,16 @@ export default function MarginAnalysisPage() {
     (selectedAnalysis ? packagesByAnalysis[selectedAnalysis.id] : undefined) ?? ({} as Record<PriceListPackageKey, MarginAnalysisPackage | undefined>);
 
   // Saved numbers for one package (what Reset goes back to).
+  // Labor = the brewing + packaging breakdown (Chad, 2026-12-09) unless the
+  // brand has its own labor saved on the Edit form.
+  const isCider = selectedBrand?.company === "Sonoma Cider";
   const costsFor = (k: PriceListPackageKey) => {
     const p = selectedPackages[k];
     const d = liveDefaults[k];
     return {
       batchCost: selectedAnalysis?.batch_cost ?? 0,
       packCost: p?.pack_cost ?? d.packCost,
-      labor: p?.labor ?? d.labor,
+      labor: p?.labor ?? laborForBatch(k, isCider),
       yieldAmt: p?.yield_amt ?? PKG_META[k].defaultYield,
     };
   };
@@ -633,16 +665,6 @@ export default function MarginAnalysisPage() {
     setTries((prev) => ({ ...prev, [k]: { ...(prev[k] ?? savedFor(k)), ...patch } }));
   }
 
-  function applyTargets() {
-    newTargets.dismiss();
-    if (!activeKey) return;
-    const ours = parseFloat(targets.ours);
-    const dist = parseFloat(targets.dist);
-    const store = parseFloat(targets.store);
-    if ([ours, dist, store].some((v) => !Number.isFinite(v) || v < 0 || v >= 100)) return;
-    const c = calcMargins(activeKey, costsFor(activeKey), 0, 0, 0);
-    setTry(activeKey, { ourPrice: priceForMargin(c.costPer, ours / 100), dist, store });
-  }
 
   const brandsByCompany = COMPANIES.map((co) => ({ co, list: brands.filter((b) => b.company === co) }));
   const noCompany = brands.filter((b) => !b.company || !COMPANIES.includes(b.company));
@@ -748,7 +770,10 @@ export default function MarginAnalysisPage() {
                         onClick={() => openBrand(b.id)}
                         className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
                       >
-                        <div className="font-semibold text-neutral-100">{b.name}</div>
+                        <div className="font-semibold text-neutral-100">
+                          {b.name}
+                          {analysis && brandPageNew && <NewBadge inline />}
+                        </div>
                         <div className="mt-1 text-xs text-neutral-500">
                           {analysis
                             ? `Updated ${new Date(analysis.updated_at).toLocaleDateString()}`
@@ -995,7 +1020,16 @@ export default function MarginAnalysisPage() {
               shelfNew={newShelfPrice.isNew}
               onShelfTouch={newShelfPrice.dismiss}
               ekos={{ busy: ekosBusy, isNew: newEkosCost.isNew, line: ekosLine, onPull: pullEkosCost }}
-              targets={targets}
+              details={{
+                isCider,
+                packOverride: selectedPackages[activeKey]?.pack_cost != null,
+                laborOverride: selectedPackages[activeKey]?.labor != null,
+                packagingPrices,
+                batchUpdated: selectedAnalysis.updated_at,
+                loadEkosBatch,
+                isNew: newCostDetails.isNew,
+                onOpen: newCostDetails.dismiss,
+              }}
               onPick={(k) => {
                 newTryNumbers.dismiss();
                 setSelectedPackageKey(k);
@@ -1010,9 +1044,7 @@ export default function MarginAnalysisPage() {
                   return next;
                 });
               }}
-              onTargets={(patch) => setTargets((p) => ({ ...p, ...patch }))}
               onTargetsTouch={newTargets.dismiss}
-              onApply={applyTargets}
             />
           )}
         </div>
@@ -1162,7 +1194,7 @@ export default function MarginAnalysisPage() {
                 packageKey={k}
                 pkg={draft.packages[k]}
                 batchCost={draft.batchCost}
-                liveDefaults={liveDefaults}
+                liveDefaults={formDefaults}
                 onChange={(field, value) => updatePackageDraft(k, field, value)}
               />
             ))}
@@ -1176,7 +1208,7 @@ export default function MarginAnalysisPage() {
                 packageKey={k}
                 pkg={draft.packages[k]}
                 batchCost={draft.batchCost}
-                liveDefaults={liveDefaults}
+                liveDefaults={formDefaults}
                 onChange={(field, value) => updatePackageDraft(k, field, value)}
               />
             ))}
@@ -1219,14 +1251,12 @@ function TryNumbersCard({
   shelfNew,
   onShelfTouch,
   ekos,
-  targets,
+  details,
   onPick,
   onTouch,
   onChange,
   onReset,
-  onTargets,
   onTargetsTouch,
-  onApply,
 }: {
   k: PriceListPackageKey;
   shownKeys: PriceListPackageKey[];
@@ -1241,22 +1271,28 @@ function TryNumbersCard({
   // (Chad, 2026-12-09: "lets move the pull latest batch cost from ekos down
   // into the try different numbers block").
   ekos: { busy: boolean; isNew: boolean; line: { ok: boolean; text: string } | null; onPull: () => void };
-  targets: { ours: string; dist: string; store: string };
+  // What the detail pop-ups need (Chad, 2026-12-09: "click on things and
+  // have a popup with the details, batch cost, packaging cost per case, labor").
+  details: {
+    isCider: boolean;
+    packOverride: boolean;
+    laborOverride: boolean;
+    packagingPrices: Record<string, number>;
+    batchUpdated: string;
+    loadEkosBatch: () => Promise<EkosBatchCostRow | null>;
+    isNew: boolean;
+    onOpen: () => void;
+  };
   onPick: (k: PriceListPackageKey) => void;
   onTouch: () => void;
   onChange: (patch: Partial<TryState>) => void;
   onReset: () => void;
-  onTargets: (patch: Partial<{ ours: string; dist: string; store: string }>) => void;
   onTargetsTouch: () => void;
-  onApply: () => void;
 }) {
   const m = PKG_META[k];
   const per = m.isKeg ? "keg" : "case";
   const c = calcMargins(k, costs, cur.ourPrice, cur.dist / 100, cur.store / 100);
   const priced = cur.ourPrice > 0;
-  const base = saved.ourPrice > 0 ? saved.ourPrice : Math.max(c.costPer * 1.4, 10);
-  const priceMin = Math.floor(Math.min(base * 0.5, cur.ourPrice || Infinity));
-  const priceMax = Math.ceil(Math.max(base * 1.6, cur.ourPrice));
   const tone = c.profitPer >= 0 ? "text-emerald-400" : "text-red-400";
 
   // "Shelf price you want" (2026-12-09, per Chad): typing a shelf price works
@@ -1266,10 +1302,6 @@ function TryNumbersCard({
   const [shelf, setShelf] = useState<{ k: PriceListPackageKey; text: string }>({ k, text: "" });
   const shelfText = shelf.k === k ? shelf.text : "";
   const setShelfText = (text: string) => setShelf({ k, text });
-  const change = (patch: Partial<TryState>) => {
-    setShelfText("");
-    onChange(patch);
-  };
   const onShelf = (text: string) => {
     setShelfText(text);
     const want = parseFloat(text);
@@ -1278,11 +1310,54 @@ function TryNumbersCard({
     onChange({ ourPrice });
   };
 
-  const fixedRow = (label: string, value: string) => (
-    <div className="flex items-baseline justify-between rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5">
-      <span className="text-sm text-neutral-300">{label}</span>
+  // "Set our price by" — our margin target OR the shelf price, one at a time
+  // (Chad, 2026-12-09: "its almost like an either or"). The price slider is
+  // gone; these are the only two ways to set our price here.
+  const [priceBy, setPriceBy] = useState<"margin" | "shelf">("margin");
+  const [target, setTarget] = useState<{ k: PriceListPackageKey; text: string }>({ k, text: "" });
+  const targetText = target.k === k ? target.text : "";
+  const onTarget = (text: string) => {
+    setTarget({ k, text });
+    const t = parseFloat(text);
+    if (!Number.isFinite(t) || t < 0 || t >= 100) return;
+    onChange({ ourPrice: priceForMargin(c.costPer, t / 100) });
+  };
+  const change = (patch: Partial<TryState>) => {
+    // Moving a margin slider keeps the shelf box honest: if the price came from
+    // a typed shelf price, clear it (the shelf price changes with the margins).
+    if (priceBy === "shelf") setShelfText("");
+    onChange(patch);
+  };
+
+  // Detail pop-ups.
+  const [detail, setDetail] = useState<"batch" | "pack" | "labor" | null>(null);
+  const [ekosBatch, setEkosBatch] = useState<{ loading: boolean; row: EkosBatchCostRow | null }>({ loading: false, row: null });
+  const openDetail = (which: "batch" | "pack" | "labor") => {
+    details.onOpen();
+    setDetail(which);
+    if (which === "batch") {
+      setEkosBatch({ loading: true, row: null });
+      details
+        .loadEkosBatch()
+        .then((row) => setEkosBatch({ loading: false, row }))
+        .catch(() => setEkosBatch({ loading: false, row: null }));
+    }
+  };
+  const yieldN = costs.yieldAmt > 0 ? costs.yieldAmt : m.defaultYield;
+
+  const fixedRow = (label: string, value: string, which: "batch" | "pack" | "labor") => (
+    <button
+      type="button"
+      onClick={() => openDetail(which)}
+      className="flex w-full items-baseline justify-between rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-left"
+    >
+      <span className="text-sm text-neutral-300">
+        {label}
+        <span className="ml-2 text-[11px] text-neutral-500">details ›</span>
+        {details.isNew && <NewBadge inline />}
+      </span>
       <span className="font-semibold tabular-nums text-neutral-50">{value}</span>
-    </div>
+    </button>
   );
 
   const slider = (
@@ -1340,24 +1415,6 @@ function TryNumbersCard({
     </div>
   );
 
-  const targetBox = (label: string, key: "ours" | "dist" | "store") => (
-    <div className="flex items-center justify-between gap-3 py-1.5">
-      <label className="text-sm text-neutral-300">{label}</label>
-      <div className="flex items-center gap-1.5">
-        <input
-          type="number"
-          step="0.5"
-          min="0"
-          max="99"
-          value={targets[key]}
-          onFocus={onTargetsTouch}
-          onChange={(e) => onTargets({ [key]: e.target.value })}
-          className="w-20 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-right text-sm text-neutral-100 focus:outline-none"
-        />
-        <span className="text-neutral-400">%</span>
-      </div>
-    </div>
-  );
 
   return (
     <div className="rounded-lg border border-neutral-800 bg-neutral-950 p-4">
@@ -1416,46 +1473,81 @@ function TryNumbersCard({
               {ekos.line.text}
             </div>
           )}
-          {fixedRow(`Batch cost (ingredients, ${STANDARD_BATCH_BBL} BBL batch)`, moneyRounded(costs.batchCost))}
-          {!m.isKeg && fixedRow("Packaging cost per case", money(costs.packCost))}
-          {fixedRow("Labor (whole batch)", moneyRounded(costs.labor))}
+          {fixedRow(`Batch cost (ingredients, ${STANDARD_BATCH_BBL} BBL batch)`, moneyRounded(costs.batchCost), "batch")}
+          {!m.isKeg && fixedRow("Packaging cost per case", money(costs.packCost), "pack")}
+          {fixedRow("Labor (whole batch)", money(costs.labor), "labor")}
           <div className={`${GROUP_LABEL} mt-2`}>Prices &amp; margins</div>
-          {slider(
-            `Our price to the distributor (per ${per})`,
-            cur.ourPrice,
-            saved.ourPrice,
-            priceMin,
-            priceMax,
-            0.05,
-            money,
-            (n) => change({ ourPrice: n })
-          )}
-          {slider("Distributor margin", cur.dist, saved.dist, 15, 40, 0.5, fmtPctN, (n) => change({ dist: n }))}
-          {slider("Store margin", cur.store, saved.store, 15, 45, 0.5, fmtPctN, (n) => change({ store: n }))}
           <div className="rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5">
-            <div className="flex items-center justify-between gap-3">
-              <label className="text-sm text-neutral-300">
-                Shelf price you want (per {SHELF_UNIT[k]})
-                {shelfNew && <NewBadge inline />}
-              </label>
-              <div className="flex items-center gap-1.5">
-                <span className="text-neutral-400">$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={shelfText}
-                  placeholder={priced ? c.shelfUnit.toFixed(2) : ""}
-                  onFocus={onShelfTouch}
-                  onChange={(e) => onShelf(e.target.value)}
-                  className="w-24 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-right text-sm text-neutral-100 focus:outline-none"
-                />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm text-neutral-300">
+                Set our price by
+                {(targetsNew || shelfNew) && <NewBadge inline />}
+              </span>
+              <div className="flex gap-1.5">
+                {(
+                  [
+                    ["margin", "Our margin target"],
+                    ["shelf", "Shelf price"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      onTargetsTouch();
+                      onShelfTouch();
+                      setPriceBy(key);
+                    }}
+                    className={`${PILL} ${priceBy === key ? PILL_ON : PILL_OFF}`}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="mt-1 text-[11px] text-neutral-500">
-              Our price to the distributor is worked out from it, keeping the distributor and store margins above.
+            <div className="mt-2.5 flex items-center justify-between gap-3">
+              <label className="text-sm text-neutral-300">
+                {priceBy === "margin" ? "Our margin you want" : `Shelf price you want (per ${SHELF_UNIT[k]})`}
+              </label>
+              <div className="flex items-center gap-1.5">
+                {priceBy === "shelf" && <span className="text-neutral-400">$</span>}
+                <input
+                  type="number"
+                  step={priceBy === "margin" ? "0.5" : "0.01"}
+                  min="0"
+                  value={priceBy === "margin" ? targetText : shelfText}
+                  placeholder={
+                    priced ? (priceBy === "margin" ? (c.ourMargin * 100).toFixed(1) : c.shelfUnit.toFixed(2)) : ""
+                  }
+                  onFocus={() => {
+                    onTargetsTouch();
+                    onShelfTouch();
+                  }}
+                  onChange={(e) => (priceBy === "margin" ? onTarget(e.target.value) : onShelf(e.target.value))}
+                  className="w-24 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-right text-sm text-neutral-100 focus:outline-none"
+                />
+                {priceBy === "margin" && <span className="text-neutral-400">%</span>}
+              </div>
+            </div>
+            <div className="mt-2 flex items-baseline justify-between border-t border-neutral-900 pt-2">
+              <span className="text-sm text-neutral-400">Our price to the distributor (per {per})</span>
+              <span
+                className={`font-semibold tabular-nums ${
+                  Math.abs(cur.ourPrice - saved.ourPrice) > 1e-9 ? "text-[color:var(--fcb-accent)]" : "text-neutral-50"
+                }`}
+              >
+                {priced ? money(cur.ourPrice) : "—"}
+              </span>
+            </div>
+            <div className="mt-0.5 text-[11px] text-neutral-500">
+              {priceBy === "margin"
+                ? "Worked out from our cost and the margin you want."
+                : "Worked out from the shelf price, keeping the distributor and store margins below."}{" "}
+              Saved: {money(saved.ourPrice)}
             </div>
           </div>
+          {slider("Distributor margin", cur.dist, saved.dist, 15, 40, 0.5, fmtPctN, (n) => change({ dist: n }))}
+          {slider("Store margin", cur.store, saved.store, 15, 45, 0.5, fmtPctN, (n) => change({ store: n }))}
         </div>
 
         <div className="flex flex-col gap-2">
@@ -1486,26 +1578,141 @@ function TryNumbersCard({
               true
             )}
           </div>
-
-          <div className={`${GROUP_LABEL} mt-2`}>
-            Margin targets
-            {targetsNew && <NewBadge inline />}
-          </div>
-          <div className="rounded-lg border border-neutral-800 bg-neutral-950 px-4 py-3">
-            {targetBox("FCB margin target", "ours")}
-            {targetBox("Distributor margin target", "dist")}
-            {targetBox("Store margin target", "store")}
-            <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onApply} className={`${PILL} ${PILL_ON}`}>
-                Set prices to hit these targets
-              </button>
-            </div>
-          </div>
         </div>
       </div>
+
+      {detail && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6" onClick={() => setDetail(null)}>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex w-full max-w-lg flex-col gap-3 rounded-xl border border-neutral-700 bg-neutral-950 p-5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-base font-semibold text-neutral-100">
+                  {detail === "batch" ? "Batch cost" : detail === "pack" ? "Packaging cost per case" : "Labor"}
+                </div>
+                <div className="text-xs text-neutral-500">
+                  {pkgName(k)} · {STANDARD_BATCH_BBL} BBL batch − {STANDARD_LOSS_BBL} BBL loss = {yieldN} {per}s
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetail(null)}
+                className="rounded-md border border-neutral-700 px-2.5 py-1 text-xs text-neutral-300 hover:bg-neutral-900"
+              >
+                Close
+              </button>
+            </div>
+
+            {detail === "batch" && (
+              <div className="flex flex-col gap-2 text-sm">
+                <DetailLine label={`Ingredients for a ${STANDARD_BATCH_BBL} BBL batch`} value={money(costs.batchCost)} strong />
+                <DetailLine label={`Per ${per}: ${money(costs.batchCost)} ÷ ${yieldN} ${per}s`} value={money(costs.batchCost / yieldN)} />
+                <DetailLine label="Saved on this brand" value={new Date(details.batchUpdated).toLocaleDateString()} />
+                <div className="mt-1 rounded-lg border border-neutral-800 bg-neutral-900/50 px-3 py-2 text-xs text-neutral-400">
+                  {ekosBatch.loading
+                    ? "Looking for the latest Ekos batch…"
+                    : ekosBatch.row
+                      ? (() => {
+                          const r = ekosBatch.row;
+                          const bbl = Number(r.yield_bbl);
+                          const cost = Number(r.ingredient_cost);
+                          return (
+                            <>
+                              Latest Ekos batch: <span className="text-neutral-200">{r.batch_title}</span>
+                              {r.product_name ? ` · ${r.product_name}` : ""}
+                              {r.start_date ? ` · brewed ${new Date(r.start_date + "T12:00:00").toLocaleDateString()}` : ""}
+                              <br />
+                              {bbl > 0
+                                ? `${bbl} BBL brewed at ${money(cost)} → scaled to a ${STANDARD_BATCH_BBL} BBL batch: ${money((cost * STANDARD_BATCH_BBL) / bbl)}`
+                                : `${money(cost)} (BBL brewed not shown in Ekos)`}
+                            </>
+                          );
+                        })()
+                      : "No Ekos batch of this beer found yet."}
+                </div>
+              </div>
+            )}
+
+            {detail === "pack" && (
+              <div className="flex flex-col gap-2 text-sm">
+                {details.packOverride ? (
+                  <DetailLine label="Saved on this brand (Edit form)" value={money(costs.packCost)} strong />
+                ) : (
+                  <>
+                    <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1.5 text-xs">
+                      <span className="text-neutral-500">Part</span>
+                      <span className="text-right text-neutral-500">Per case</span>
+                      <span className="text-right text-neutral-500">Each</span>
+                      <span className="text-right text-neutral-500">Cost</span>
+                      {Object.entries(PACKAGE_COMPOSITION[k] ?? {}).map(([part, qty]) => {
+                        const each = details.packagingPrices[part] ?? 0;
+                        return (
+                          <Fragment key={part}>
+                            <span className="text-neutral-300">{(PACKAGING_COMPONENT_LABELS[part] ?? part).replace(/ \(per .*\)$/, "")}</span>
+                            <span className="text-right tabular-nums text-neutral-300">{qty}</span>
+                            <span className="text-right tabular-nums text-neutral-300">{fmtEach(each)}</span>
+                            <span className="text-right tabular-nums text-neutral-100">{money(qty * each)}</span>
+                          </Fragment>
+                        );
+                      })}
+                    </div>
+                    <DetailLine label="Packaging per case" value={money(costs.packCost)} strong />
+                    <div className="text-[11px] text-neutral-500">Part prices come from Sales → Cost Per Case.</div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {detail === "labor" && (
+              <div className="flex flex-col gap-2 text-sm">
+                {details.laborOverride ? (
+                  <DetailLine label="Saved on this brand (Edit form)" value={money(costs.labor)} strong />
+                ) : (
+                  <>
+                    <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-x-4 gap-y-1.5 text-xs">
+                      <span className="text-neutral-500">Step</span>
+                      <span className="text-neutral-500">Who</span>
+                      <span className="text-right text-neutral-500">Hours</span>
+                      <span className="text-right text-neutral-500">Pay per hour</span>
+                      <span className="text-right text-neutral-500">Cost</span>
+                      {laborLines(k, details.isCider).map((l) => (
+                        <Fragment key={l.step}>
+                          <span className="text-neutral-300">{l.step}</span>
+                          <span className="text-neutral-400">{l.who}</span>
+                          <span className="text-right tabular-nums text-neutral-300">{l.hours}</span>
+                          <span className="text-right tabular-nums text-neutral-300">{l.rateLabel}</span>
+                          <span className="text-right tabular-nums text-neutral-100">{money(l.cost)}</span>
+                        </Fragment>
+                      ))}
+                    </div>
+                    <DetailLine label="Labor for the whole batch" value={money(costs.labor)} strong />
+                    <DetailLine label={`Per ${per}: ${money(costs.labor)} ÷ ${yieldN} ${per}s`} value={money(costs.labor / yieldN)} />
+                    <div className="text-[11px] text-neutral-500">
+                      Pay: John $25, Juan $25, Ruben $20 → $23.33 average. Wages only — no payroll taxes or cellar time.
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
+function DetailLine({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-t border-neutral-900 pt-2 first:border-t-0 first:pt-0">
+      <span className="text-neutral-400">{label}</span>
+      <span className={`tabular-nums ${strong ? "font-semibold text-neutral-50" : "text-neutral-200"}`}>{value}</span>
+    </div>
+  );
+}
+
+const fmtEach = (n: number) => (n < 1 ? `$${n.toFixed(3)}` : money(n));
 
 function BatchFormCard({
   packageKey,

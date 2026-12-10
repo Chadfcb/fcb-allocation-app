@@ -208,3 +208,59 @@ export function pkgName(key: PriceListPackageKey): string {
 // The current distributors shown in Margin Analysis's "What's posted now"
 // block, in column order (names match abc_price_postings.dist_prices keys).
 export const POSTING_DISTRIBUTORS = ["Matagrano", "Markstein", "Mussetter", "Valley Wide", "Superior", "Guardian"];
+
+// ---------------------------------------------------------------------------
+// Labor per 30 BBL batch (Chad, 2026-12-09 — claude/margin-labor-notes-2026-12-09.md).
+// Pay: John $25, Juan $25, Ruben $20 → average $23.33/hr. Brewing is one
+// person (John or Juan) at $25/hr: beer 9 hrs, cider 6 hrs. Canning: 1 person
+// 1 hr to set up the line, the crew of 3 empties the tank in 6 hrs, 1 person
+// 1 hr to break the line down. Kegging: 1 person, 8 hrs to empty the tank.
+// ---------------------------------------------------------------------------
+export const LABOR_PAY = { John: 25, Juan: 25, Ruben: 20 } as const;
+export const LABOR_AVG_RATE = (LABOR_PAY.John + LABOR_PAY.Juan + LABOR_PAY.Ruben) / 3;
+export const BREWER_RATE = 25;
+export const CANNING_CREW = 3;
+
+export interface LaborLine {
+  step: string;
+  who: string;
+  hours: number;
+  rateLabel: string;
+  cost: number;
+}
+
+export function laborLines(key: PriceListPackageKey, isCider: boolean): LaborLine[] {
+  const avg = LABOR_AVG_RATE;
+  const avgLabel = `${fmtDollar(avg)} avg`;
+  const brewHours = isCider ? 6 : 9;
+  const lines: LaborLine[] = [
+    {
+      step: isCider ? "Make the cider" : "Brew the beer",
+      who: "John or Juan",
+      hours: brewHours,
+      rateLabel: fmtDollar(BREWER_RATE),
+      cost: brewHours * BREWER_RATE,
+    },
+  ];
+  if (PKG_META[key].isKeg) {
+    lines.push({ step: "Keg — empty the tank", who: "1 person", hours: 8, rateLabel: avgLabel, cost: 8 * avg });
+  } else {
+    const crewRate = CANNING_CREW * avg;
+    lines.push(
+      { step: "Set up the canning line", who: "1 person", hours: 1, rateLabel: avgLabel, cost: avg },
+      {
+        step: "Can — empty the tank",
+        who: `crew of ${CANNING_CREW}`,
+        hours: 6,
+        rateLabel: `${fmtDollar(crewRate)} (${avgLabel})`,
+        cost: 6 * crewRate,
+      },
+      { step: "Break down the canning line", who: "1 person", hours: 1, rateLabel: avgLabel, cost: avg }
+    );
+  }
+  return lines;
+}
+
+export function laborForBatch(key: PriceListPackageKey, isCider: boolean): number {
+  return laborLines(key, isCider).reduce((sum, l) => sum + l.cost, 0);
+}

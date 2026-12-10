@@ -51,36 +51,49 @@ export const NEW_FEATURES: NewFeature[] = [
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: What's posted now (our CA ABC posted price, each distributor's price to stores, margins)",
     added: "2026-12-09",
+    inside: "brand",
   },
   {
     id: "feature:margin-by-package",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Margins by package table (our / distributor / store margins, shelf price)",
     added: "2026-12-09",
+    inside: "brand",
   },
   {
     id: "feature:margin-try-numbers",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Try different numbers sliders (our price, distributor margin, store margin)",
     added: "2026-12-09",
+    inside: "brand",
   },
   {
     id: "feature:margin-targets",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Margin targets + Set prices to hit these targets",
     added: "2026-12-09",
+    inside: "brand",
+  },
+  {
+    id: "feature:margin-cost-details",
+    page: "/sales/margin-analysis",
+    label: "Margin Analysis brand page: click Batch cost, Packaging cost per case or Labor for the details",
+    added: "2026-12-09",
+    inside: "brand",
   },
   {
     id: "feature:margin-shelf-price",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Shelf price you want (works back to our price to the distributor)",
     added: "2026-12-09",
+    inside: "brand",
   },
   {
     id: "feature:margin-ekos-cost",
     page: "/sales/margin-analysis",
     label: "Margin Analysis brand page: Pull latest batch cost from Ekos (scaled to a 30 BBL batch)",
     added: "2026-12-09",
+    inside: "brand",
   },
   {
     // Email Studio → Sent: click the Unsubscribed count to see who (2026-12-08, per Chad).
@@ -588,6 +601,14 @@ export function featureIdsOnPage(page: string): string[] {
 /** Flagged features under one tab of a page (optionally only those inside, e.g., "designer"). */
 export function featureIdsOnTab(page: string, tab: string, inside?: string): string[] {
   return NEW_FEATURES.filter((f) => f.page === page && f.tab === tab && (!inside || f.inside === inside)).map((f) => f.id);
+}
+
+// Features that live inside something opened from a page with no tabs (e.g.
+// "brand" = a Margin Analysis brand page, opened from the brand cards), so the
+// thing that opens it can show New! too (Chad, 2026-12-09: "you ahve put a new
+// tag, with nowhere for anyone to know where the new thing is").
+export function featureIdsInside(page: string, inside: string): string[] {
+  return NEW_FEATURES.filter((f) => f.page === page && f.inside === inside).map((f) => f.id);
 }
 
 export function isFlaggedFeature(id: string): boolean {
