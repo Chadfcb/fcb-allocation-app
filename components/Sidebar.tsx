@@ -102,6 +102,8 @@ const NEW_SIDEBAR_IDS: string[] = [
   ...batchYieldLinks().map((l) => l.href),
   // Proposed Price Changes (2026-12-10) — Analytics → Margin Analysis → Proposed Price Changes.
   "/sales/margin-analysis/proposed-price-changes",
+  // ABC Price Changes (2026-12-11) — Analytics → Margin Analysis → ABC Price Changes.
+  "/sales/margin-analysis/abc-price-changes",
   // Age Check (2026-10-30) — website 21+ check editor. Under Marketing since 2026-12-09 (was Admin).
   "/admin/age-check",
   // Oobli and Ugly Fresca — new brands added under Labels (2026-09-05),

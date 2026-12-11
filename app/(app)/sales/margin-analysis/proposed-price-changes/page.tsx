@@ -6,7 +6,10 @@
 // = what's saved in Margin Analysis today; PROPOSED PRICING CHANGES = one shelf
 // price box per can size, every product in that size moves to it.
 // Plan + every change Chad asked for: claude/proposed-margin-changes-plan.md.
-// Nothing on this page is saved — it reads Margin Analysis, it never changes it.
+// It reads Margin Analysis, it never changes it. The shelf price boxes are kept
+// (saved + shared live, 2026-12-11, per Chad: "needs to keep whatever price we
+// put in there, so it cannot change when the page reloads") — margin_shelf_prices,
+// page "proposed", via lib/marginShelfPrices.ts.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -19,6 +22,7 @@ import type {
 } from "@/lib/types/db";
 import { PKG_META, calcMargins, fmtDollar, laborForBatch } from "@/lib/marginAnalysis";
 import { calcPackagingCost } from "@/lib/costPerCase";
+import { useSharedShelfPrices } from "@/lib/marginShelfPrices";
 
 // Margins taken after us (Chad, 2026-12-10): the distributor (PTR) 28%, the store (PTC) 32.5%.
 const PTR_MARGIN = 0.28;
@@ -81,10 +85,21 @@ export default function ProposedPriceChangesPage() {
   const supabase = useMemo(() => createClient(), []);
   const [loading, setLoading] = useState(true);
   const [rowsByKey, setRowsByKey] = useState<Record<CanKey, Row[]>>({ "6pk": [], "4pack": [], single: [] });
-  // The shelf price box above each can size's Proposed shelf price column.
-  const [line, setLine] = useState<Record<CanKey, string>>({ "6pk": "12.99", "4pack": "16.99", single: "3.99" });
-  // Own shelf price boxes (Nectarine), by row id.
-  const [own, setOwn] = useState<Record<string, string>>({});
+  // Starting prices for own shelf price boxes (Nectarine), by box key "own:<row id>".
+  const [ownStarts, setOwnStarts] = useState<Record<string, string>>({});
+  // Shelf price boxes — the one above each can size's Proposed shelf price
+  // column (key = can size) and the own boxes. Saved + shared live.
+  const shelfDefaults = useMemo(
+    () => ({ "6pk": "12.99", "4pack": "16.99", single: "3.99", ...ownStarts }),
+    [ownStarts],
+  );
+  const shelf = useSharedShelfPrices(supabase, "proposed", shelfDefaults);
+  // Own boxes by row id, for the blocks below.
+  const own = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(shelf.values)) if (k.startsWith("own:")) out[k.slice(4)] = v;
+    return out;
+  }, [shelf.values]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -142,11 +157,11 @@ export default function ProposedPriceChangesPage() {
               : null,
           ownStart: ownRule ? ownRule.start : null,
         });
-        if (ownRule) ownStarts[id] = ownRule.start.toFixed(2);
+        if (ownRule) ownStarts[`own:${id}`] = ownRule.start.toFixed(2);
       }
     }
     setRowsByKey(out);
-    setOwn((prev) => ({ ...ownStarts, ...prev }));
+    setOwnStarts(ownStarts);
     setLoading(false);
   }, [supabase]);
 
@@ -158,7 +173,7 @@ export default function ProposedPriceChangesPage() {
   return (
     <div className="flex flex-col space-y-5">
       <h1 className="text-lg font-semibold text-neutral-100">Proposed Price Changes</h1>
-      {loading ? (
+      {loading || !shelf.ready ? (
         <p className="text-sm text-neutral-500">Loading…</p>
       ) : (
         SIZES.map((size) => (
@@ -167,10 +182,10 @@ export default function ProposedPriceChangesPage() {
             sizeKey={size.key}
             title={size.title}
             rows={rowsByKey[size.key]}
-            lineValue={line[size.key]}
-            onLine={(v) => setLine((prev) => ({ ...prev, [size.key]: v }))}
+            lineValue={shelf.values[size.key] ?? ""}
+            onLine={(v) => shelf.setValue(size.key, v)}
             own={own}
-            onOwn={(id, v) => setOwn((prev) => ({ ...prev, [id]: v }))}
+            onOwn={(id, v) => shelf.setValue(`own:${id}`, v)}
           />
         ))
       )}
