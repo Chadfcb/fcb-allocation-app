@@ -40,7 +40,7 @@
 // feature shipped. Once something's been out for a while, just delete its
 // id from the list below — no need to keep it around forever.
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Role } from "@/lib/types/db";
@@ -1072,6 +1072,25 @@ export default function Sidebar({
   // Sales holds its own links plus Distributors, POS and UPC's (2026-10-28).
   const showSalesSection =
     visibleSales.length > 0 || visibleDistributors.length > 0 || visiblePos.length > 0 || showUpcTree || visibleVipCodes.length > 0;
+  // Totals for closed headers (2026-12-11, per Chad: everything opens closed,
+  // so the red/green numbers also show on the main category names — "so we
+  // can follow the path"). A closed header or sub-category shows the total of
+  // the numbers inside it; opening it hides the total and the numbers show on
+  // the rows inside. Only counts this person can already see are added.
+  // Analytics and Admin have no numbers inside today, so they show none.
+  const distRepliesTotal = visibleDistributors.reduce((t, l) => t + distReplyCount(l.label), 0);
+  const mainRedTotal = (can("chains_dashboard") ? chainNew : 0) + (canSeeTanks ? tankOverdue : 0);
+  const departmentsRedTotal =
+    (showSalesSection ? distRepliesTotal : 0) + (showMarketing && showStudioReplies ? replyCounts.total : 0);
+  const headerTotal = (n: number) =>
+    n > 0 ? (
+      <span
+        className="inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold leading-5 text-white"
+        title={`${n} item${n === 1 ? "" : "s"} waiting inside`}
+      >
+        {n}
+      </span>
+    ) : null;
   const showErnie = can(ERNIE_SECTION);
   const showTasks = can("tasks");
   const showAuditLog = can("audit_log");
@@ -1137,8 +1156,9 @@ export default function Sidebar({
     visibleCalendars.length > 0;
 
   // Right side of a parent row: its New! tag (if any) + the open/closed arrow.
-  const parentRight = (isNew: boolean, open: boolean) => (
+  const parentRight = (isNew: boolean, open: boolean, count?: ReactNode) => (
     <span className="ml-auto flex items-center gap-2">
+      {count}
       {isNew && <NewBadge inline />}
       <IconChevron open={open} />
     </span>
@@ -1256,7 +1276,10 @@ export default function Sidebar({
             <div className="flex flex-col gap-1.5">
               <button type="button" onClick={() => setMainOpen((v) => !v)} className="fcb-nav-label">
                 <span>Main</span>
-                <IconChevron open={mainOpen} small />
+                <span className="flex items-center gap-2">
+                  {!mainOpen && headerTotal(mainRedTotal)}
+                  <IconChevron open={mainOpen} small />
+                </span>
               </button>
               {mainOpen && (
                 <>
@@ -1361,7 +1384,10 @@ export default function Sidebar({
             <div className="flex flex-col gap-1.5">
               <button type="button" onClick={() => setDepartmentsOpen((v) => !v)} className="fcb-nav-label">
                 <span>Departments</span>
-                <IconChevron open={departmentsOpen} small />
+                <span className="flex items-center gap-2">
+                  {!departmentsOpen && headerTotal(departmentsRedTotal)}
+                  <IconChevron open={departmentsOpen} small />
+                </span>
               </button>
               {departmentsOpen && (
                 <>
@@ -1447,7 +1473,11 @@ export default function Sidebar({
                       >
                         <IconCart />
                         Sales
-                        {parentRight(sectionShowsNew("section:sales", salesDescendantIds), salesExpanded)}
+                        {parentRight(
+                          sectionShowsNew("section:sales", salesDescendantIds),
+                          salesExpanded,
+                          !salesExpanded && headerTotal(distRepliesTotal),
+                        )}
                       </button>
                       {salesExpanded && (
                         <div className="fcb-nav-sub-group">
@@ -1468,7 +1498,7 @@ export default function Sidebar({
                                 className="fcb-nav-sub is-parent"
                               >
                                 Distributors
-                                {replyBadge(visibleDistributors.reduce((t, l) => t + distReplyCount(l.label), 0))}
+                                {!posTreeExpanded["distributors"] && replyBadge(distRepliesTotal)}
                                 {parentRight(
                                   sectionShowsNew("section:distributors", visibleDistributors.map((link) => link.href)),
                                   !!posTreeExpanded["distributors"],
