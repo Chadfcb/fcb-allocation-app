@@ -21,7 +21,16 @@ const LAST_ACTIVE_UPDATE_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 // auth "last sign in" only updates on a fresh login, not on every visit,
 // since sessions stay signed in via a silently-refreshed token — added
 // 2026-09-05 per Chad, after that showed every user as August.
-export async function getProfile(): Promise<ProfileWithSections | null> {
+//
+// trackActivity: false = don't touch last_active_at. Used by background
+// checks the browser makes on its own (e.g. the sidebar's red Tanks number,
+// every 5 minutes), so a tab left open doesn't keep someone's "Last active"
+// fresh. Added 2026-12-14, per Chad: Art kept showing as active a few
+// minutes before Chad every time, because his open tab's sidebar check-in
+// was counting as activity.
+export async function getProfile(
+  { trackActivity = true }: { trackActivity?: boolean } = {},
+): Promise<ProfileWithSections | null> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -44,7 +53,7 @@ export async function getProfile(): Promise<ProfileWithSections | null> {
   const sections = profile.is_super_admin ? [] : await getUserSections(supabase, user.id);
 
   const lastActive = profile.last_active_at ? new Date(profile.last_active_at).getTime() : 0;
-  if (Date.now() - lastActive > LAST_ACTIVE_UPDATE_INTERVAL_MS) {
+  if (trackActivity && Date.now() - lastActive > LAST_ACTIVE_UPDATE_INTERVAL_MS) {
     const nowIso = new Date().toISOString();
     // Fire-and-forget-ish: awaited so it isn't dropped mid-request, but not
     // allowed to fail the page load if it errors for some reason.

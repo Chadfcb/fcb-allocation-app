@@ -11,7 +11,9 @@ import { countOverdueTankTasks, type TankTask } from "@/lib/tankOverdue";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const profile = await getProfile();
+  // Background check (every 5 min + window focus) -- not a real visit, so it
+  // doesn't update the person's "Last active" time (2026-12-14).
+  const profile = await getProfile({ trackActivity: false });
   if (!profile || !hasSection(profile.role, profile.sections, "tanks", profile.is_super_admin)) {
     return NextResponse.json({ count: 0 });
   }
