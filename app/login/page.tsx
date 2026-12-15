@@ -29,7 +29,11 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/dashboard");
+    // Claude connector (2026-12-15): someone sent here from the "Allow
+    // Claude" page goes straight back to it after signing in. Only that page
+    // is honored — every other sign-in still lands on the Dashboard.
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    router.push(next.startsWith("/connect-claude?") ? next : "/dashboard");
     router.refresh();
   }
 

@@ -60,11 +60,17 @@ export async function proxy(request: NextRequest) {
 // our websites to anyone. It only shows public info (beer_finder_public()).
 // Its can pictures load from Supabase's public storage, not through here.
 //
+// Claude connector (added 2026-12-15): /api/mcp (Claude's lookups — the
+// route checks Claude's own sign-in token itself and runs as that person),
+// its sign-in addresses under /.well-known/, and the /connect-claude "Allow"
+// page (it checks the FCB-Data login itself and sends a signed-out person
+// to /login with a way back, which this proxy's redirect would lose).
+//
 // Any other route under /api/cron/* or /api/slack/* added later gets the
 // same exemption; every other route (pages and the rest of /api/*) is
 // untouched and still requires a real login exactly as before.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|api/cron|api/slack|api/google-calendar/hook|api/twilio|api/sms-signup|api/email-studio/worker|api/email/|email/unsubscribe|api/age-check|api/sheets/|privacy$|privacy/|beer-finder$|terms$|terms/|sms-signup$|sms-signup/|text-join$|text-join/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/cron|api/slack|api/google-calendar/hook|api/twilio|api/sms-signup|api/email-studio/worker|api/email/|email/unsubscribe|api/age-check|api/sheets/|api/mcp|\\.well-known/|connect-claude|privacy$|privacy/|beer-finder$|terms$|terms/|sms-signup$|sms-signup/|text-join$|text-join/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };
