@@ -75,9 +75,29 @@
   --hl-line: color-mix(in srgb, var(--fcb-accent) 30%, transparent);
   --hl-glow: color-mix(in srgb, var(--fcb-accent) 12%, transparent);
   /* the faint hue on every card */
-  --card-hue-a: color-mix(in srgb, var(--fcb-accent) 10%, transparent);
-  --card-hue-b: color-mix(in srgb, var(--fcb-accent) 3.1%, transparent);
+  /* Facelift 2 test round 2 (2026-12-21, Chad: "i want them to have the hue
+     in the back ground, same with the cards, looks like you took that away"):
+     card hue doubled and kept all the way down (was 10% → 3.1% at 35%). */
+  --card-hue-a: color-mix(in srgb, var(--fcb-accent) 20%, transparent);
+  --card-hue-b: color-mix(in srgb, var(--fcb-accent) 9%, transparent);
+  --card-hue-c: color-mix(in srgb, var(--fcb-accent) 4%, transparent);
   --card-line: color-mix(in srgb, var(--fcb-accent) 16%, transparent);
+  /* Facelift 2 (2026-12-21): colors of the slanted tech buttons (section 5).
+     These are the GREEN values, built from the accent and toned down (Chad,
+     on the green preview: "the buttons are too bright in the areas where you
+     are trying to show light"). The header's Blue / Green switch replaces
+     them with the blue set (techColorVars in lib/appearance.ts). */
+  --tb-hi: color-mix(in srgb, var(--fcb-accent) 82%, #000000);
+  --tb-top: color-mix(in srgb, var(--fcb-accent) 60%, #000000);
+  --tb-bot: color-mix(in srgb, var(--fcb-accent) 36%, #000000);
+  --tb-l1: color-mix(in srgb, var(--fcb-accent) 26%, #000000);
+  --tb-l2: color-mix(in srgb, var(--fcb-accent) 18%, #000000);
+  --tb-l3: color-mix(in srgb, var(--fcb-accent) 10%, #000000);
+  --tb-line: color-mix(in srgb, color-mix(in srgb, var(--fcb-accent) 55%, #ffffff) 65%, transparent);
+  --tb-shine: 0.1;
+  --tb-glow: 22%;
+  /* glowing corner brackets on every card */
+  --hud: color-mix(in srgb, var(--fcb-accent) 80%, #ffffff);
 }
 
 body {
@@ -87,23 +107,55 @@ body {
 }
 
 /* 2. Font + page background (signed-in pages). The Customize "font" choice
-   still overrides this (its rule comes later). */
+   still overrides this (its rule comes later).
+   Facelift 2 (2026-12-21, per Chad: "a modern sleek tech style upgrade"):
+   Oxanium for everything (Chad: "lets go with option #3"), and a tech
+   background — faint screen lines, the accent glow top-right and
+   bottom-left, a faint dot grid, and a glowing grid "floor" fading up from
+   the bottom of the screen. All built from the accent, so it follows the
+   Blue / Green switch. (Plus Jakarta Sans was the font 2026-10-03 → 12-21.) */
 .site-theme {
-  font-family: var(--font-jakarta), Arial, Helvetica, sans-serif;
+  font-family: var(--font-oxanium), var(--font-jakarta), Arial, Helvetica, sans-serif;
   font-variant-numeric: tabular-nums;
   background-color: var(--color-black);
   background-image:
-    radial-gradient(900px 520px at 75% -10%, color-mix(in srgb, var(--fcb-accent) 10%, transparent), transparent 70%),
-    radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--fcb-accent) 6%, transparent), transparent 70%);
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.016) 0 1px, transparent 1px 3px),
+    radial-gradient(900px 520px at 75% -10%, color-mix(in srgb, var(--fcb-accent) 14%, transparent), transparent 70%),
+    radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--fcb-accent) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--color-black), transparent),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--fcb-accent) 14%, transparent) 0 1px, transparent 1px 56px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--fcb-accent) 14%, transparent) 0 1px, transparent 1px 36px),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--fcb-accent) 12%, transparent) 1px, transparent 1.6px);
+  background-size: auto, auto, auto, 100% 240px, 100% 240px, 100% 240px, 26px 26px;
+  background-position: 0 0, 0 0, 0 0, left bottom, left bottom, left bottom, 0 0;
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: fixed;
 }
 
 /* 3. Cards — every panel/table box (rounded + border-neutral-800) becomes a
    rounded card with the faint green hue fading from its top-left corner. */
 .site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800 {
-  border-radius: 20px;
+  border-radius: 6px;
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.site-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, a, .bg-white, .rounded-tl-sm):not(button:not(.fcb-card-button)),
+.site-theme :is(.rounded-lg, .rounded-xl, .rounded-2xl)[class~="border"].bg-neutral-950:is(.border-neutral-700, .fixed *):not(input, select, textarea, button, a),
+.site-theme :is(.rounded-lg, .rounded-xl)[class*="border-[#6abc46]/"]:is(.bg-neutral-950, [class*="bg-neutral-900/60"]):not(input, select, textarea, button, a) {
+  /* Facelift 2 (2026-12-21): sharper corners (6px) and glowing HUD corner
+     brackets — drawn as background layers, so nothing inside the card moves. */
+  border-radius: 6px;
+  border-color: var(--card-line);
+  background-image:
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
+    linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
+  background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, auto;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom, 0 0;
+  background-repeat: no-repeat;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -112,17 +164,27 @@ body {
    light top edge, dark bottom edge, soft shadow underneath. Panels INSIDE a
    card (tiles, list boxes) are set slightly into the card instead, so the
    layers read clearly. */
-.site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800:not(input, select, textarea, button, a) {
+.site-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, a, .bg-white, .rounded-tl-sm):not(button:not(.fcb-card-button)),
+.site-theme :is(.rounded-lg, .rounded-xl, .rounded-2xl)[class~="border"].bg-neutral-950:is(.border-neutral-700, .fixed *):not(input, select, textarea, button, a),
+.site-theme :is(.rounded-lg, .rounded-xl)[class*="border-[#6abc46]/"]:is(.bg-neutral-950, [class*="bg-neutral-900/60"]):not(input, select, textarea, button, a) {
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 color-mix(in srgb, var(--fcb-accent) 45%, transparent),
     inset 1px 0 0 rgba(255, 255, 255, 0.04),
     inset 0 -4px 0 rgba(0, 0, 0, 0.5),
     0 4px 0 rgba(0, 0, 0, 0.75),
     0 8px 0 -2px rgba(0, 0, 0, 0.5),
-    0 28px 52px -8px rgba(0, 0, 0, 0.9),
-    0 10px 20px rgba(0, 0, 0, 0.5);
+    /* The soft shadow is in the site's color and stays tight, so it doesn't
+       spill onto the next block (Chad, 2026-12-21). Light Customize themes
+       keep the big soft black one (--card-drop-*, lib/appearance.ts). */
+    var(--card-drop-far, 0 9px 7px -3px color-mix(in srgb, var(--fcb-accent) 22%, transparent)),
+    var(--card-drop-near, 0 0 0 transparent);
 }
-.site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800 :is(.rounded-lg, .rounded-xl).border-neutral-800:not(input, select, textarea, button, a) {
+.site-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800 :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white, .fixed *),
+.site-theme :is(.rounded-lg, .rounded-xl, .rounded-2xl).bg-neutral-950:is(.border-neutral-700, .fixed *) :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white) {
+  /* Facelift 2: corner brackets on the outer card only. */
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
+  background-size: auto;
+  background-position: 0 0;
   /* Panels inside a card are set into the card (Chad liked this, 2026-10-29).
      Typing boxes are set in too, but as a much darker well with a crisp edge
      and a green ring while typing — so the two never look the same. */
@@ -131,6 +193,24 @@ body {
     inset 0 2px 3px rgba(0, 0, 0, 0.6),
     inset 0 -1px 0 rgba(255, 255, 255, 0.08),
     0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* 3c. Card-buttons (test round 4): a whole card you click, like the brands on
+   Margin Analysis. The full card look; lifts and lights up under the mouse. */
+.site-theme main button.fcb-card-button {
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.site-theme main button.fcb-card-button:hover {
+  transform: translateY(-3px);
+  filter: brightness(1.2);
+}
+.site-theme main button.fcb-card-button:active {
+  transform: translateY(1px);
+}
+/* Group headings sit above the shadow of the cards in the group before. */
+.site-theme main .fcb-group-heading {
+  position: relative;
+  z-index: 1;
 }
 
 /* Typing boxes (inputs, dropdowns, text areas) — set down into the card: a
@@ -159,98 +239,240 @@ body {
     0 0 0 3px color-mix(in srgb, var(--fcb-accent) 18%, transparent);
 }
 
-/* 4. Buttons and inputs — pill shaped, like the reference's top bar. */
-.site-theme :is(button, a).rounded-md.border,
+/* 4. Typing boxes — sharp tech corners (facelift 2, 2026-12-21; were pills). */
 .site-theme :is(input, select).rounded-md,
 .site-theme :is(input, select).rounded {
-  border-radius: 999px;
+  border-radius: 6px;
+}
+/* Search boxes and filters that were still rounded (found in the page-by-page
+   check, test round 4). Ernie's own chat boxes are left alone. */
+.site-theme main :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):is(.rounded-full, .rounded-lg, .rounded-xl, .rounded-2xl):not([class*="--e-"]) {
+  border-radius: 6px;
+}
+/* The button sitting inside a big search box, and the dashed drop boxes. */
+.site-theme main button[class~="rounded-[9px]"],
+.site-theme main button.border-dashed.rounded-xl {
+  border-radius: 5px;
 }
 .site-theme textarea.rounded-md {
-  border-radius: 14px;
+  border-radius: 8px;
+}
+.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):disabled {
+  border-radius: 4px;
 }
 
-/* 5. The main call-to-action buttons (white "Go to Inventory & Allocation"
-   style) use the sidebar's green highlight instead of a solid white block. */
-.site-theme main :is(a, button).bg-white {
-  border-radius: 999px;
+/* 5. Buttons — the slanted "6C" tech button (facelift 2, 2026-12-21). Chad
+   picked it from the previews ("6c looks the best"), then: "it needs to have
+   more depth ... the button isnt lifting out of the background enough" and
+   "when a button is clicked, it needs to depress into its self, so we can
+   clearly see that button is the one selected", then "maybe like a
+   green/blue hue that moving inside the button from left to right on a loop".
+   Replaces the 2026-10 pill buttons (rounded is out: "i dont want rounded
+   anymore").
+   Test-site round 1 (2026-12-21 11:00): the sharp points at the top-right
+   and bottom-left are cut off ("lets remove the point"), and a selected
+   button turns HOT WHITE with dark letters (Chad picked option 1 of the
+   "Selected button colors" preview: "when a putton is selected, id also like
+   it to change color somehow, there isnt enough of a change").
+
+   Which buttons: every bordered button/link-button (pills, Export, page
+   buttons, header buttons), the solid call-to-action buttons (bg-white in
+   pages, bg-brand) and the sidebar's Ernie AI button. Color swatches (inline
+   background color) and disabled buttons are left alone. RESTYLE ONLY — same
+   buttons, same wording; the text shows in capitals.
+
+   How: the button's own box stays a plain rectangle, so the words stay
+   straight. ::before is the slanted outline and ::after the slanted face
+   (speed lines, light, color) — both cut to the --tb-shape outline. The thick
+   edge underneath, the shadow and the glow are drop-shadows on the button,
+   so they follow the cut shape. Lifts on hover, presses on click. A SELECTED
+   button (picked tab / pill / period, current Ernie page) sits pressed down
+   into itself, hot white, with a glow sweeping left to right inside it. Tiny
+   square icon buttons stay square. Red / amber buttons (delete, warnings)
+   keep their color as red / amber lit faces. */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) {
+  --tb-shape: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 10px) 100%, 6px 100%, 1.7px calc(100% - 7px));
+  /* Thick edge, shadow and glow (test round 4: these were 10 stacked
+     filters, which made page changes stutter). The thick edge is drawn by
+     ::before; only the soft shadow and the glow are still filters, because
+     they have to follow the slanted shape. */
+  --tb-deep: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 8px), 6px calc(100% + 8px), 1.7px calc(100% + 1px), 1.7px calc(100% - 7px));
+  --tb-cut: 1;
+  /* The shadow is the button's own color (Chad, 2026-12-21: black can't be
+     seen on the dark page) and stays TIGHT under the button: "the hue behind
+     buttons is still too much, its bleeding into other blocks and buttons".
+     Light Customize themes keep the soft black one (--tb-shadow-light,
+     lib/appearance.ts), where he likes it. */
+  --tb-shadow: var(--tb-shadow-light, drop-shadow(0 3px 3px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 26%, transparent)));
+  isolation: isolate;
+  border-color: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  filter: var(--tb-shadow);
+  transition: transform 0.09s ease;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):where(:not(.absolute, .fixed, .sticky)) {
+  position: relative;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)) {
+  /* One standard size everywhere (test round 2, Chad: "buttons need s
+     standard size across the entire app, i dont want these big ones"). */
+  display: inline-flex;
+  align-items: center;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 18px 0 40px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is([class*="red-"], [class*="rose-"]) {
+  --tb-hi: #ff7a7a;
+  --tb-top: #a3302f;
+  --tb-bot: #621b1b;
+  --tb-l1: #4a1414;
+  --tb-l2: #350e0e;
+  --tb-l3: #210808;
+  --tb-line: rgba(255, 215, 215, 0.7);
+  --tb-glow-color: #ff5a5a;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is([class*="amber-"], [class*="orange-"], [class*="yellow-"]) {
+  --tb-hi: #ffc266;
+  --tb-top: #a8650f;
+  --tb-bot: #6a3d06;
+  --tb-l1: #4d2c05;
+  --tb-l2: #371f03;
+  --tb-l3: #221302;
+  --tb-line: rgba(255, 230, 190, 0.7);
+  --tb-glow-color: #ff9900;
+}
+/* the slanted outline */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  clip-path: var(--tb-deep);
+  /* The outline color, except the thin slivers at the right and bottom-left
+     that belong to the thick edge. The 8px edge below the button is a border
+     image, so it never makes a list or table scroll. */
+  background:
+    linear-gradient(106deg, transparent calc(100% - 9.6px * var(--tb-cut)), var(--tb-l1) calc(100% - 9.6px * var(--tb-cut))),
+    linear-gradient(58.5deg, var(--tb-l1) calc(5.1px * var(--tb-cut)), transparent calc(5.1px * var(--tb-cut))),
+    var(--tb-hi);
+  border-image: linear-gradient(0deg, var(--tb-l3) 2px, var(--tb-l2) 2px 5px, var(--tb-l1) 5px 8px, transparent 8px) 0 fill / 0 / 0 0 8px 0;
+}
+/* the slanted face: speed lines, top light, color */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid)::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--tb-shape);
+  background:
+    linear-gradient(104deg, transparent 0 10px, var(--tb-line) 10px 13px, transparent 13px 17px, color-mix(in srgb, var(--tb-line) 60%, transparent) 17px 19px, transparent 19px 23px, color-mix(in srgb, var(--tb-line) 35%, transparent) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
+    linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), rgb(255 255 255 / calc(var(--tb-shine) * 0.2)) 48%, transparent 52%, rgb(0 0 0 / 0.18)),
+    linear-gradient(180deg, var(--tb-top), var(--tb-bot));
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):hover {
+  transform: translateY(-2px);
+  filter: var(--tb-shadow) brightness(1.12);
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):active {
+  transform: translateY(4px);
+}
+/* Tiny square icon buttons (« collapse, ×, arrows): square, no speed lines. */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10) {
+  --tb-shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  --tb-deep: polygon(0 0, 100% 0, 100% calc(100% + 8px), 0 calc(100% + 8px));
+  --tb-cut: 0;
+  letter-spacing: 0;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)::after {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), transparent 52%),
+    linear-gradient(180deg, var(--tb-top), var(--tb-bot));
+}
+/* Selected: pressed down into itself, DIMMED WHITE with dark letters (Chad,
+   2026-12-21: the hot white was "way too bright white in color" → picked
+   option B). The line of color inside slides left and right and turns around
+   when it reaches the button's wall ("it should change direction as it hits
+   its buttons wall"). */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
+  transform: translateY(5px);
+  --tb-shadow: drop-shadow(0 0 3px rgb(255 255 255 / 0.18));
+  color: #06121a !important;
+  text-shadow: none;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
+  clip-path: var(--tb-shape);
+  background: #c3ccc8;
+  border-image: none;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
+    linear-gradient(104deg, transparent 0 10px, rgb(0 0 0 / 0.45) 10px 13px, transparent 13px 17px, rgb(0 0 0 / 0.3) 17px 19px, transparent 19px 23px, rgb(0 0 0 / 0.2) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
+    linear-gradient(180deg, transparent, transparent),
+    linear-gradient(180deg, #8f9995, #a9b3af);
+  animation: fcb-sweep 1.7s linear infinite alternate;
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
+    linear-gradient(transparent, transparent),
+    linear-gradient(180deg, transparent, transparent),
+    linear-gradient(180deg, #8f9995, #a9b3af);
+}
+/* Small gray counts inside a button ("Sent 4") stay readable on both faces. */
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) :is(.text-neutral-400, .text-neutral-500) {
+  color: rgb(255 255 255 / 0.75);
+}
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active) :is(.text-neutral-400, .text-neutral-500) {
+  color: rgb(6 18 26 / 0.7);
+}
+@keyframes fcb-sweep {
+  from {
+    background-position: -36% 0, 8px 50%, 0 0, 0 0;
+  }
+  to {
+    background-position: 136% 0, 8px 50%, 0 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+    animation: none;
+  }
+}
+
+/* 5a. Clickable list rows (test round 2, 2026-12-21). Multi-line clickable
+   rows — like the Tanks Status lines — are rows, not buttons: before, the
+   button style turned them into huge slanted buttons (Chad: "i dont want
+   these big ones like you have in here, they look weird"). They keep their
+   own layout and words, get sharp 4px corners and the accent hue behind them
+   (Chad: "i want them to have the hue in the back ground"), and on hover the
+   hue gets stronger with a bar on the left. */
+.site-theme :is(button, a)[class~="border"]:is(.rounded-lg, .rounded-md, .rounded-xl, .rounded):is(.flex-col, .text-left, .grid):not(:disabled, .fcb-card-button):not([style*="background"]) {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--fcb-accent) 22%, transparent);
   background-color: transparent;
-  background-image: linear-gradient(90deg, var(--hl-strong), var(--hl-soft));
-  color: #f2f7f0;
-  box-shadow: inset 0 0 0 1px var(--hl-line), 0 0 24px var(--hl-glow);
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--fcb-accent) 20%, transparent), color-mix(in srgb, var(--fcb-accent) 7%, transparent) 60%, color-mix(in srgb, var(--fcb-accent) 4%, transparent));
+  transition: background-image 0.15s, box-shadow 0.15s;
 }
-.site-theme main :is(a, button).bg-white:hover {
-  background-image: linear-gradient(90deg, color-mix(in srgb, var(--fcb-accent) 28%, transparent), var(--hl-soft));
-}
-
-/* 5b. Raised buttons (2026-10-29, per Chad: "make all buttons in the app a
-   bit more 3d" → "they need to appear slightly raised off the card/block they
-   are in, to identify them as a button"). Every bordered button/link-button
-   (pills, Export, page buttons) gets a slightly lighter, top-lit face, a light
-   top edge, a dark bottom lip and a shadow underneath, so it sits above the
-   card. It lifts on hover and presses down on click. List rows (border-b
-   only) and disabled buttons stay flat. Buttons with their own gradient
-   (selected pills, green call-to-action) keep it and get the edges + shadow. */
-.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.4),
-    0 4px 0 -1px rgba(0, 0, 0, 0.9),
-    0 8px 18px rgba(0, 0, 0, 0.6);
-  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s, border-color 0.15s, color 0.15s;
-}
-.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):not(:disabled):not(.bg-gradient-to-r):not(.bg-white) {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.02) 100%);
-}
-.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):not(:disabled):hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.4),
-    0 5px 0 -1px rgba(0, 0, 0, 0.9),
-    0 12px 22px rgba(0, 0, 0, 0.65);
-}
-.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):not(:disabled):active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(0, 0, 0, 0.6);
-}
-/* Green call-to-action buttons ("Go to Inventory & Allocation" style, section
-   5) — same raised look, keeping their green fill, outline and glow. */
-.site-theme main :is(a, button).bg-white:not(:disabled) {
-  box-shadow:
-    inset 0 0 0 1px var(--hl-line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.4),
-    0 4px 0 -1px rgba(0, 0, 0, 0.9),
-    0 8px 18px rgba(0, 0, 0, 0.6),
-    0 0 24px var(--hl-glow);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
-}
-.site-theme main :is(a, button).bg-white:not(:disabled):hover {
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 0 0 1px var(--hl-line),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.4),
-    0 5px 0 -1px rgba(0, 0, 0, 0.9),
-    0 12px 22px rgba(0, 0, 0, 0.65),
-    0 0 28px var(--hl-glow);
-}
-.site-theme main :is(a, button).bg-white:not(:disabled):active {
-  transform: translateY(3px);
-  box-shadow:
-    inset 0 0 0 1px var(--hl-line),
-    inset 0 3px 6px rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(0, 0, 0, 0.6);
-}
-/* Selected pills keep their green glow on top of the raised look. */
-.site-theme button[class~="border"].bg-gradient-to-r:not(:disabled) {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.35),
-    0 4px 0 -1px rgba(0, 0, 0, 0.9),
-    0 0 26px rgba(106, 188, 70, 0.22);
+.site-theme :is(button, a)[class~="border"]:is(.rounded-lg, .rounded-md, .rounded-xl, .rounded):is(.flex-col, .text-left, .grid):not(:disabled, .fcb-card-button):not([style*="background"]):hover {
+  border-color: color-mix(in srgb, var(--fcb-accent) 35%, transparent);
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--fcb-accent) 30%, transparent), color-mix(in srgb, var(--fcb-accent) 12%, transparent) 60%, color-mix(in srgb, var(--fcb-accent) 6%, transparent));
+  box-shadow: inset 3px 0 0 var(--fcb-accent);
 }
 
 /* 5c. Clickable rows (2026-10-29, per Chad: hovering an account row "should
@@ -267,9 +489,6 @@ body {
   background-color: color-mix(in srgb, var(--fcb-accent) 16%, transparent);
   box-shadow: inset 3px 0 0 var(--fcb-accent);
 }
-.site-theme :is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl):not(:disabled):hover {
-  filter: brightness(1.18);
-}
 
 /* 6. Status tags and status dropdowns (Paid / Pending / Ordered / Not
    Ordered / Approved / Delivered) — soft tinted pills in the SAME colors
@@ -279,8 +498,13 @@ body {
    pickers (distributor color swatches) and dropdown option lists keep their
    true colors. */
 .site-theme :is(span, select):is([style*="color:#000000"], [style*="color: rgb(0, 0, 0)"]) {
-  border-radius: 999px;
+  border-radius: 3px; /* 999px before test round 4 */
   border-color: transparent;
+}
+/* Every other little tag (Sent / Ready / Draft, counts, New!): sharp corners,
+   same colors. Round dots have no padding, so they stay round. */
+.site-theme span.rounded-full[class*="px-"] {
+  border-radius: 3px;
 }
 .site-theme :is(span, select):is([style*="color:#000000"], [style*="color: rgb(0, 0, 0)"]):is([style*="background-color:#00ff00"], [style*="background-color: rgb(0, 255, 0)"]) {
   background-color: color-mix(in srgb, #6abc46 16%, var(--color-neutral-950)) !important;
@@ -299,17 +523,19 @@ body {
   color: var(--st-gray) !important;
 }
 
-/* 6b. More boxes that are cards too: pop-up windows and info boxes. */
-.site-theme :is(.rounded-lg, .rounded-xl).border-neutral-700.bg-neutral-950,
-.site-theme main .rounded-md.border-neutral-800.bg-neutral-950 {
-  border-radius: 20px;
+/* 6b. Smaller boxes (test round 4): lists, notes and little panels get the
+   sharp corners and the accent hue. Big boxes and pop-ups are full cards
+   (section 3). Colored notices (red / amber / blue / green tips) keep their
+   color, just sharper. */
+.site-theme main :is(.rounded-md, .rounded):is(div, p, ul, section):is(.border-neutral-800, .border-neutral-700):not(.bg-white, .bg-black),
+.site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-700.bg-neutral-900:is(div, p, ul, section),
+.site-theme main :is(.rounded-lg, .rounded-xl):is([class~="border-white/10"], [class~="border-white/5"], [class~="border-white/[0.07]"]):is(div, p) {
+  border-radius: 5px;
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
 }
-/* Colored notice boxes (blue/amber/red tips) keep their color, just rounder. */
-.site-theme main div.rounded-md.border:not(.border-neutral-800) {
-  border-radius: 14px;
+.site-theme main :is(div, p):is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl)[class~="border"]:is([class*="border-red-"], [class*="border-rose-"], [class*="border-amber-"], [class*="border-orange-"], [class*="border-yellow-"], [class*="border-sky-"], [class*="border-blue-"], [class*="border-green-"], [class*="border-emerald-"], [class*="border-cyan-"], [class*="border-violet-"], [class*="border-[#"], [class*="border-brand"]) {
+  border-radius: 5px;
 }
 
 /* 6c. My Ernie AI + Projects (components/ErnieChatClient.tsx draws with its
@@ -317,9 +543,9 @@ body {
    the same card hue, and your own messages get the green highlight. */
 .site-theme [class*="rounded-2xl"][class*="bg-[color:var(--e-panel)]"],
 .site-theme [class*="rounded-xl"][class*="bg-[color:var(--e-modal)]"] {
-  border-radius: 20px;
+  border-radius: 8px; /* 20px before facelift 2 */
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .site-theme [class*="bg-[color:var(--e-user-bg)]"] {
@@ -329,9 +555,14 @@ body {
 
 /* 7. Sidebar (components/Sidebar.tsx) — the locked-in floating panel. */
 .fcb-sidebar {
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.015));
+  /* Facelift 2 (2026-12-21): sharper corners and a lit edge in the accent. */
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--fcb-accent) 22%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fcb-accent) 6%, rgba(255, 255, 255, 0.03)), rgba(255, 255, 255, 0.015));
+  box-shadow:
+    inset -1px 0 0 color-mix(in srgb, var(--fcb-accent) 45%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--fcb-accent) 30%, transparent),
+    0 0 26px color-mix(in srgb, var(--fcb-accent) 10%, transparent);
 }
 .fcb-nav-label {
   display: flex;
@@ -360,7 +591,7 @@ body {
   align-items: center;
   gap: 12px;
   padding: 9px 12px;
-  border-radius: 12px;
+  border-radius: 4px; /* 12px before facelift 2 */
   /* White (2026-11-02, Chad: category names "sort of grey … i want them to stand out").
      neutral-50 = white on dark themes; Customize light themes flip it dark. */
   color: var(--color-neutral-50);
@@ -395,7 +626,7 @@ body {
   margin-left: -1px;
   padding: 7px 12px 7px 18px;
   border-left: 2px solid transparent;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 4px 4px 0; /* 10px before facelift 2 */
   color: var(--color-neutral-50); /* white, 2026-11-02 (was neutral-500) */
   font-size: 13px;
   text-align: left;
@@ -418,9 +649,8 @@ body {
    ernie AI look like a button, like the other buttons in the app"). Same pill as
    the header's Customize / Feedback buttons; green highlight on an Ernie page. */
 .fcb-nav-item.fcb-nav-button {
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
+  /* Facelift 2: drawn as a slanted tech button by section 5. */
+  border: 1px solid transparent;
   color: var(--color-neutral-200);
 }
 .fcb-nav-item.fcb-nav-button:hover {
@@ -434,14 +664,146 @@ body {
   box-shadow: inset 0 0 0 1px var(--hl-line), 0 0 24px var(--hl-glow);
 }
 
-/* 8. Header — pill buttons sit right on the page (no bar). */
+/* 5d. Mouse-over highlight (2026-12-21, Chad picked it from the preview:
+   "that looks great, lets build it into the test site"). Everything you can
+   click lights up under the mouse; things you can't click don't react.
+   Computers with a mouse only, so nothing stays lit after a tap on a phone. */
+@media (hover: hover) {
+  /* Buttons: lift, brighter, white outline, stronger colored shadow and one
+     quick shine from left to right. */
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) {
+    transition: transform 0.12s ease, filter 0.16s ease;
+  }
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover {
+    transform: translateY(-4px);
+    filter:
+      var(--tb-shadow-light, drop-shadow(0 4px 4px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 45%, transparent)))
+      drop-shadow(0 0 4px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 40%, transparent)) brightness(1.28);
+  }
+  /* 4px taller below, so the button doesn't slip out from under the mouse
+     when it lifts. */
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
+    bottom: -4px;
+    pointer-events: auto;
+    clip-path: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 4px), 6px calc(100% + 4px), 1.7px calc(100% - 3px), 1.7px calc(100% - 11px));
+    background:
+      linear-gradient(106deg, transparent calc(100% - 9.6px * var(--tb-cut)), var(--tb-l1) calc(100% - 9.6px * var(--tb-cut))) 0 0 / 100% calc(100% - 4px) no-repeat,
+      linear-gradient(58.5deg, var(--tb-l1) calc(5.1px * var(--tb-cut)), transparent calc(5.1px * var(--tb-cut))) 0 0 / 100% calc(100% - 4px) no-repeat,
+      linear-gradient(#ffffff, #ffffff) 0 0 / 100% calc(100% - 4px) no-repeat;
+    border-image-outset: 0 0 4px 0;
+  }
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% + 4px), 0 calc(100% + 4px));
+  }
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):hover::after {
+    background:
+      linear-gradient(104deg, transparent, rgb(255 255 255 / 0.55) 50%, transparent) 170% 0 / 45% 100% no-repeat,
+      linear-gradient(104deg, transparent 0 10px, var(--tb-line) 10px 13px, transparent 13px 17px, color-mix(in srgb, var(--tb-line) 60%, transparent) 17px 19px, transparent 19px 23px, color-mix(in srgb, var(--tb-line) 35%, transparent) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
+      linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), rgb(255 255 255 / calc(var(--tb-shine) * 0.2)) 48%, transparent 52%, rgb(0 0 0 / 0.18)),
+      linear-gradient(180deg, var(--tb-top), var(--tb-bot));
+    animation: fcb-shine 0.55s ease-out 1;
+  }
+  /* The selected button stays pressed in and gets a little lighter. */
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
+    transform: translateY(5px);
+    filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.3)) brightness(1.1);
+  }
+
+  /* Cards you click: lift, white corner brackets, stronger hue and shadow. */
+  .site-theme main .fcb-card-button,
+  .site-theme main div.cursor-pointer.border-neutral-800:is(.rounded-lg, .rounded-xl) {
+    position: relative;
+    transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .site-theme main .fcb-card-button:not(:active):hover,
+  .site-theme main div.cursor-pointer.border-neutral-800:is(.rounded-lg, .rounded-xl):not(:active):hover {
+    transform: translateY(-4px);
+    filter: none;
+    border-color: var(--fcb-accent);
+    --hud: #ffffff;
+    --card-hue-a: color-mix(in srgb, var(--fcb-accent) 42%, transparent);
+    --card-hue-b: color-mix(in srgb, var(--fcb-accent) 22%, transparent);
+    --card-hue-c: color-mix(in srgb, var(--fcb-accent) 12%, transparent);
+    --card-drop-far: 0 10px 8px -3px color-mix(in srgb, var(--fcb-accent) 45%, transparent);
+    --card-drop-near: 0 0 6px color-mix(in srgb, var(--fcb-accent) 35%, transparent);
+  }
+  .site-theme main .fcb-card-button:hover::after,
+  .site-theme main div.cursor-pointer.border-neutral-800:is(.rounded-lg, .rounded-xl):hover::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 5px;
+  }
+
+  /* Rows you click: stronger hue, bright bar on the left, soft glow. */
+  .site-theme :is(button, a)[class~="border"]:is(.rounded-lg, .rounded-md, .rounded-xl, .rounded):is(.flex-col, .text-left, .grid):not(:disabled, .fcb-card-button):not([style*="background"]):hover {
+    border-color: color-mix(in srgb, var(--fcb-accent) 75%, transparent);
+    background-image: linear-gradient(110deg, color-mix(in srgb, var(--fcb-accent) 48%, transparent), color-mix(in srgb, var(--fcb-accent) 20%, transparent) 65%, color-mix(in srgb, var(--fcb-accent) 10%, transparent));
+    box-shadow: inset 4px 0 0 var(--fcb-accent), 0 0 18px color-mix(in srgb, var(--fcb-accent) 38%, transparent);
+  }
+  .site-theme :is(button, a):is(.w-full, [class~="border-b"], [class~="border-t"]):not([class~="border"]):not(:disabled, .fcb-nav-item, .fcb-nav-sub):hover {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--fcb-accent) 34%, transparent), color-mix(in srgb, var(--fcb-accent) 8%, transparent));
+    box-shadow: inset 4px 0 0 var(--fcb-accent);
+  }
+  .site-theme main tr.cursor-pointer:hover > td {
+    background-image: linear-gradient(color-mix(in srgb, var(--fcb-accent) 24%, transparent), color-mix(in srgb, var(--fcb-accent) 24%, transparent));
+  }
+  .site-theme main tr.cursor-pointer:hover > td:first-child {
+    box-shadow: inset 4px 0 0 var(--fcb-accent);
+  }
+  /* Calendar days you click. */
+  .site-theme main .cursor-pointer[class*="min-h-[92px]"]:hover {
+    background-image: linear-gradient(color-mix(in srgb, var(--fcb-accent) 18%, transparent), color-mix(in srgb, var(--fcb-accent) 18%, transparent));
+    box-shadow: inset 0 0 0 1px var(--fcb-accent);
+  }
+
+  /* Sidebar links. */
+  .site-theme :is(.fcb-nav-item:not(.fcb-nav-button), .fcb-nav-sub):not(.is-active):hover {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--fcb-accent) 38%, transparent), color-mix(in srgb, var(--fcb-accent) 8%, transparent));
+    box-shadow: inset 3px 0 0 var(--fcb-accent);
+  }
+}
+@keyframes fcb-shine {
+  from {
+    background-position: -70% 0, 8px 50%, 0 0, 0 0;
+  }
+  to {
+    background-position: 170% 0, 8px 50%, 0 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):hover::after {
+    animation: none !important;
+  }
+}
+
+/* 8. Header — buttons sit right on the page (no bar). Facelift 2
+   (2026-12-21): a glowing light strip under them, like the ceiling lights
+   in Chad's reference pictures. */
+.fcb-header {
+  position: relative;
+  padding-bottom: 12px;
+}
+.fcb-header::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--fcb-accent), transparent);
+  box-shadow: 0 0 12px 1px color-mix(in srgb, var(--fcb-accent) 70%, transparent);
+}
 .fcb-header-chip {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   height: 40px;
   padding: 0 14px 0 5px;
-  border-radius: 999px;
+  border-radius: 6px; /* 999px before facelift 2 */
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
 }

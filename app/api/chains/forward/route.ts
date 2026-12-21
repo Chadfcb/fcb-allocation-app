@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const subject = (conv.new_email_subject as string | null) || (conv.subject as string);
   const { found, problems } = await findLatestChainEmail(subject, conv.mailbox as string);
   if (!found) {
-    return NextResponse.json({ error: problems.length ? problems.join(" ") : "Couldn't find that email in Adam's or Ryan's mailbox." }, { status: 404 });
+    return NextResponse.json({ error: problems.length ? problems.join(" ") : "Couldn't find that email in the connected mailboxes." }, { status: 404 });
   }
   try {
     const sent = await forwardEmail({ source: found.source, to: profile.email, chain, mailbox: found.mailbox });

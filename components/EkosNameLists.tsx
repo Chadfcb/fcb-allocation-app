@@ -139,13 +139,14 @@ export default function EkosNameLists() {
         </div>
       )}
 
-      <div className="flex gap-1">
+      <div className="flex gap-2">
         {(["item", "distributor"] as Kind[]).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setTab(k)}
-            className={`rounded-md px-3 py-1 text-xs font-medium ${
+            aria-pressed={tab === k}
+            className={`rounded-md border px-3 py-1 text-xs font-medium ${
               tab === k ? "bg-neutral-800 text-neutral-100" : "text-neutral-500 hover:text-neutral-300"
             }`}
           >

@@ -58,6 +58,7 @@ import {
   type StoreLine,
   type StoreReport,
 } from "@/lib/salesDashboard";
+import { screenWipe } from "@/lib/screenWipe";
 
 export type Supa = ReturnType<typeof createClient>;
 
@@ -250,7 +251,9 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
   const [ov, setOv] = useState<DashOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class" | "sum">("home");
+  const [tab, setTabNow] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class" | "sum">("home");
+  // Every change of tab goes through the screen wipe.
+  const setTab = (t: typeof tab) => screenWipe(() => setTabNow(t), t === tab);
   // Account Finder pop-up (quick links, 2026-10-28).
   const [finder, setFinder] = useState(false);
   // Clicking a store on Action Items opens it in the Gap Report.
@@ -351,7 +354,7 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
           same drop box as the distributor pages, its own file list. */}
       <DistributorFilesBox dist="Sales Dashboard" slug="sales-dashboard" viewerName={viewerName} featureId="feature:sales-dashboard-files" />
       {tab !== "home" && (
-      <div className="flex gap-1 border-b border-neutral-800">
+      <div className="flex flex-wrap gap-2">
         {TABS.map(([k, label]) => (
           <button
             key={k}
@@ -363,7 +366,8 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
               if (k === "actions") actionsNew.dismiss();
               setTab(k);
             }}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-[#6abc46] text-neutral-100" : "border-transparent text-neutral-400 hover:text-neutral-200"}`}
+            aria-pressed={tab === k}
+            className="rounded-md border px-4 py-2 text-sm font-medium"
           >
             {label}
             {k === "actions" && actionsNew.isNew && <NewBadge inline />}
@@ -661,7 +665,7 @@ function GapReport({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-neutral-800 bg-neutral-900 p-3">
-        <div className="flex overflow-hidden rounded-md border border-neutral-700">
+        <div className="flex gap-2">
           {(
             [
               ["store", "By store"],
@@ -673,7 +677,8 @@ function GapReport({
               id={`gap-view-${k}`}
               type="button"
               onClick={() => setView(k)}
-              className={`px-3 py-1.5 text-sm ${view === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
+              aria-pressed={view === k}
+              className={`rounded-md border px-3 py-1.5 text-sm ${view === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
             >
               {label}
             </button>
@@ -1157,7 +1162,7 @@ function UnmatchedButton({ chain, items, onFix }: { chain: string; items: Unmatc
             </div>
           ))}
           <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={onFix} className="rounded-md bg-amber-500 px-3 py-1 font-semibold text-neutral-950 hover:bg-amber-400">
+            <button type="button" onClick={onFix} className="rounded-md border bg-amber-500 px-3 py-1 font-semibold text-neutral-950 hover:bg-amber-400">
               Fix in Chain setup → Item matching
             </button>
             <button type="button" onClick={() => setOpen(false)} className="px-2 text-neutral-400 hover:text-neutral-100">

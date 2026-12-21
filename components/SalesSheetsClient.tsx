@@ -393,6 +393,7 @@ export default function SalesSheetsClient() {
               setPreviewFile(null);
               setBrand(b.key);
             }}
+            aria-pressed={b.key === brand}
             className={`rounded-lg border px-4 py-2 text-sm font-semibold ${
               b.key === brand
                 ? "border-[#6abc46] bg-[#6abc46]/20 text-neutral-100"
@@ -650,7 +651,8 @@ function SalesSheetFolderBar({
         setRenaming(false);
         setConfirmDelete(false);
       }}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={pick === id}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         pick === id ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >

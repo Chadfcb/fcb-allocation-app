@@ -757,7 +757,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
               <h2 className="text-xl font-bold text-neutral-100">Chain Conversations</h2>
               {pick && <CloseButton id="chains-conv-close" onClick={() => setPick(null)} />}
             </div>
-            <span className={HOWTO}>Click a button to see those conversations. They come from Adam&apos;s and Ryan&apos;s emails with the chains.</span>
+            <span className={HOWTO}>Click a button to see those conversations. They come from our emails with the chains.</span>
             {convErr ? (
               <p className="text-sm text-red-300">Couldn&apos;t load the conversations: {convErr}</p>
             ) : (

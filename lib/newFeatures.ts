@@ -39,6 +39,14 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Facelift 2 (2026-12-21, per Chad: "up top, next to the customize button,
+    // i want a button that switches from blue to green"). Header, every page.
+    id: "feature:tech-color-switch",
+    page: "header",
+    label: "Blue / Green switch in the top header, next to Customize (flips the whole site's color, just for you)",
+    added: "2026-12-21",
+  },
+  {
     // Email Studio → Sent: click the Recipients number for the list + Export (2026-12-10, per Chad).
     id: "feature:email-studio-recipients-list",
     page: "/admin/email",
@@ -307,13 +315,13 @@ export const NEW_FEATURES: NewFeature[] = [
   {
     id: "feature:james-unvisited-buyers",
     page: "/distributors/markstein",
-    label: "Direction for James: Buying accounts he hasn't visited — ordered in the last 90 days, never visited, with what they buy and don't carry yet",
+    label: "Markstein Direction: Buying accounts not visited — ordered in the last 90 days, never visited, with what they buy and don't carry yet",
     added: "2026-10-29",
   },
   {
     id: "feature:james-direction",
     page: "/distributors/markstein",
-    label: "Distributors → Markstein: Direction for James — chase commitments, get the reorder, targets, win back lapsed buyers, stop spending time here, what's working",
+    label: "Distributors → Markstein: Direction — chase commitments, get the reorder, targets, win back lapsed buyers, stop spending time here, what's working",
     added: "2026-10-29",
   },
   {
@@ -391,7 +399,7 @@ export const NEW_FEATURES: NewFeature[] = [
   {
     id: "feature:sales-rep-plan",
     page: "/sales-dashboard",
-    label: "Sales Dashboard: Top 100 rep plan — each rep's (Lance, Steve, Ryan, Eric) best off-premise accounts to grow or win back, with the play, why, and live status / last order / CEs; Export",
+    label: "Sales Dashboard: Top 100 rep plan — each rep's (Steve, Eric; Mussetter and Valley Wide by distributor) best off-premise accounts to grow or win back, with the play, why, and live status / last order / CEs; Export",
     added: "2026-11-24",
   },
   {
@@ -421,7 +429,7 @@ export const NEW_FEATURES: NewFeature[] = [
   {
     id: "feature:james-effectiveness",
     page: "/distributors/markstein",
-    label: "Distributors → Markstein: Effectiveness block — one-line verdict, James's (CMC) visits and commitments checked against actual sales, week by week, targets, before & after his first visit",
+    label: "Distributors → Markstein: Effectiveness block — one-line verdict, visits and commitments checked against actual sales, week by week, targets, before & after the first visit",
     added: "2026-10-29",
   },
   {

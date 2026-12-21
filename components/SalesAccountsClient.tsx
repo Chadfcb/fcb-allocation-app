@@ -56,6 +56,7 @@ import {
   type SalesAccountRow,
   type SalesAccountSaleRow,
 } from "@/lib/salesAccounts";
+import { screenWipe } from "@/lib/screenWipe";
 
 type Account = SalesAccountRow & {
   stage: AccountStage;
@@ -247,8 +248,10 @@ export default function SalesAccountsClient({ isAdmin }: { isAdmin: boolean }) {
   }, []);
   const switchView = (v: "overview" | "classify" | "lookup") => {
     if (v === "lookup") lookupNew.dismiss();
-    setView(v);
-    setPage(0);
+    screenWipe(() => {
+      setView(v);
+      setPage(0);
+    }, v === view);
     try {
       localStorage.setItem(VIEW_KEY, v);
     } catch {
@@ -448,7 +451,7 @@ export default function SalesAccountsClient({ isAdmin }: { isAdmin: boolean }) {
 
   const repSummary = useMemo(
     () =>
-      [...REPS.map((r) => ({ key: r.rep, name: r.rep, territory: r.territory })), { key: NO_REP_KEY, name: "No FCB rep", territory: "Coast + Superior" }].map(
+      [...REPS.map((r) => ({ key: r.rep, name: r.rep, territory: r.territory })), { key: NO_REP_KEY, name: "No FCB rep", territory: NO_REP_DISTRIBUTORS.join(" + ") }].map(
         (r) => {
           const list = accounts.filter((a) => a.repKey === r.key);
           const n = (s: AccountStage) => list.filter((a) => a.stage === s).length;
@@ -697,7 +700,7 @@ export default function SalesAccountsClient({ isAdmin }: { isAdmin: boolean }) {
 
       {accounts.length > 0 && (
         <>
-          <div role="tablist" aria-label="Accounts view" className="flex gap-1 border-b border-neutral-800">
+          <div role="tablist" aria-label="Accounts view" className="flex flex-wrap gap-2">
             {(
               [
                 ["overview", "Overview"],
@@ -711,7 +714,7 @@ export default function SalesAccountsClient({ isAdmin }: { isAdmin: boolean }) {
                 role="tab"
                 aria-selected={view === v}
                 onClick={() => switchView(v)}
-                className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${view === v ? "border-[#6abc46] text-neutral-100" : "border-transparent text-neutral-500 hover:text-neutral-200"}`}
+                className="rounded-md border px-4 py-2 text-sm font-medium"
               >
                 {label}
                 {v === "lookup" && lookupNew.isNew && <NewBadge inline />}

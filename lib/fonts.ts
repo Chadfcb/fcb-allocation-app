@@ -3,7 +3,8 @@
 // Customize became site-wide, so the font options work on every page — the
 // (app) layout puts these variables on the whole app; Ernie still uses them
 // for its own look. Plus Jakarta Sans (added 2026-10-03, the app facelift)
-// is the site's default font — see .site-theme in app/globals.css.
+// was the site's default font until 2026-12-21 (now Oxanium, below) — see
+// .site-theme in app/globals.css.
 //
 // 2026-11-12: switched from next/font/google to font files kept in the app
 // (lib/font-files/, latin, from Fontsource — SIL Open Font License). Vercel
@@ -60,4 +61,18 @@ export const jakarta = localFont({
   display: "swap",
 });
 
-export const fontVariables = `${jakarta.variable} ${archivo.variable} ${plexSans.variable} ${plexMono.variable} ${nunito.variable}`;
+// Oxanium (2026-12-21, facelift 2, Chad picked it from the font previews:
+// "lets go with option #3") — the site's default font since then, for
+// everything (headings, numbers, buttons). Fontsource 5.3.1, latin, SIL OFL.
+export const oxanium = localFont({
+  src: [
+    { path: "./font-files/oxanium-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./font-files/oxanium-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./font-files/oxanium-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./font-files/oxanium-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-oxanium",
+  display: "swap",
+});
+
+export const fontVariables = `${oxanium.variable} ${jakarta.variable} ${archivo.variable} ${plexSans.variable} ${plexMono.variable} ${nunito.variable}`;

@@ -11,6 +11,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { tabFor, whatWeCanBrew, type BatchCostRow, type IngredientRow, type Tab } from "@/lib/ingredientInventory";
+import { screenWipe } from "@/lib/screenWipe";
 
 const TABS: { key: Tab | "brew"; label: string }[] = [
   { key: "grain", label: "Grain" },
@@ -82,7 +83,7 @@ export default function IngredientInventoryClient({ items, batches }: { items: I
 
       <div className="flex flex-wrap gap-2.5">
         {TABS.map((t) => (
-          <button key={t.key} type="button" onClick={() => setTab(t.key)} className={tab === t.key ? TAB_ON : TAB_OFF}>
+          <button key={t.key} type="button" onClick={() => screenWipe(() => setTab(t.key), tab === t.key)} className={tab === t.key ? TAB_ON : TAB_OFF}>
             {t.label}
           </button>
         ))}

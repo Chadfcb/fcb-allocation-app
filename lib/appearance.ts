@@ -226,7 +226,7 @@ export function siteFontStack(font: ErnieFontKey): string | null {
     case "typewriter":
       return "var(--font-plex-mono), ui-monospace, monospace";
     default:
-      return null; // the site's default font (Plus Jakarta Sans since 2026-10-03)
+      return null; // the site's default font (Oxanium since 2026-12-21; Plus Jakarta Sans before)
   }
 }
 
@@ -262,8 +262,86 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
     vars["--st-gray"] = mix(bg, fg, 0.65);
     // Typing boxes (app/globals.css, 2026-10-29): a slightly darker well than
     // the page with a visible edge, instead of the near-black dark-theme well.
+    // Button shadows (section 5): black shows up on a light page.
+    vars["--tb-shadow-light"] = "drop-shadow(0 10px 12px rgb(0 0 0 / 0.65))";
+    vars["--card-drop-far"] = "0 28px 52px -8px rgb(0 0 0 / 0.9)";
+    vars["--card-drop-near"] = "0 10px 20px rgb(0 0 0 / 0.5)";
     vars["--well-bg"] = mix(bg, fg, 0.06);
     vars["--well-edge"] = mix(bg, fg, 0.3);
+  }
+  return vars;
+}
+
+// Facelift 2 (2026-12-21, per Chad): the header's Blue / Green switch.
+// Green = nothing extra (FCB green, the facelift's tuned defaults in
+// app/globals.css). Blue = the tech blue accent, the blue button colors
+// (--tb-*, used by the slanted buttons) and — on FCB Dark only — a
+// blue-tinted gray scale instead of the green-tinted one. Written after the
+// Customize colors, so the switch wins over a custom accent.
+export function techColorVars(a: ErnieAppearance): Record<string, string> {
+  // Metallic grey (2026-12-21, per Chad: "lets add one other color along side
+  // the blue and green switch, add in a metallic grey").
+  if (a.techColor === "grey") {
+    const grey: Record<string, string> = {
+      "--site-accent": "#b4bdc7",
+      "--site-accent-hover": "#d3dae1",
+      "--site-on-accent": "#0b0d10",
+      "--tb-hi": "#dfe5ea",
+      "--tb-top": "#77818b",
+      "--tb-bot": "#363d45",
+      "--tb-l1": "#2c3239",
+      "--tb-l2": "#1f2429",
+      "--tb-l3": "#121518",
+      "--tb-line": "#ffffff",
+      "--tb-shine": "0.3",
+      "--tb-glow": "26%",
+      // the moving line in a selected button: white, or it's grey on grey
+      "--tb-sweep": "#ffffff",
+    };
+    if (a.preset === "fcb-dark") {
+      Object.assign(grey, {
+        "--color-black": "#090a0c",
+        "--background": "#090a0c",
+        "--color-neutral-700": "#363b42",
+        "--color-neutral-800": "#24282d",
+        "--color-neutral-900": "#16191c",
+        "--color-neutral-950": "#0e1012",
+        "--tone-171717": "#16191c",
+        "--tone-191919": "#181b1f",
+        "--tone-2a2a2a": "#2a2e34",
+        "--tone-404040": "#363b42",
+      });
+    }
+    return grey;
+  }
+  if (a.techColor !== "blue") return {};
+  const vars: Record<string, string> = {
+    "--site-accent": "#38beff",
+    "--site-accent-hover": "#6fd2ff",
+    "--site-on-accent": "#04121a",
+    "--tb-hi": "#6fd2ff",
+    "--tb-top": "#1f74b3",
+    "--tb-bot": "#124a78",
+    "--tb-l1": "#0c3a60",
+    "--tb-l2": "#082a46",
+    "--tb-l3": "#051a2c",
+    "--tb-line": "#ffffff",
+    "--tb-shine": "0.28",
+    "--tb-glow": "45%",
+  };
+  if (a.preset === "fcb-dark") {
+    Object.assign(vars, {
+      "--color-black": "#070a10",
+      "--background": "#070a10",
+      "--color-neutral-700": "#2a3546",
+      "--color-neutral-800": "#1b2433",
+      "--color-neutral-900": "#111824",
+      "--color-neutral-950": "#0b1018",
+      "--tone-171717": "#111824",
+      "--tone-191919": "#121a26",
+      "--tone-2a2a2a": "#222c3b",
+      "--tone-404040": "#2a3546",
+    });
   }
   return vars;
 }
@@ -273,7 +351,7 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
 // page load) and again live while the Customize window previews changes.
 export function siteAppearanceCss(a: ErnieAppearance): string {
   const rules: string[] = [];
-  const vars = siteColorVars(a);
+  const vars = { ...siteColorVars(a), ...techColorVars(a) };
   const scale = textScaleFor(a.textSize);
   if (scale !== 1) {
     for (const [name, rem] of Object.entries(TEXT_VARS)) vars[name] = `${(rem * scale).toFixed(4)}rem`;

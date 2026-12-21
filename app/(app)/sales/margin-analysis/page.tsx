@@ -36,6 +36,7 @@ import {
 import { useNewFeature, useAnyNewFeature, featureIdsInside } from "@/lib/newFeatures";
 import NewBadge from "@/components/NewBadge";
 import { calcPackagingCost, PACKAGE_COMPOSITION, PACKAGING_COMPONENT_LABELS } from "@/lib/costPerCase";
+import { screenWipe } from "@/lib/screenWipe";
 
 // packCost/labor an admin can now edit under Sales > Cost Per Case — these
 // live values are what "no override" packages actually fall back to;
@@ -533,8 +534,10 @@ export default function MarginAnalysisPage() {
 
     await load();
     setSaving(false);
-    setMode("detail");
-    setDraft(null);
+    screenWipe(() => {
+      setMode("detail");
+      setDraft(null);
+    });
     // Saving the analysis clears tried numbers, as before — now for everyone.
     resetLive(existing?.id ?? null, "all");
     setTries({});
@@ -914,7 +917,7 @@ export default function MarginAnalysisPage() {
             .filter((g) => g.list.length > 0)
             .map((g) => (
               <div key={g.co}>
-                <div className="mb-2 text-[13px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]">
+                <div className="fcb-group-heading mb-2 text-[13px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]">
                   {g.co}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -927,9 +930,9 @@ export default function MarginAnalysisPage() {
                         onClick={() => {
                           newBrandCards.dismiss();
                           newBrandCardsLive.dismiss();
-                          openBrand(b.id);
+                          screenWipe(() => openBrand(b.id));
                         }}
-                        className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
+                        className="fcb-card-button rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
                       >
                         <div className="font-semibold text-neutral-100">
                           {b.name}
@@ -954,7 +957,7 @@ export default function MarginAnalysisPage() {
           <div className="flex items-center justify-between">
             <button
               type="button"
-              onClick={backToList}
+              onClick={() => screenWipe(backToList)}
               className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
             >
               ← Back to brands
@@ -962,7 +965,7 @@ export default function MarginAnalysisPage() {
             <div className="flex gap-2">
               <button
                 type="button"
-                onClick={startEdit}
+                onClick={() => screenWipe(startEdit)}
                 className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
               >
                 Edit
@@ -1222,7 +1225,7 @@ export default function MarginAnalysisPage() {
           <div>
             <button
               type="button"
-              onClick={cancelForm}
+              onClick={() => screenWipe(cancelForm)}
               className="rounded-md border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-900"
             >
               Cancel
@@ -1384,7 +1387,7 @@ export default function MarginAnalysisPage() {
           <div className="flex justify-end gap-3">
             <button
               type="button"
-              onClick={cancelForm}
+              onClick={() => screenWipe(cancelForm)}
               className="rounded-md border border-neutral-700 px-4 py-2 text-sm font-medium text-neutral-300 hover:bg-neutral-900"
             >
               Cancel

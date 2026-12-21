@@ -52,6 +52,7 @@ import {
   statusOf,
   tidyName,
 } from "@/lib/beerFinder";
+import { screenWipe } from "@/lib/screenWipe";
 
 type Supa = ReturnType<typeof createClient>;
 
@@ -72,13 +73,14 @@ const fmtDay = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDate
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-full border border-neutral-800 bg-neutral-950 p-1">
+    <div className="inline-flex flex-wrap gap-2">
       {options.map(([k, label]) => (
         <button
           key={k}
           type="button"
           onClick={() => onChange(k)}
-          className={`rounded-full px-3 py-1 text-[13px] font-semibold ${value === k ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-200"}`}
+          aria-pressed={value === k}
+          className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${value === k ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-200"}`}
         >
           {label}
         </button>
@@ -201,7 +203,7 @@ export default function BeerFinderClient() {
             {data ? ` · sales data through ${fmtDay(data.as_of)}` : ""}
           </p>
         </div>
-        <Seg value={tab} onChange={setTab} options={[["map", "Map"], ["control", "Control"]]} />
+        <Seg value={tab} onChange={(t) => screenWipe(() => setTab(t), t === tab)} options={[["map", "Map"], ["control", "Control"]]} />
       </div>
       {err && <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</div>}
       {!data && !err && <div className={`${CARD} text-sm ${MUTED}`}>Loading…</div>}
@@ -439,7 +441,7 @@ function PlaceCard({ r, ctx, sel, onClick }: { r: Row; ctx: Ctx; sel: boolean; o
         <span className="text-[11.5px] text-neutral-500">
           {[l.distributor, rep && `rep ${rep}`, `last buy ${fmtDay(l.last_buy)}`, ce ? `${Math.round(ce * 10) / 10} CE last 90 days` : null].filter(Boolean).join(" · ")}
         </span>
-        <a href={directionsUrl(l)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-full bg-[#6abc46] px-2.5 py-1 text-[11.5px] font-bold text-neutral-950">
+        <a href={directionsUrl(l)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-full border bg-[#6abc46] px-2.5 py-1 text-[11.5px] font-bold text-neutral-950">
           Directions
         </a>
       </div>

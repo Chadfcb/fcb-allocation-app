@@ -21,6 +21,7 @@ import NewBadge from "@/components/NewBadge";
 import EmailExportButton from "@/components/EmailExportButton";
 import type { ExportInput } from "@/lib/email/exportDesign";
 import { useNewFeature, useNewOnTab } from "@/lib/newFeatures";
+import { leavePageWipe, screenWipe } from "@/lib/screenWipe";
 
 // Admin → Email Studio (added 2026-10-29, per Chad — Phase 1 of
 // claude/email-designer-plan.md). Two tabs:
@@ -250,6 +251,7 @@ export default function EmailStudioClient({
       setMsg(`Couldn't create the email: ${error?.message ?? "unknown error"}`);
       return;
     }
+    leavePageWipe();
     router.push(`/admin/email/${data.id}`);
   }
 
@@ -268,8 +270,9 @@ export default function EmailStudioClient({
   const tabBtn = (key: Tab, label: string, count: number | null, isNew = false) => (
     <button
       type="button"
-      onClick={() => setTab(key)}
-      className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
+      onClick={() => screenWipe(() => setTab(key), tab === key)}
+      aria-pressed={tab === key}
+      className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
         tab === key ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >
@@ -315,7 +318,7 @@ export default function EmailStudioClient({
             <button
               type="button"
               onClick={() => {
-                setTab("guide");
+                screenWipe(() => setTab("guide"), tab === "guide");
                 dismissWelcome();
               }}
               className="rounded-full bg-brand px-4 py-1.5 text-sm font-semibold text-black"
@@ -337,10 +340,11 @@ export default function EmailStudioClient({
         <button
           type="button"
           onClick={() => {
-            setTab("replies");
+            screenWipe(() => setTab("replies"), tab === "replies");
             repliesNew.dismiss();
           }}
-          className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${
+          aria-pressed={tab === "replies"}
+          className={`flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold ${
             tab === "replies" ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
           }`}
         >
@@ -622,7 +626,8 @@ function CreativeLibrary({
       key={key}
       type="button"
       onClick={() => setKind(key)}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={kind === key}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         kind === key ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >
@@ -830,7 +835,8 @@ function FolderBar({
         setRenaming(false);
         setConfirmDelete(false);
       }}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={pick === id}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         pick === id ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >

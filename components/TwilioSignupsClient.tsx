@@ -127,7 +127,8 @@ export default function TwilioSignupsClient({
         setFilter(key);
         onPick?.();
       }}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={filter === key}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         filter === key ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >

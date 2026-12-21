@@ -660,7 +660,7 @@ export default function BrewPlannerClient({ data }: { data: PlannerData }) {
               type="button"
               onClick={() => setWhyKey(p.base.key)}
               title="See why"
-              className="cursor-pointer rounded-full bg-[#6ABC46] px-3 py-1 text-[13px] font-semibold text-black hover:bg-[#7fcf5a] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="cursor-pointer rounded-full border bg-[#6ABC46] px-3 py-1 text-[13px] font-semibold text-black hover:bg-[#7fcf5a] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
               {p.base.name} · {p.rec.bbl} bbl{mangoLine(p) ? <span className="font-medium"> ({mangoLine(p)})</span> : null}
               <span className="ml-1.5 text-[11px] font-medium opacity-70">Why?</span>
@@ -1104,7 +1104,7 @@ function Commitments({ data }: { data: PlannerData }) {
         <label className="flex flex-col gap-1 text-[11px] text-neutral-500">Note
           <input id="bp-c-note" className={`${input} w-48`} value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} />
         </label>
-        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-[#6ABC46] px-3 py-1.5 text-[13px] font-semibold text-black disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={save} className="rounded-md border bg-[#6ABC46] px-3 py-1.5 text-[13px] font-semibold text-black disabled:opacity-50">
           {editing ? "Save changes" : "Add commitment"}
         </button>
         {editing && (

@@ -1704,7 +1704,7 @@ export default function ErnieChatClient({
                     {p.name}
                   </span>
                   {newProjectIds.includes(p.id) && (
-                    <span className="absolute -right-1.5 -top-1.5 rounded-full border border-[rgba(106,188,70,0.6)] bg-[rgba(30,50,25,0.95)] px-1.5 text-[10px] font-bold leading-4 text-[#d6f5c6] shadow-[0_0_10px_rgba(106,188,70,0.45)]">
+                    <span className="absolute -right-1.5 -top-1.5 rounded-full border border-[color:var(--e-accent)]/60 bg-[color:var(--e-user-bg)] px-1.5 text-[10px] font-bold leading-4 text-[color:var(--e-user-text)] shadow-[0_0_10px_color-mix(in_srgb,var(--e-accent)_45%,transparent)]">
                       New
                     </span>
                   )}

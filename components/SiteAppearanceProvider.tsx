@@ -16,17 +16,21 @@ import { createContext, useCallback, useContext, useMemo, useState } from "react
 import { createClient } from "@/lib/supabase/client";
 import AppearancePanel from "@/components/AppearancePanel";
 import { siteAppearanceCss } from "@/lib/appearance";
-import { DEFAULT_ERNIE_APPEARANCE, type ErnieAppearance } from "@/lib/ernie/appearance";
+import { DEFAULT_ERNIE_APPEARANCE, type ErnieAppearance, type TechColor } from "@/lib/ernie/appearance";
 
 interface SiteAppearanceContextValue {
   // What's showing right now (the live preview while Customize is open).
   appearance: ErnieAppearance;
   openCustomize: () => void;
+  // The header's Blue / Green switch (2026-12-21, facelift 2): flips the
+  // whole site at once and saves it with this person's Customize settings.
+  setTechColor: (color: TechColor) => void;
 }
 
 const SiteAppearanceContext = createContext<SiteAppearanceContextValue>({
   appearance: DEFAULT_ERNIE_APPEARANCE,
   openCustomize: () => {},
+  setTechColor: () => {},
 });
 
 export function useSiteAppearance(): SiteAppearanceContextValue {
@@ -53,6 +57,27 @@ export default function SiteAppearanceProvider({
     setDraft({ ...saved, colors: { ...saved.colors } });
   }, [saved]);
 
+  // Blue / Green switch: shows right away, then saves in the background
+  // (same row Customize saves to). If the save fails, the color still
+  // applies for this visit; the next page load shows what was last saved.
+  const setTechColor = useCallback(
+    (color: TechColor) => {
+      const next: ErnieAppearance = { ...saved, colors: { ...saved.colors }, techColor: color };
+      setSaved(next);
+      setDraft((d) => (d ? { ...d, techColor: color } : d));
+      void (async () => {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return;
+        await supabase
+          .from("ernie_user_preferences")
+          .upsert({ user_id: user.id, appearance: next, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      })();
+    },
+    [saved, supabase],
+  );
+
   async function save() {
     if (!draft) return;
     setSaving(true);
@@ -78,7 +103,7 @@ export default function SiteAppearanceProvider({
     }
   }
 
-  const value = useMemo(() => ({ appearance: shown, openCustomize }), [shown, openCustomize]);
+  const value = useMemo(() => ({ appearance: shown, openCustomize, setTechColor }), [shown, openCustomize, setTechColor]);
 
   return (
     <SiteAppearanceContext.Provider value={value}>

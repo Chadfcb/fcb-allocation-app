@@ -54,17 +54,15 @@ export interface SalesAccountContactRow {
   source: string | null;
 }
 
-// Territory = distributor (Chad, 2026-10-07).
+// Territory = distributor (Chad, 2026-10-07). Valley Wide, Mussetter, Saccani
+// and Markstein have no rep right now (2026-12-21, per Chad: their reps are no
+// longer with us). Add the new rep here and in REPS below.
 export const REP_BY_DISTRIBUTOR: Record<string, string> = {
   Matagrano: "Steve",
   Guardian: "Eric",
-  "Valley Wide": "Ryan",
-  Mussetter: "Lance",
-  Saccani: "Lance",
-  Markstein: "James",
 };
 
-// Current distributors. Coast and Superior have no FCB rep. Anything else
+// Current distributors. The ones in NO_REP_DISTRIBUTORS have no FCB rep. Anything else
 // is a former distributor (Geyser, Eagle, Donaghy, Chrissa, Classic,
 // SF Naturals, Breakthru, Beauchamp, …).
 export const CURRENT_DISTRIBUTORS = [
@@ -78,14 +76,11 @@ export const CURRENT_DISTRIBUTORS = [
   "Superior",
   "The Localist",
 ];
-export const NO_REP_DISTRIBUTORS = ["Coast", "Superior", "The Localist"];
+export const NO_REP_DISTRIBUTORS = ["Valley Wide", "Mussetter", "Saccani", "Markstein", "Coast", "Superior", "The Localist"];
 
 export const REPS: { rep: string; territory: string }[] = [
   { rep: "Steve", territory: "Matagrano" },
   { rep: "Eric", territory: "Guardian" },
-  { rep: "Ryan", territory: "Valley Wide" },
-  { rep: "Lance", territory: "Mussetter + Saccani" },
-  { rep: "James", territory: "Markstein (CMC)" },
 ];
 export const NO_REP_KEY = "__none";
 

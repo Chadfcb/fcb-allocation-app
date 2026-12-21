@@ -36,7 +36,13 @@ export interface ErnieAppearance {
   colors: ErnieBaseColors; // only used when preset === "custom"
   font: ErnieFontKey;
   textSize: ErnieTextSize;
+  // Facelift 2 (2026-12-21, per Chad): the header's Blue / Green switch.
+  // Missing = green (FCB green). Blue swaps the accent and the gray scale
+  // for the tech blue look — see techColorVars() in lib/appearance.ts.
+  techColor?: TechColor;
 }
+
+export type TechColor = "green" | "blue" | "grey";
 
 export interface ErniePreset {
   key: Exclude<ErniePresetKey, "custom">;
@@ -228,6 +234,54 @@ export function resolveErnieTokens(a: ErnieAppearance): ErnieTokens {
     const exact = ERNIE_PRESETS.find((p) => p.key === a.preset)?.exact;
     if (exact) Object.assign(tokens, exact);
   }
+  // The header's color switch (2026-12-21, per Chad: "ernie, is still having
+  // green on his pages"). Same colors as techColorVars() in lib/appearance.ts.
+  if (a.techColor === "blue") {
+    Object.assign(tokens, {
+      "--e-accent": "#38beff",
+      "--e-accent-hover": "#6fd2ff",
+      "--e-accent-dark": "#1f74b3",
+      "--e-on-accent": "#04121a",
+    });
+    if (a.preset === "fcb-dark") {
+      Object.assign(tokens, {
+        "--e-panel": "#0b1018",
+        "--e-modal": "#0d131d",
+        "--e-surface": "#111824",
+        "--e-border": "#223044",
+        "--e-divider": "#18212f",
+        "--e-text": "#e6edf5",
+        "--e-muted": "#8995a5",
+        "--e-faint": "#5e6a7a",
+        "--e-deep": "#070a10",
+        "--e-user-bg": "#0f2b40",
+        "--e-user-text": "#eef6fc",
+      });
+    }
+  }
+  if (a.techColor === "grey") {
+    Object.assign(tokens, {
+      "--e-accent": "#b4bdc7",
+      "--e-accent-hover": "#d3dae1",
+      "--e-accent-dark": "#77818b",
+      "--e-on-accent": "#0b0d10",
+    });
+    if (a.preset === "fcb-dark") {
+      Object.assign(tokens, {
+        "--e-panel": "#0e1012",
+        "--e-modal": "#111316",
+        "--e-surface": "#16191c",
+        "--e-border": "#2d3238",
+        "--e-divider": "#1e2125",
+        "--e-text": "#e9ecef",
+        "--e-muted": "#92989f",
+        "--e-faint": "#676d74",
+        "--e-deep": "#090a0c",
+        "--e-user-bg": "#2a2f35",
+        "--e-user-text": "#f3f5f7",
+      });
+    }
+  }
   return tokens;
 }
 
@@ -242,8 +296,8 @@ export function fontStackFor(font: ErnieFontKey): { body: string; head: string }
     case "typewriter":
       return { body: "var(--font-plex-mono), ui-monospace, monospace", head: "var(--font-plex-mono), ui-monospace, monospace" };
     default:
-      // Plus Jakarta Sans — the app's font since the 2026-10-03 facelift.
-      return { body: "var(--font-jakarta), system-ui, sans-serif", head: "var(--font-jakarta), system-ui, sans-serif" };
+      // Oxanium — the app's font since facelift 2 (2026-12-21).
+      return { body: "var(--font-oxanium), var(--font-jakarta), system-ui, sans-serif", head: "var(--font-oxanium), var(--font-jakarta), system-ui, sans-serif" };
   }
 }
 
@@ -287,7 +341,8 @@ export function normalizeErnieAppearance(raw: unknown): ErnieAppearance {
   };
   const font = ERNIE_FONTS.some((f) => f.key === r.font) ? (r.font as ErnieFontKey) : d.font;
   const textSize = ERNIE_TEXT_SIZES.some((s) => s.key === r.textSize) ? (r.textSize as ErnieTextSize) : d.textSize;
-  return { preset, colors, font, textSize };
+  const techColor: TechColor = r.techColor === "blue" || r.techColor === "grey" ? r.techColor : "green";
+  return { preset, colors, font, textSize, techColor };
 }
 
 // Readability problems worth warning about before saving.
