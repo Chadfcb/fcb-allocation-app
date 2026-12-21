@@ -36,13 +36,7 @@ export interface ErnieAppearance {
   colors: ErnieBaseColors; // only used when preset === "custom"
   font: ErnieFontKey;
   textSize: ErnieTextSize;
-  // Facelift 2 (2026-12-21, per Chad): the header's Blue / Green switch.
-  // Missing = green (FCB green). Blue swaps the accent and the gray scale
-  // for the tech blue look — see techColorVars() in lib/appearance.ts.
-  techColor?: TechColor;
 }
-
-export type TechColor = "green" | "blue";
 
 export interface ErniePreset {
   key: Exclude<ErniePresetKey, "custom">;
@@ -293,8 +287,7 @@ export function normalizeErnieAppearance(raw: unknown): ErnieAppearance {
   };
   const font = ERNIE_FONTS.some((f) => f.key === r.font) ? (r.font as ErnieFontKey) : d.font;
   const textSize = ERNIE_TEXT_SIZES.some((s) => s.key === r.textSize) ? (r.textSize as ErnieTextSize) : d.textSize;
-  const techColor: TechColor = r.techColor === "blue" ? "blue" : "green";
-  return { preset, colors, font, textSize, techColor };
+  return { preset, colors, font, textSize };
 }
 
 // Readability problems worth warning about before saving.

@@ -226,7 +226,7 @@ export function siteFontStack(font: ErnieFontKey): string | null {
     case "typewriter":
       return "var(--font-plex-mono), ui-monospace, monospace";
     default:
-      return null; // the site's default font (Oxanium since 2026-12-21; Plus Jakarta Sans before)
+      return null; // the site's default font (Plus Jakarta Sans since 2026-10-03)
   }
 }
 
@@ -268,51 +268,12 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
   return vars;
 }
 
-// Facelift 2 (2026-12-21, per Chad): the header's Blue / Green switch.
-// Green = nothing extra (FCB green, the facelift's tuned defaults in
-// app/globals.css). Blue = the tech blue accent, the blue button colors
-// (--tb-*, used by the slanted buttons) and — on FCB Dark only — a
-// blue-tinted gray scale instead of the green-tinted one. Written after the
-// Customize colors, so the switch wins over a custom accent.
-export function techColorVars(a: ErnieAppearance): Record<string, string> {
-  if (a.techColor !== "blue") return {};
-  const vars: Record<string, string> = {
-    "--site-accent": "#38beff",
-    "--site-accent-hover": "#6fd2ff",
-    "--site-on-accent": "#04121a",
-    "--tb-hi": "#6fd2ff",
-    "--tb-top": "#1f74b3",
-    "--tb-bot": "#124a78",
-    "--tb-l1": "#0c3a60",
-    "--tb-l2": "#082a46",
-    "--tb-l3": "#051a2c",
-    "--tb-line": "#ffffff",
-    "--tb-shine": "0.28",
-    "--tb-glow": "45%",
-  };
-  if (a.preset === "fcb-dark") {
-    Object.assign(vars, {
-      "--color-black": "#070a10",
-      "--background": "#070a10",
-      "--color-neutral-700": "#2a3546",
-      "--color-neutral-800": "#1b2433",
-      "--color-neutral-900": "#111824",
-      "--color-neutral-950": "#0b1018",
-      "--tone-171717": "#111824",
-      "--tone-191919": "#121a26",
-      "--tone-2a2a2a": "#222c3b",
-      "--tone-404040": "#2a3546",
-    });
-  }
-  return vars;
-}
-
 // The complete stylesheet for this person's settings ("" for the default
 // look). Rendered once on the server (no flash of the default colors on
 // page load) and again live while the Customize window previews changes.
 export function siteAppearanceCss(a: ErnieAppearance): string {
   const rules: string[] = [];
-  const vars = { ...siteColorVars(a), ...techColorVars(a) };
+  const vars = siteColorVars(a);
   const scale = textScaleFor(a.textSize);
   if (scale !== 1) {
     for (const [name, rem] of Object.entries(TEXT_VARS)) vars[name] = `${(rem * scale).toFixed(4)}rem`;
