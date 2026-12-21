@@ -262,6 +262,10 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
     vars["--st-gray"] = mix(bg, fg, 0.65);
     // Typing boxes (app/globals.css, 2026-10-29): a slightly darker well than
     // the page with a visible edge, instead of the near-black dark-theme well.
+    // Button shadows (section 5): black shows up on a light page.
+    vars["--tb-drop"] = "rgb(0 0 0 / 0.65)";
+    vars["--card-drop-far"] = "rgb(0 0 0 / 0.9)";
+    vars["--card-drop-near"] = "rgb(0 0 0 / 0.5)";
     vars["--well-bg"] = mix(bg, fg, 0.06);
     vars["--well-edge"] = mix(bg, fg, 0.3);
   }

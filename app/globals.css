@@ -173,8 +173,11 @@ body {
     inset 0 -4px 0 rgba(0, 0, 0, 0.5),
     0 4px 0 rgba(0, 0, 0, 0.75),
     0 8px 0 -2px rgba(0, 0, 0, 0.5),
-    0 28px 52px -8px rgba(0, 0, 0, 0.9),
-    0 10px 20px rgba(0, 0, 0, 0.5);
+    /* The soft shadow is in the site's color, fainter than the buttons'
+       (Chad, 2026-12-21: black can't be seen on the dark page). Light
+       Customize themes keep it black (--card-drop-*, lib/appearance.ts). */
+    0 28px 52px -8px var(--card-drop-far, color-mix(in srgb, var(--fcb-accent) 30%, transparent)),
+    0 10px 20px var(--card-drop-near, color-mix(in srgb, var(--fcb-accent) 13%, transparent));
 }
 .site-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800 :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white, .fixed *),
 .site-theme :is(.rounded-lg, .rounded-xl, .rounded-2xl).bg-neutral-950:is(.border-neutral-700, .fixed *) :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white) {
@@ -295,7 +298,11 @@ body {
      they have to follow the slanted shape. */
   --tb-deep: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 8px), 6px calc(100% + 8px), 1.7px calc(100% + 1px), 1.7px calc(100% - 7px));
   --tb-cut: 1;
-  --tb-shadow: drop-shadow(0 10px 12px rgb(0 0 0 / 0.65)) drop-shadow(0 0 10px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) var(--tb-glow), transparent));
+  /* The shadow is the button's own color (Chad, 2026-12-21: a black shadow
+     can't be seen on the dark page, "we need to make the shadow like green,
+     grey, or blue"). Light Customize themes set --tb-drop back to black
+     (lib/appearance.ts), where he likes it. */
+  --tb-shadow: drop-shadow(0 10px 12px var(--tb-drop, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 58%, transparent))) drop-shadow(0 0 10px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) var(--tb-glow), transparent));
   isolation: isolate;
   border-color: transparent !important;
   background-color: transparent !important;
