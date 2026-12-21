@@ -323,7 +323,10 @@ const POS_TREE_STORAGE_KEY = "fcb-sidebar-pos-tree-expanded";
 // into. Fixed 2026-09-05 per Chad, after brand-level expand state (which
 // used to get saved right alongside the top-level state) made "Labels"
 // look like it was opening everything at once.
-const PERSISTED_POS_TREE_KEYS = ["pos-labels", "upcs", "distributors", "pos", "vip-codes"];
+// The sub-categories that open and close (Labels under Operations;
+// Distributors / POS / UPC's / VIP Item Codes under Sales). Not remembered
+// in the browser anymore (2026-12-21) — see posTreeExpanded below.
+const SUB_TREE_KEYS = ["pos-labels", "upcs", "distributors", "pos", "vip-codes"];
 
 // POS_LABEL_BRANDS — moved to lib/appPages.ts (2026-10-16) so Ernie reads the same page list.
 
@@ -403,9 +406,14 @@ export default function Sidebar({
   const [twilioExpanded, setTwilioExpanded] = useState(true);
   const [marketingExpanded, setMarketingExpanded] = useState(true);
   const [adminExpanded, setAdminExpanded] = useState(true);
+  // All sub-categories start closed (2026-12-21, per Chad: "when i open the
+  // sales category, there are several sub categories that open, and they
+  // should only open if i click on them"). Before this they all started
+  // open and the browser remembered them, so opening Sales showed every
+  // sub-category already expanded.
   const [posTreeExpanded, setPosTreeExpanded] = useState<
     Record<string, boolean>
-  >({ "pos-labels": true, upcs: true, distributors: true, pos: true, "vip-codes": true });
+  >({ "pos-labels": false, upcs: false, distributors: false, pos: false, "vip-codes": false });
   const [seenNew, setSeenNew] = useState<Record<string, true>>({});
   // Which "New!" badges this signed-in person has already dismissed —
   // stored server-side (sidebar_new_seen table) rather than in this
@@ -492,25 +500,11 @@ export default function Sidebar({
     if (storedTwilio !== null) {
       setTwilioExpanded(storedTwilio === "true");
     }
-    const storedPosTree = localStorage.getItem(POS_TREE_STORAGE_KEY);
-    if (storedPosTree) {
-      try {
-        const parsed = JSON.parse(storedPosTree) as Record<string, boolean>;
-        // Only hydrate the two top-level keys — ignore any brand-level
-        // entries that may be sitting in older, already-saved localStorage
-        // from before this fix, so they don't cascade back open.
-        const filtered: Record<string, boolean> = {};
-        for (const key of PERSISTED_POS_TREE_KEYS) {
-          if (key in parsed) filtered[key] = parsed[key];
-        }
-        setPosTreeExpanded((prev) => ({
-          ...prev,
-          ...filtered,
-        }));
-      } catch {
-        // Ignore malformed/stale localStorage content.
-      }
-    }
+    // Sub-categories (Labels / Distributors / POS / UPC's / VIP Item Codes)
+    // are no longer restored from the browser (2026-12-21) — they open only
+    // when clicked, or when you're on a page inside one. Clear the old saved
+    // value so it can't come back.
+    localStorage.removeItem(POS_TREE_STORAGE_KEY);
   }, []);
 
   // Expand whichever top-level category the CURRENT PAGE belongs to and
@@ -542,10 +536,16 @@ export default function Sidebar({
       section.setExpanded(shouldBeOpen);
       localStorage.setItem(section.storageKey, String(shouldBeOpen));
     }
-    // Landing on a Distributors / POS / UPC's page opens that sub-category too.
-    const sub = salesSubTreeForPath(pathname);
+    // Sub-categories (2026-12-21): only the one holding the current page is
+    // open (e.g. Distributors on a distributor's page); every other one
+    // closes, so they only ever open when clicked.
+    const sub = pathname.startsWith("/pos/labels") ? "pos-labels" : salesSubTreeForPath(pathname);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing sidebar expand state to the current route, not a UI-driven update
-    if (sub) setPosTreeExpanded((prev) => (prev[sub] ? prev : { ...prev, [sub]: true }));
+    setPosTreeExpanded((prev) => {
+      const next = { ...prev };
+      for (const k of SUB_TREE_KEYS) next[k] = k === sub;
+      return next;
+    });
     // Batch Yield Data sub-list: open on its year pages, closed everywhere else.
     setBatchYieldOpen(pathname.startsWith("/analytics/batch-yield"));
     // Margin Analysis sub-list: open on its pages, closed everywhere else.
@@ -986,16 +986,6 @@ export default function Sidebar({
       }
       if (key === "upcs" && next[key]) {
         for (const b of UPC_BRANDS) next = { ...next, [b.treeKey]: false };
-      }
-      // Only persist the top-level Labels/UPC's open-closed state — brand
-      // rows (e.g. "pos-labels-fcb") stay in-memory only for this page
-      // load, so they never carry over and cascade open next time.
-      if (PERSISTED_POS_TREE_KEYS.includes(key)) {
-        const toPersist: Record<string, boolean> = {};
-        for (const k of PERSISTED_POS_TREE_KEYS) {
-          if (k in next) toPersist[k] = next[k];
-        }
-        localStorage.setItem(POS_TREE_STORAGE_KEY, JSON.stringify(toPersist));
       }
       return next;
     });
