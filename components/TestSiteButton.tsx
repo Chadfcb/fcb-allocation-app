@@ -7,7 +7,9 @@
 // Once it looks right there, the test branch is merged into main and goes
 // live at fcb-data.com. On the test site this button reads "Live Site" and
 // goes back.
-const TEST_SITE_URL = "https://fcb-data-git-test-fcb7.vercel.app";
+// test.fcb-data.com (added in Vercel 2026-12-21, pointed at the test
+// branch) — the vercel.app address got a Google "dangerous site" warning.
+const TEST_SITE_URL = "https://test.fcb-data.com";
 const LIVE_SITE_URL = "https://www.fcb-data.com";
 const OWNER_EMAIL = "chad@fullcirclebrewing.com";
 
