@@ -89,6 +89,15 @@ export default function MotionEffects() {
   }, []);
 
   // Pages: the new page grows out of the clicked spot.
+  // Fix 2026-12-21 (Chad: clicking Go to Distributor Inventory "did not do
+  // any morph"): the address changes before the new page has its data —
+  // pages come up as a near-empty shell and fill in a moment later, so the
+  // morph used to play on the empty shell and was over before the real page
+  // showed (Distributor Inventory: a 71 px loading strip for ~0.5 s, then
+  // the 2,800 px page). Now the new page stays hidden until it's filled in —
+  // if it comes up short (under 40% of the screen) we wait for it to grow,
+  // then for it to stop changing size — and then it grows out of the click.
+  // Never waits more than 1.5 s.
   useEffect(() => {
     if (firstPath.current) {
       firstPath.current = false;
@@ -98,27 +107,72 @@ export default function MotionEffects() {
     const main = document.querySelector<HTMLElement>(".site-theme main");
     if (!main) return;
     const spot = lastClick.current;
-    const m = main.getBoundingClientRect();
-    if (!spot || Date.now() - spot.at > CLICK_FRESH_MS || m.width === 0 || m.height === 0) {
-      main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
-      return;
-    }
-    // The clicked spot, measured inside the page area (a sidebar category
-    // sits left of it, so it starts from the page's left edge).
-    const left = Math.min(Math.max(spot.rect.left - m.left, 0), m.width - 40);
-    const top = Math.min(Math.max(spot.rect.top - m.top, 0), m.height - 20);
-    const width = Math.min(Math.max(spot.rect.width, 40), m.width - left);
-    const height = Math.min(Math.max(spot.rect.height, 20), m.height - top);
-    const right = m.width - left - width;
-    const bottom = m.height - top - height;
-    main.animate(
-      [
-        { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)`, opacity: 0.35 },
-        { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 },
-      ],
-      { duration: PAGE_MS, easing: EASE },
-    );
     lastClick.current = null;
+    const fresh = spot && Date.now() - spot.at <= CLICK_FRESH_MS ? spot : null;
+
+    main.style.opacity = "0";
+    const started = performance.now();
+    let lastChange = started;
+    let frame = 0;
+    let done = false;
+    const ro = new ResizeObserver(() => {
+      lastChange = performance.now();
+    });
+    ro.observe(main);
+
+    function play() {
+      if (done || !main) return;
+      done = true;
+      ro.disconnect();
+      main.style.opacity = "";
+      const m = main.getBoundingClientRect();
+      if (!fresh || m.width === 0 || m.height === 0) {
+        main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
+        return;
+      }
+      // The clicked spot, measured inside the page area (a sidebar category
+      // sits left of it, so it starts from the page's left edge).
+      const left = Math.min(Math.max(fresh.rect.left - m.left, 0), Math.max(m.width - 40, 0));
+      const top = Math.min(Math.max(fresh.rect.top - m.top, 0), Math.max(m.height - 20, 0));
+      const width = Math.min(Math.max(fresh.rect.width, 40), m.width - left);
+      const height = Math.min(Math.max(fresh.rect.height, 20), m.height - top);
+      const right = Math.max(m.width - left - width, 0);
+      const bottom = Math.max(m.height - top - height, 0);
+      main.animate(
+        [
+          { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)`, opacity: 0.35 },
+          { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 },
+        ],
+        { duration: PAGE_MS, easing: EASE },
+      );
+    }
+
+    const firstHeight = main.getBoundingClientRect().height;
+    let stillLoading = firstHeight < window.innerHeight * 0.4;
+
+    function wait() {
+      const now = performance.now();
+      if (stillLoading && main!.getBoundingClientRect().height >= firstHeight + 100) {
+        stillLoading = false; // the real page arrived
+        lastChange = now;
+      }
+      // Filled in = not a short loading strip, and no size change for 350 ms
+      // (Purchase Orders fills in two steps ~0.3 s apart: 620 px, then 1,688 px).
+      if ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > 1500) {
+        play();
+        return;
+      }
+      frame = requestAnimationFrame(wait);
+    }
+    frame = requestAnimationFrame(wait);
+
+    return () => {
+      // Another page change before this one played: show the page, stop waiting.
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      if (!done) main.style.opacity = "";
+      done = true;
+    };
   }, [pathname]);
 
   // Pop-ups: grow out of the click when they open, shrink back when they close.
