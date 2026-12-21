@@ -55,6 +55,7 @@ export const OPERATIONS_LINKS: AppLink[] = [
   { href: "/pricing", label: "Distributor Pricing", section: "distributor_pricing", about: "Price FCB charges each distributor for each product." },
   { href: "/admin/weeks", label: "Weeks", section: "weeks", about: "List of delivery weeks; open a week to see its history." },
   { href: "/batch-ingredients", label: "Batch Ingredients", section: "batch_ingredients", about: "Each brand's batch recipe (ingredients per BBL) and ingredient costs." },
+  { href: "/ingredient-inventory", label: "Ingredient Inventory", section: "ingredient_inventory", about: "Grain, hops and yeast on hand, straight from Ekos (Home → Ingredients, read every weekday morning by the Ekos sync), one tab each. What We Can Brew tab: for each beer, the most BBL we could brew with the grain on hand if we brewed only that beer (rounded down to 15 / 30 / 45 / 60 BBL batches) and the malt that runs out first; click a beer for its grain bill per 30 BBL batch (from its latest Ekos batch) vs on hand." },
 ];
 
 // Accounts first — it's the base the rest of the sales system builds on.

@@ -8,9 +8,11 @@ import { translateEkosInventory } from "@/lib/syncs/ekosNameMap";
 import { syncEkosTanks } from "@/lib/syncs/ekosTanks";
 import { syncEkosPackaging } from "@/lib/syncs/ekosPackaging";
 import { syncBatchYield } from "@/lib/syncs/batchYield";
+import { syncEkosIngredients } from "@/lib/syncs/ekosIngredients";
 import {
   closeEkosSession,
   readEkosDistributorInventory,
+  readEkosIngredients,
   readEkosOpenPurchaseOrders,
   readEkosPackaging,
   readEkosTanks,
@@ -111,6 +113,17 @@ export const SYNC_SOURCES: SyncSourceDef[] = [
       } catch (err) {
         return { ...result, issues: [...result.issues, `Batch Yield Data step failed: ${err instanceof Error ? err.message : String(err)}`] };
       }
+    },
+  },
+  {
+    // Added 2026-12-21 (claude/ingredient-inventory-plan.md).
+    key: "ekos_ingredient_inventory",
+    label: "Ekos — Ingredient Inventory",
+    description:
+      "Every ingredient's on hand from Ekos (Home → Ingredients) → Operations → Ingredient Inventory (Grain, Hops, Yeast and What We Can Brew).",
+    run: async () => {
+      const items = await readEkosIngredients();
+      return syncEkosIngredients(createAdminClient(), items);
     },
   },
   {

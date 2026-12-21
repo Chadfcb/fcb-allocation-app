@@ -27,6 +27,8 @@ export type SectionKey =
   | "weeks"
   | "upcs"
   | "batch_ingredients"
+  // Ingredient Inventory (2026-12-21) — Operations → Ingredient Inventory.
+  | "ingredient_inventory"
   | "audit_log"
   | "price_list"
   | "margin_analysis"
@@ -162,6 +164,9 @@ export const SECTION_GROUPS: { key: GroupKey; label: string; items: SectionInfo[
       // Full CRUD on each brand's recipe (previously only a read-only tab
       // on Sales > Cost Per Case, which stays in place unchanged).
       { key: "batch_ingredients", label: "Batch Ingredients" },
+      // Ingredient Inventory — added 2026-12-21, per Chad: grain, hops and
+      // yeast on hand from Ekos + What We Can Brew. Below Batch Ingredients.
+      { key: "ingredient_inventory", label: "Ingredient Inventory" },
     ],
   },
   {

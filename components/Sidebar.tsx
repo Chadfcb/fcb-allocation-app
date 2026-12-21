@@ -167,6 +167,8 @@ const NEW_SIDEBAR_IDS: string[] = [
   "/finance/distributor-data",
   // Batch Ingredients — new Operations sub-link, added 2026-09-16, per Chad.
   "/batch-ingredients",
+  // Ingredient Inventory — new Operations sub-link, added 2026-12-21, per Chad.
+  "/ingredient-inventory",
   // Ekos Sync — new page under the new Admin category, added 2026-10-03,
   // per Chad. (Users and Audit Log moved into Admin the same day — a move,
   // not new content, so they aren't flagged.)

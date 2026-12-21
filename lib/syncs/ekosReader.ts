@@ -4,6 +4,7 @@ import type { EkosPurchaseOrder, EkosPoItem } from "@/lib/syncs/ekosPurchaseOrde
 import type { EkosInventoryRow } from "@/lib/syncs/ekosNameMap";
 import type { EkosBatch, EkosBatchTask, EkosBomRow, EkosTankMapItem, EkosTaskInputs, EkosTanksRead } from "@/lib/syncs/ekosTanks";
 import type { EkosClosedBatch, EkosPackagingRead, EkosPackagingRun } from "@/lib/syncs/ekosPackaging";
+import type { EkosIngredientItem } from "@/lib/syncs/ekosIngredients";
 import { snap, watchPage } from "@/lib/syncs/snapshots";
 
 // Ekos reader for the Automatic Syncs (Admin → Ekos Sync) — added
@@ -18,6 +19,8 @@ import { snap, watchPage } from "@/lib/syncs/snapshots";
 //      and each in-tank batch's tasks + Fermentation Log readings
 //   4. Packaging (added 2026-10-26): every packaging run on each In-Progress
 //      batch and each recently Completed batch (lib/syncs/ekosPackaging.ts)
+//   5. Ingredient Inventory (added 2026-12-21): Home → Ingredients, every
+//      ingredient item's on hand (lib/syncs/ekosIngredients.ts)
 // Page layout was read from Ekos on 2026-10-03 (with Chad signed in, read
 // only) and is written down in claude/ekos-sync-reference.md. If Ekos
 // changes its pages, this stops with a clear error and Chad gets an email —
@@ -33,6 +36,8 @@ const OPEN_PO_LIST_URL = `${EKOS_ORIGIN}/03.00/Purchase_Order?filter=b3a0331c-1e
 const PO_DETAIL_URL = (guid: string) => `${EKOS_ORIGIN}/03.00/Purchase_Order/${guid}`;
 const DISTRIBUTOR_INVENTORY_URL = `${EKOS_ORIGIN}/03.00/distributor_inventory`;
 const FACILITY_VIEW_URL = `${EKOS_ORIGIN}/03.00/?tab=Facility%20View`;
+// Home → "Ingredients" (read 2026-12-21 in Chad's Chrome, read-only).
+const INGREDIENTS_URL = `${EKOS_ORIGIN}/03.00/Item?filter=0012c225-f5c0-e311-ab85-d4ae5266e0c4&layout=ee7aa81d-32c8-ea11-b489-d4ae5266e0c4`;
 const NAV_TIMEOUT_MS = 45_000;
 
 interface EkosSession {
@@ -532,6 +537,111 @@ export async function readEkosDistributorInventory(): Promise<EkosInventoryRow[]
     onHand: num(r[iOnHand]),
     rateOfSale: num(r[iRate]),
   }));
+}
+
+// ---------------------------------------------------------------------------
+// Ingredient Inventory (Home → Ingredients) — added 2026-12-21
+// ---------------------------------------------------------------------------
+// The list's data comes from Ekos's own API (GET /API/api/Item — checked in
+// Chad's Chrome: a plain GET, 25 rows per page, "1-25 of 235"). Each page's
+// reply has page, totalCount and records (Title, ItemNumber,
+// InventoryQuantity, QuantityReserved, QuantityAvailable, UOM.DefaultField,
+// IngredientCategory.DefaultField). Every page is read with the arrows, and
+// the run stops (nothing changed) unless every item came through.
+
+interface ItemListRecord {
+  Title?: string;
+  ItemNumber?: string;
+  InventoryQuantity?: number | null;
+  QuantityReserved?: number | null;
+  QuantityAvailable?: number | null;
+  UOM?: { DefaultField?: string } | null;
+  IngredientCategory?: { DefaultField?: string } | null;
+}
+
+interface ItemListPayload {
+  page?: number;
+  totalCount?: number;
+  records?: ItemListRecord[];
+}
+
+export async function readEkosIngredients(): Promise<EkosIngredientItem[]> {
+  const { page } = await getEkosSession();
+
+  const byPage = new Map<number, ItemListRecord[]>();
+  let totalCount = -1;
+  const onResponse = async (res: import("puppeteer-core").HTTPResponse) => {
+    try {
+      const u = new URL(res.url());
+      if (u.pathname.toLowerCase() !== "/api/api/item" || res.status() !== 200) return;
+      const body = (await res.json()) as { success?: boolean; responseObject?: ItemListPayload };
+      const p = body?.responseObject;
+      if (body?.success && p && Array.isArray(p.records) && typeof p.page === "number") {
+        byPage.set(p.page, p.records);
+        if (typeof p.totalCount === "number") totalCount = p.totalCount;
+      }
+    } catch {
+      // not JSON / body unavailable — ignore
+    }
+  };
+  page.on("response", onResponse);
+  try {
+    await page.goto(INGREDIENTS_URL, { waitUntil: "networkidle2" });
+    await snap(page, "Ingredients — just opened");
+    let range = await waitForInventoryPage(page, null, "the Ingredients list");
+
+    // The list can remember the last page viewed — go back to page 1 first.
+    for (let i = 0; i < 50; i++) {
+      const moved = await page.evaluate(clickPager, "prev");
+      if (!moved) break;
+      range = await waitForInventoryPage(page, range, "the previous page of the Ingredients list");
+    }
+    for (let i = 0; i < 100; i++) {
+      const moved = await page.evaluate(clickPager, "next");
+      if (!moved) break;
+      range = await waitForInventoryPage(page, range, "the next page of the Ingredients list");
+    }
+    // The last page's data can land a moment after its rows are drawn.
+    const shownTotal = Number(range.split(" of ")[1] || 0);
+    await waitFor(
+      async () => [...byPage.values()].reduce((n, r) => n + r.length, 0) >= shownTotal,
+      "the Ingredients list data",
+      15_000,
+    );
+    await snap(page, "Ingredients — all pages read");
+  } finally {
+    page.off("response", onResponse);
+  }
+
+  const records = [...byPage.values()].flat();
+  if (totalCount <= 0 || records.length !== totalCount) {
+    throw new Error(`Read ${records.length} of ${totalCount} Ekos ingredient items — nothing was changed.`);
+  }
+
+  // Same item name twice (shouldn't happen) → one row, amounts added together.
+  const out = new Map<string, EkosIngredientItem>();
+  for (const r of records) {
+    const name = (r.Title ?? "").trim();
+    if (!name) continue;
+    const prev = out.get(name);
+    const item: EkosIngredientItem = {
+      itemName: name,
+      itemNumber: r.ItemNumber?.trim() || null,
+      category: r.IngredientCategory?.DefaultField?.trim() || null,
+      uom: r.UOM?.DefaultField?.trim() || null,
+      onHand: Number(r.InventoryQuantity) || 0,
+      reserved: Number(r.QuantityReserved) || 0,
+      available: Number(r.QuantityAvailable) || 0,
+    };
+    if (prev) {
+      prev.onHand += item.onHand;
+      prev.reserved += item.reserved;
+      prev.available += item.available;
+    } else {
+      out.set(name, item);
+    }
+  }
+  return [...out.values()];
 }
 
 // Waits until a Distributor Inventory page has really finished drawing.
