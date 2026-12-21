@@ -54,13 +54,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {/* fcb-header (2026-12-21, facelift 2): the glowing light strip
               under the header buttons — app/globals.css section 8. */}
           <header className="fcb-header">
-            <div className="flex flex-wrap items-center justify-end gap-2.5 px-4 pt-3">
-              <CustomizeButton />
-              {/* Blue / Green switch (2026-12-21, per Chad: "next to the
-                  customize button"). */}
-              <TechColorSwitch />
-              {/* Feedback button removed 2026-12-04, per Chad: "nobody has ever used
-                  it, they just mesage me on slack about it, or tell me on the phone". */}
+            {/* Header layout (2026-12-21, test round 2 — Chad's arrows on the
+                preview: color switch and Customize swapped, the buttons side by
+                side next to Sign out, "the username below it"). */}
+            <div className="flex flex-col items-end gap-3 px-4 pt-3">
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
+                {/* Blue / Green switch (2026-12-21). */}
+                <TechColorSwitch />
+                <CustomizeButton />
+                {/* Feedback button removed 2026-12-04, per Chad: "nobody has ever used
+                    it, they just mesage me on slack about it, or tell me on the phone". */}
+                {/* Test Site / Live Site — only Chad sees it (2026-12-21). */}
+                <TestSiteButton email={profile?.email} />
+                <SignOutButton />
+              </div>
               <span className="fcb-header-chip text-sm text-neutral-200">
                 <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-brand/20 text-xs font-bold uppercase text-neutral-100">
                   {(profile?.email ?? "?").slice(0, 2)}
@@ -70,9 +77,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <span className="capitalize text-neutral-400">{profile?.role}</span>
                 </span>
               </span>
-              {/* Test Site / Live Site — only Chad sees it (2026-12-21). */}
-              <TestSiteButton email={profile?.email} />
-              <SignOutButton />
             </div>
           </header>
           <main className="mx-auto w-full max-w-[2200px] px-4 py-6">{children}</main>

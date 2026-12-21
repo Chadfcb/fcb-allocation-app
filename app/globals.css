@@ -75,8 +75,12 @@
   --hl-line: color-mix(in srgb, var(--fcb-accent) 30%, transparent);
   --hl-glow: color-mix(in srgb, var(--fcb-accent) 12%, transparent);
   /* the faint hue on every card */
-  --card-hue-a: color-mix(in srgb, var(--fcb-accent) 10%, transparent);
-  --card-hue-b: color-mix(in srgb, var(--fcb-accent) 3.1%, transparent);
+  /* Facelift 2 test round 2 (2026-12-21, Chad: "i want them to have the hue
+     in the back ground, same with the cards, looks like you took that away"):
+     card hue doubled and kept all the way down (was 10% → 3.1% at 35%). */
+  --card-hue-a: color-mix(in srgb, var(--fcb-accent) 20%, transparent);
+  --card-hue-b: color-mix(in srgb, var(--fcb-accent) 9%, transparent);
+  --card-hue-c: color-mix(in srgb, var(--fcb-accent) 4%, transparent);
   --card-line: color-mix(in srgb, var(--fcb-accent) 16%, transparent);
   /* Facelift 2 (2026-12-21): colors of the slanted tech buttons (section 5).
      These are the GREEN values, built from the accent and toned down (Chad,
@@ -133,7 +137,7 @@ body {
 .site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800 {
   border-radius: 6px;
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800:not(input, select, textarea, button, a) {
@@ -146,7 +150,7 @@ body {
     linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
     linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
     linear-gradient(var(--hud), var(--hud)), linear-gradient(var(--hud), var(--hud)),
-    linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+    linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   background-size: 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, 14px 2px, 2px 14px, auto;
   background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom, 0 0;
   background-repeat: no-repeat;
@@ -170,7 +174,7 @@ body {
 }
 .site-theme main :is(.rounded-lg, .rounded-xl).border-neutral-800 :is(.rounded-lg, .rounded-xl).border-neutral-800:not(input, select, textarea, button, a) {
   /* Facelift 2: corner brackets on the outer card only. */
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   background-size: auto;
   background-position: 0 0;
   /* Panels inside a card are set into the card (Chad liked this, 2026-10-29).
@@ -250,7 +254,7 @@ body {
    into itself, hot white, with a glow sweeping left to right inside it. Tiny
    square icon buttons stay square. Red / amber buttons (delete, warnings)
    keep their color as red / amber lit faces. */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) {
   --tb-shape: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 10px) 100%, 6px 100%, 1.7px calc(100% - 7px));
   --tb-raised:
     drop-shadow(0 1px 0 var(--tb-l1)) drop-shadow(0 1px 0 var(--tb-l1)) drop-shadow(0 1px 0 var(--tb-l1))
@@ -272,13 +276,22 @@ body {
   filter: var(--tb-raised);
   transition: transform 0.09s ease;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):where(:not(.absolute, .fixed, .sticky)) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):where(:not(.absolute, .fixed, .sticky)) {
   position: relative;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)) {
-  padding-left: 40px !important;
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)) {
+  /* One standard size everywhere (test round 2, Chad: "buttons need s
+     standard size across the entire app, i dont want these big ones"). */
+  display: inline-flex;
+  align-items: center;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 18px 0 40px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  white-space: nowrap;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is([class*="red-"], [class*="rose-"]) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is([class*="red-"], [class*="rose-"]) {
   --tb-hi: #ff7a7a;
   --tb-top: #a3302f;
   --tb-bot: #621b1b;
@@ -288,7 +301,7 @@ body {
   --tb-line: rgba(255, 215, 215, 0.7);
   --tb-glow-color: #ff5a5a;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is([class*="amber-"], [class*="orange-"], [class*="yellow-"]) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is([class*="amber-"], [class*="orange-"], [class*="yellow-"]) {
   --tb-hi: #ffc266;
   --tb-top: #a8650f;
   --tb-bot: #6a3d06;
@@ -299,7 +312,7 @@ body {
   --tb-glow-color: #ff9900;
 }
 /* the slanted outline */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"])::before {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid)::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -309,7 +322,7 @@ body {
   background: var(--tb-hi);
 }
 /* the slanted face: speed lines, top light, color */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"])::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid)::after {
   content: "";
   position: absolute;
   inset: 1px;
@@ -321,36 +334,36 @@ body {
     linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), rgb(255 255 255 / calc(var(--tb-shine) * 0.2)) 48%, transparent 52%, rgb(0 0 0 / 0.18)),
     linear-gradient(180deg, var(--tb-top), var(--tb-bot));
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):hover {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):hover {
   transform: translateY(-2px);
   filter: var(--tb-raised) brightness(1.12);
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):active {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):active {
   transform: translateY(4px);
 }
 /* Tiny square icon buttons (« collapse, ×, arrows): square, no speed lines. */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10) {
   --tb-shape: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   letter-spacing: 0;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)::after {
   background:
     linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), transparent 52%),
     linear-gradient(180deg, var(--tb-top), var(--tb-bot));
 }
 /* Selected: pressed down into itself, HOT WHITE with dark letters, glow
    sweeping inside (Chad's pick, option 1). */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
   transform: translateY(5px);
   filter: drop-shadow(0 1px 0 var(--tb-l3)) drop-shadow(0 0 14px rgb(255 255 255 / 0.5));
   color: #06121a !important;
   text-shadow: none;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
   background: #ffffff;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 55%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(104deg, transparent 0 10px, rgb(0 0 0 / 0.45) 10px 13px, transparent 13px 17px, rgb(0 0 0 / 0.3) 17px 19px, transparent 19px 23px, rgb(0 0 0 / 0.2) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
@@ -358,7 +371,7 @@ body {
     linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 30%, #ffffff));
   animation: fcb-sweep 2.4s linear infinite;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 55%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(transparent, transparent),
@@ -374,9 +387,29 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
     animation: none;
   }
+}
+
+/* 5a. Clickable list rows (test round 2, 2026-12-21). Multi-line clickable
+   rows — like the Tanks Status lines — are rows, not buttons: before, the
+   button style turned them into huge slanted buttons (Chad: "i dont want
+   these big ones like you have in here, they look weird"). They keep their
+   own layout and words, get sharp 4px corners and the accent hue behind them
+   (Chad: "i want them to have the hue in the back ground"), and on hover the
+   hue gets stronger with a bar on the left. */
+.site-theme :is(button, a)[class~="border"]:is(.rounded-lg, .rounded-md, .rounded-xl, .rounded):is(.flex-col, .text-left, .grid):not(:disabled):not([style*="background"]) {
+  border-radius: 4px;
+  border-color: color-mix(in srgb, var(--fcb-accent) 22%, transparent);
+  background-color: transparent;
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--fcb-accent) 20%, transparent), color-mix(in srgb, var(--fcb-accent) 7%, transparent) 60%, color-mix(in srgb, var(--fcb-accent) 4%, transparent));
+  transition: background-image 0.15s, box-shadow 0.15s;
+}
+.site-theme :is(button, a)[class~="border"]:is(.rounded-lg, .rounded-md, .rounded-xl, .rounded):is(.flex-col, .text-left, .grid):not(:disabled):not([style*="background"]):hover {
+  border-color: color-mix(in srgb, var(--fcb-accent) 35%, transparent);
+  background-image: linear-gradient(110deg, color-mix(in srgb, var(--fcb-accent) 30%, transparent), color-mix(in srgb, var(--fcb-accent) 12%, transparent) 60%, color-mix(in srgb, var(--fcb-accent) 6%, transparent));
+  box-shadow: inset 3px 0 0 var(--fcb-accent);
 }
 
 /* 5c. Clickable rows (2026-10-29, per Chad: hovering an account row "should
@@ -427,7 +460,7 @@ body {
 .site-theme main .rounded-md.border-neutral-800.bg-neutral-950 {
   border-radius: 8px; /* 20px before facelift 2 */
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 /* Colored notice boxes (blue/amber/red tips) keep their color, just rounder. */
@@ -442,7 +475,7 @@ body {
 .site-theme [class*="rounded-xl"][class*="bg-[color:var(--e-modal)]"] {
   border-radius: 8px; /* 20px before facelift 2 */
   border-color: var(--card-line);
-  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 35%, rgba(255, 255, 255, 0.015) 70%);
+  background-image: linear-gradient(155deg, var(--card-hue-a) 0%, var(--card-hue-b) 45%, var(--card-hue-c) 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 .site-theme [class*="bg-[color:var(--e-user-bg)]"] {
