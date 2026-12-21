@@ -269,7 +269,8 @@ export default function EmailStudioClient({
     <button
       type="button"
       onClick={() => setTab(key)}
-      className={`rounded-full px-4 py-1.5 text-sm font-semibold ${
+      aria-pressed={tab === key}
+      className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${
         tab === key ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >
@@ -340,7 +341,8 @@ export default function EmailStudioClient({
             setTab("replies");
             repliesNew.dismiss();
           }}
-          className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${
+          aria-pressed={tab === "replies"}
+          className={`flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold ${
             tab === "replies" ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
           }`}
         >
@@ -622,7 +624,8 @@ function CreativeLibrary({
       key={key}
       type="button"
       onClick={() => setKind(key)}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={kind === key}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         kind === key ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >
@@ -830,7 +833,8 @@ function FolderBar({
         setRenaming(false);
         setConfirmDelete(false);
       }}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={pick === id}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         pick === id ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >

@@ -56,7 +56,7 @@ export default function JamesNotBought({
   const doExport = async () => {
     setBusy(true);
     try {
-      await exportSheets(`Effectiveness - didn't buy - James (Markstein) - ${data.as_of ?? today}.xlsx`, [
+      await exportSheets(`Effectiveness - didn't buy - Markstein - ${data.as_of ?? today}.xlsx`, [
         {
           name: "Didn't buy",
           title: `Commitments with no order since — ${rows.length} commitments at ${accounts} accounts (sales through ${through})`,

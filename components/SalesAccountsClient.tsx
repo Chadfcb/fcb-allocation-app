@@ -448,7 +448,7 @@ export default function SalesAccountsClient({ isAdmin }: { isAdmin: boolean }) {
 
   const repSummary = useMemo(
     () =>
-      [...REPS.map((r) => ({ key: r.rep, name: r.rep, territory: r.territory })), { key: NO_REP_KEY, name: "No FCB rep", territory: "Coast + Superior" }].map(
+      [...REPS.map((r) => ({ key: r.rep, name: r.rep, territory: r.territory })), { key: NO_REP_KEY, name: "No FCB rep", territory: NO_REP_DISTRIBUTORS.join(" + ") }].map(
         (r) => {
           const list = accounts.filter((a) => a.repKey === r.key);
           const n = (s: AccountStage) => list.filter((a) => a.stage === s).length;

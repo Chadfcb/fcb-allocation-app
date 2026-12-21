@@ -914,7 +914,7 @@ export default function MarginAnalysisPage() {
             .filter((g) => g.list.length > 0)
             .map((g) => (
               <div key={g.co}>
-                <div className="mb-2 text-[13px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]">
+                <div className="fcb-group-heading mb-2 text-[13px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]">
                   {g.co}
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -929,7 +929,7 @@ export default function MarginAnalysisPage() {
                           newBrandCardsLive.dismiss();
                           openBrand(b.id);
                         }}
-                        className="rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
+                        className="fcb-card-button rounded-lg border border-neutral-800 bg-neutral-950 p-4 text-left hover:bg-neutral-900"
                       >
                         <div className="font-semibold text-neutral-100">
                           {b.name}

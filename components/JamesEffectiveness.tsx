@@ -74,11 +74,11 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
         return o;
       });
       const FILL: Record<string, string> = { all: "Got everything", some: "Got some", unlisted: "Bought (products not written down)", none: "Got none", pending: "Too soon to tell" };
-      await exportSheets(`Effectiveness - James (Markstein) - ${data?.as_of ?? todayPacific()}.xlsx`, [
-        { name: "Week by week", title: "Effectiveness — James (CMC) at Markstein — week by week (Sun–Sat)", cols: weekCols, rows: weekRows },
+      await exportSheets(`Effectiveness - Markstein - ${data?.as_of ?? todayPacific()}.xlsx`, [
+        { name: "Week by week", title: "Effectiveness — Markstein — week by week (Sun–Sat)", cols: weekCols, rows: weekRows },
         {
           name: "Commitments",
-          title: "James's commitments vs what the store bought (30 days)",
+          title: "Commitments vs what the store bought (30 days)",
           cols: [
             { header: "Date", key: "date", width: 11 },
             { header: "Store", key: "name", width: 34 },
@@ -104,7 +104,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
         },
         {
           name: "vs last year",
-          title: "Accounts James visited — CEs bought since he started visiting them vs the same time last year",
+          title: "Accounts visited — CEs bought since the first visit vs the same time last year",
           cols: [
             { header: "Month", key: "month", width: 10 },
             { header: "This year", key: "a", width: 12 },
@@ -126,7 +126,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
         // All time since committing (2026-11-03, Chad); the 30-day figure stays as the second line.
         ["Actually bought", t.boughtEver.toLocaleString(), `${t.committed ? Math.round((t.boughtEver / t.committed) * 100) : 0}% of committed · ${t.delivered} within 30 days`],
         ["CEs bought", t.ceEver.toFixed(1), `since committing · ${t.ce.toFixed(1)} within 30 days`],
-        ["Rebuy accounts", t.rebuys.toLocaleString(), "bought 2+ times after his visit"],
+        ["Rebuy accounts", t.rebuys.toLocaleString(), "bought 2+ times after the visit"],
         ["Targets hit", `${t.targetsHit} / ${t.targets}`],
       ]
     : [];
@@ -143,7 +143,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
             {isNew.isNew && <NewBadge inline />}
           </h2>
           <p className="text-[13.5px] text-neutral-200">
-            James Mendoza (CMC) since 5/31 · visits checked against actual sales (LilyPad, through {fmtDate(data?.as_of ?? null)})
+            Since 5/31 · visits checked against actual sales (LilyPad, through {fmtDate(data?.as_of ?? null)})
           </p>
         </div>
         <ExportButton onClick={doExport} busy={busy} />
@@ -241,7 +241,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
                   visited it, against the same days a year earlier. */}
               <div className="flex flex-col gap-2 rounded-lg border-l-[3px] border-[#6abc46] bg-[#6abc46]/10 px-3 py-2.5 text-[14px] leading-snug text-neutral-100">
                 <p>
-                  Since James started visiting them, these <b>{res.impact.accounts.toLocaleString()} accounts</b> have bought <b>{res.impact.after.toFixed(0)} CEs</b>.
+                  Since their first visit, these <b>{res.impact.accounts.toLocaleString()} accounts</b> have bought <b>{res.impact.after.toFixed(0)} CEs</b>.
                   During the same weeks last year, they bought <b>{res.impact.lastYear.toFixed(0)}</b>.
                   {res.impact.lastYear > 0 && (
                     <>
@@ -258,7 +258,7 @@ export default function JamesEffectiveness({ version, onOpen }: { version: numbe
                 </p>
                 {res.impact.newBuyers > 0 && (
                   <p>
-                    <b>{res.impact.newBuyers} of them are new buyers</b>: they bought nothing in the year before James visited, and they&apos;ve bought{" "}
+                    <b>{res.impact.newBuyers} of them are new buyers</b>: they bought nothing in the year before the first visit, and they&apos;ve bought{" "}
                     <b>{res.impact.newBuyersCe.toFixed(0)} CEs</b> since.
                   </p>
                 )}

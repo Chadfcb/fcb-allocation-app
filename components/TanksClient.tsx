@@ -293,18 +293,13 @@ export default function TanksClient({
           <button
             type="button"
             onClick={backToCellar}
-            className={`absolute left-3.5 ${changed ? "top-12" : "top-3"} z-[6] inline-flex items-center rounded-full px-3.5 py-1.5 text-[13px] font-semibold`}
-            style={{
-              color: "#F2F7F0",
-              background: "linear-gradient(90deg, var(--hl-strong, rgba(106,188,70,0.28)), var(--hl-soft, rgba(106,188,70,0.10))), rgba(8,11,10,0.72)",
-              boxShadow: "inset 0 0 0 1px var(--hl-line, rgba(106,188,70,0.40)), 0 0 24px var(--hl-glow, rgba(106,188,70,0.14))",
-            }}
+            className={`absolute left-3.5 ${changed ? "top-12" : "top-3"} z-[6] inline-flex items-center rounded-full border px-3.5 py-1.5 text-[13px] font-semibold`}
           >
             ← Back to cellar view
             {backNew.isNew && <NewBadge inline />}
           </button>
         )}
-        <div className="pointer-events-none absolute bottom-3 left-3.5 rounded-full bg-black/60 px-2.5 py-1 text-xs text-neutral-300">
+        <div className="pointer-events-none absolute bottom-3 left-3.5 rounded bg-black/60 px-2.5 py-1 text-xs text-neutral-300">
           Drag to turn · Right-click drag to slide · Scroll to zoom · W A S D to move · Click a tank
         </div>
 
@@ -364,12 +359,7 @@ export default function TanksClient({
             {full && (
               <button
                 type="button"
-                className="mt-3 h-[38px] w-full rounded-full text-[13.5px] font-semibold"
-                style={{
-                  color: "#F2F7F0",
-                  background: "linear-gradient(90deg, var(--hl-strong, rgba(106,188,70,0.20)), var(--hl-soft, rgba(106,188,70,0.06)))",
-                  boxShadow: "inset 0 0 0 1px var(--hl-line, rgba(106,188,70,0.30)), 0 0 24px var(--hl-glow, rgba(106,188,70,0.12))",
-                }}
+                className="mt-3 justify-center rounded-full border text-[13.5px] font-semibold"
                 // Opens the batch details popup (Chad, 2026-10-05).
                 onClick={() => setShowBatch(true)}
               >

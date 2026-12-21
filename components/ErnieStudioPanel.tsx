@@ -269,7 +269,8 @@ export default function ErnieStudioPanel({
         if (m === "email") editEmailNew.dismiss();
         if (m === "chat") chatNew.dismiss();
       }}
-      className={`rounded-full px-3 py-1 text-sm ${mode === m ? "bg-brand/20 font-semibold text-neutral-100" : "text-neutral-400 hover:text-neutral-200"}`}
+      aria-pressed={mode === m}
+      className={`rounded-full border px-3 py-1 text-sm ${mode === m ? "bg-brand/20 font-semibold text-neutral-100" : "text-neutral-400 hover:text-neutral-200"}`}
     >
       {label}
       {m === "email" && editEmailNew.isNew && <NewBadge inline />}

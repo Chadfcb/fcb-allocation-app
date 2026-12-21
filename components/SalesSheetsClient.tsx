@@ -650,7 +650,8 @@ function SalesSheetFolderBar({
         setRenaming(false);
         setConfirmDelete(false);
       }}
-      className={`rounded-full px-3 py-1 text-xs font-semibold ${
+      aria-pressed={pick === id}
+      className={`rounded-full border px-3 py-1 text-xs font-semibold ${
         pick === id ? "bg-brand/20 text-neutral-100" : "text-neutral-400 hover:text-neutral-200"
       }`}
     >

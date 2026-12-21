@@ -661,7 +661,7 @@ function GapReport({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-3 rounded-lg border border-neutral-800 bg-neutral-900 p-3">
-        <div className="flex overflow-hidden rounded-md border border-neutral-700">
+        <div className="flex gap-2">
           {(
             [
               ["store", "By store"],
@@ -673,7 +673,8 @@ function GapReport({
               id={`gap-view-${k}`}
               type="button"
               onClick={() => setView(k)}
-              className={`px-3 py-1.5 text-sm ${view === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
+              aria-pressed={view === k}
+              className={`rounded-md border px-3 py-1.5 text-sm ${view === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
             >
               {label}
             </button>
@@ -1157,7 +1158,7 @@ function UnmatchedButton({ chain, items, onFix }: { chain: string; items: Unmatc
             </div>
           ))}
           <div className="mt-3 flex items-center gap-2">
-            <button type="button" onClick={onFix} className="rounded-md bg-amber-500 px-3 py-1 font-semibold text-neutral-950 hover:bg-amber-400">
+            <button type="button" onClick={onFix} className="rounded-md border bg-amber-500 px-3 py-1 font-semibold text-neutral-950 hover:bg-amber-400">
               Fix in Chain setup → Item matching
             </button>
             <button type="button" onClick={() => setOpen(false)} className="px-2 text-neutral-400 hover:text-neutral-100">

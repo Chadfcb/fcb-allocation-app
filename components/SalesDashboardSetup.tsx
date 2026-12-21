@@ -36,7 +36,7 @@ export default function SalesDashboardSetup({
   const [sub, setSub] = useState<"chains" | "items">(startOn);
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex overflow-hidden self-start rounded-md border border-neutral-700">
+      <div className="flex flex-wrap gap-2 self-start">
         {(
           [
             ["chains", "Chains"],
@@ -48,7 +48,8 @@ export default function SalesDashboardSetup({
             id={`setup-${k}`}
             type="button"
             onClick={() => setSub(k)}
-            className={`px-3 py-1.5 text-sm ${sub === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
+            aria-pressed={sub === k}
+            className={`rounded-md border px-3 py-1.5 text-sm ${sub === k ? "bg-[#6abc46]/20 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"}`}
           >
             {label}
           </button>

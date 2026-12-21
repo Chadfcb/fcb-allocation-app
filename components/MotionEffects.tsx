@@ -72,6 +72,28 @@ function findPopupLayers(node: Node): HTMLElement[] {
   return found;
 }
 
+// Open the page area from left to right (test round 4, per Chad: "some parts
+// seem to be lagging, its not a clean wipe"). The first version uncovered the
+// page with a moving cut-out, which made the browser redraw the whole page on
+// every frame. This slides the area in like a drawer while its contents slide
+// the opposite way by the same amount: the page looks still, the edge moves
+// across it, and the browser only has to move finished pictures.
+function wipeOpen(main: HTMLElement) {
+  const w = main.getBoundingClientRect().width;
+  if (!w) return;
+  const kids = Array.from(main.children).filter((k): k is HTMLElement => k instanceof HTMLElement && !isPopupLayer(k));
+  main.style.overflowX = "clip";
+  const options = { duration: OPEN_MS, easing: EASE };
+  const anim = main.animate([{ transform: `translateX(${-w}px)` }, { transform: "translateX(0)" }], options);
+  const inner = kids.map((k) => k.animate([{ transform: `translateX(${w}px)` }, { transform: "translateX(0)" }], options));
+  const done = () => {
+    main.style.overflowX = "";
+    inner.forEach((a) => a.cancel());
+  };
+  anim.onfinish = done;
+  anim.oncancel = done;
+}
+
 export default function MotionEffects() {
   const pathname = usePathname();
   const lastClick = useRef<ClickSpot | null>(null);
@@ -122,7 +144,7 @@ export default function MotionEffects() {
         if (collapse.current?.anim !== anim) return;
         collapse.current = null;
         anim.cancel();
-        main.animate([{ clipPath: CLOSED }, { clipPath: OPEN }], { duration: OPEN_MS, easing: EASE });
+        wipeOpen(main);
       }, 3000);
       collapse.current = { anim, at: performance.now(), timer };
     }
@@ -138,7 +160,8 @@ export default function MotionEffects() {
   // Distributor Inventory: a 71 px loading strip for ~0.5 s, then the
   // 2,800 px page; Purchase Orders fills in two steps ~0.3 s apart. So: if it
   // comes up short (under 40% of the screen) wait for it to grow, then for
-  // 350 ms with no size change. Never more than 1.5 s.)
+  // 350 ms with no size change. Never more than 1.5 s — or 4 s while it is
+  // still only a loading strip: Margin Analysis took 1.4 s to arrive.)
   useEffect(() => {
     if (firstPath.current) {
       firstPath.current = false;
@@ -173,7 +196,7 @@ export default function MotionEffects() {
       ro.disconnect();
       running?.anim.cancel();
       main.style.clipPath = "";
-      main.animate([{ clipPath: CLOSED }, { clipPath: OPEN }], { duration: OPEN_MS, easing: EASE });
+      wipeOpen(main);
     }
 
     function wait() {
@@ -183,7 +206,7 @@ export default function MotionEffects() {
         lastChange = now;
       }
       const collapsed = !running || now - running.at >= COLLAPSE_MS;
-      if (collapsed && ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > 1500)) {
+      if (collapsed && ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > (stillLoading ? 4000 : 1500))) {
         open();
         return;
       }

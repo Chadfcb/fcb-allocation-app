@@ -152,7 +152,7 @@ export default function RemoveFromLists({ supabase, outletId, name, onChanged }:
       />
       {err && <span className="text-[12.5px] text-red-300">{err}</span>}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={() => setOpen(false)} className="rounded-full px-3 py-1 text-[12.5px] text-neutral-400 hover:text-neutral-200">
+        <button type="button" onClick={() => setOpen(false)} className="rounded-full border px-3 py-1 text-[12.5px] text-neutral-400 hover:text-neutral-200">
           Cancel
         </button>
         <button

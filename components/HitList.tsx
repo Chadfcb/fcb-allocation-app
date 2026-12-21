@@ -68,6 +68,10 @@ export const HIT_LIST_BY_DIST: Record<string, string> = {
 };
 export const REP_PLAN_LIST = "rep-plan-top100";
 export const REP_PLAN_REPS = ["Lance", "Steve", "Ryan", "Eric"] as const;
+// No longer with FCB (2026-12-21, per Chad): their part of the plan stays, shown
+// under the distributor's name instead of theirs.
+const FORMER_REPS: string[] = ["Lance", "Ryan"];
+const planRep = (rep: string | null) => (rep && !FORMER_REPS.includes(rep) ? rep : null);
 
 export function useHitList(supabase: Supa, listKey: string | null, version: number, onError?: (m: string) => void) {
   const [data, setData] = useState<HitData | null>(null);
@@ -135,7 +139,7 @@ function HitRow({ a, asOf, pageDist, showRep, onOpen, href }: { a: HitAccount; a
             {st.label}
           </span>
           <span className={MUTED}>
-            {showRep && a.rep ? ` · ${a.rep} (${a.list_distributor})` : ""} · {line1}
+            {showRep && a.rep ? (planRep(a.rep) ? ` · ${a.rep} (${a.list_distributor})` : ` · ${a.list_distributor}`) : ""} · {line1}
           </span>
         </span>
         {(a.play || a.why) && (
@@ -199,7 +203,7 @@ export async function exportHitList(data: HitData, list: HitAccount[], fileLabel
   ];
   const rows = list.map((a) => ({
     rank: a.sort,
-    rep: a.rep ?? "",
+    rep: planRep(a.rep) ?? "",
     pri: a.priority ?? "",
     name: a.name,
     city: a.city ?? "",
@@ -294,7 +298,7 @@ export function RepPlanBlock({ supabase, version }: { supabase: Supa; version: n
             if (!data) return;
             setBusy(true);
             try {
-              await exportHitList(data, shown, `Top 100 rep plan${rep === "all" ? "" : ` - ${rep}`}`);
+              await exportHitList(data, shown, `Top 100 rep plan${rep === "all" ? "" : ` - ${planRep(rep) ?? shown[0]?.list_distributor ?? "No rep"}`}`);
             } finally {
               setBusy(false);
             }
@@ -313,7 +317,7 @@ export function RepPlanBlock({ supabase, version }: { supabase: Supa; version: n
                 isNew.dismiss();
               }}
             >
-              {r === "all" ? "All reps" : `${r}${d ? ` · ${d}` : ""}`} <span className="font-mono opacity-80">{count(r) ?? "…"}</span>
+              {r === "all" ? "All reps" : planRep(r) ? `${r}${d ? ` · ${d}` : ""}` : (d ?? "…")} <span className="font-mono opacity-80">{count(r) ?? "…"}</span>
             </Pill>
           );
         })}

@@ -1003,8 +1003,7 @@ export default function TasksPageClient() {
                     type="button"
                     onClick={createTask}
                     disabled={creatingTask || !newTaskTitle.trim()}
-                    className="rounded-md px-3 py-1.5 text-xs font-semibold text-on-brand disabled:opacity-50"
-                    style={{ backgroundColor: BRAND_GREEN }}
+                    className="rounded-md border bg-brand px-3 py-1.5 text-xs font-semibold text-on-brand disabled:opacity-50"
                   >
                     {creatingTask ? "Creating…" : "Create Task"}
                   </button>
@@ -1459,8 +1458,7 @@ export default function TasksPageClient() {
                     type="button"
                     onClick={sendMessage}
                     disabled={sending || !composerText.trim()}
-                    className="shrink-0 rounded-md px-3.5 py-2 text-xs font-semibold text-on-brand disabled:opacity-50"
-                    style={{ backgroundColor: BRAND_GREEN }}
+                    className="shrink-0 rounded-md border bg-brand px-3.5 py-2 text-xs font-semibold text-on-brand disabled:opacity-50"
                   >
                     {sending ? "Sending…" : "Send"}
                   </button>

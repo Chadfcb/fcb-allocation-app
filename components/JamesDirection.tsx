@@ -45,7 +45,7 @@ export default function JamesDirection({ version, onOpen }: { version: number; o
         { header: "Details", key: "detail", width: 70 },
         { header: "Size", key: "value", width: 14 },
       ];
-      await exportSheets(`Direction for James - ${data?.as_of ?? todayPacific()}.xlsx`, [
+      await exportSheets(`Markstein direction - ${data?.as_of ?? todayPacific()}.xlsx`, [
         ...dir.lists.map((l) => ({ name: l.title.slice(0, 31), title: `${l.title} — ${l.why}`, cols, rows: l.rows.map((r) => ({ ...r, city: r.city ?? "" })) })),
         {
           name: "What's working",
@@ -69,7 +69,7 @@ export default function JamesDirection({ version, onOpen }: { version: number; o
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 text-[17px] font-bold text-neutral-100">
-            Direction for James
+            Direction
             {isNew.isNew && <NewBadge inline />}
           </h2>
           <p className="text-[13.5px] text-neutral-200">From the sales data, biggest opportunity first · click an account for its details</p>

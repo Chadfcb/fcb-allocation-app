@@ -523,10 +523,10 @@ export function verdictFor(res: JeResult, data: JeData): Verdict {
     checks.push({
       key: "sales",
       good: ch > 0,
-      text: `Accounts James visited bought ${ce1(now)} CEs in the last 90 days, ${ch >= 0 ? "up" : "down"} ${pct(Math.abs(ch))} from ${ce1(ly)} the same days last year.`,
+      text: `Accounts visited bought ${ce1(now)} CEs in the last 90 days, ${ch >= 0 ? "up" : "down"} ${pct(Math.abs(ch))} from ${ce1(ly)} the same days last year.`,
     });
   } else {
-    checks.push({ key: "sales", good: now > 0 ? true : null, text: `Accounts James visited bought ${ce1(now)} CEs in the last 90 days (nothing the same days last year).` });
+    checks.push({ key: "sales", good: now > 0 ? true : null, text: `Accounts visited bought ${ce1(now)} CEs in the last 90 days (nothing the same days last year).` });
   }
 
   const decided = res.commitments.filter((c) => c.fill !== "pending");
@@ -536,7 +536,7 @@ export function verdictFor(res: JeResult, data: JeData): Verdict {
     checks.push({
       key: "follow",
       good: r >= VERDICT_GOOD.followThrough,
-      text: `${pct(r)} of his commitments turned into an order (${bought} of ${decided.length}); ${decided.length - bought} never did.`,
+      text: `${pct(r)} of the commitments turned into an order (${bought} of ${decided.length}); ${decided.length - bought} never did.`,
     });
   }
 
@@ -564,7 +564,7 @@ export function verdictFor(res: JeResult, data: JeData): Verdict {
     checks.push({
       key: "repeat",
       good: r >= VERDICT_GOOD.repeat,
-      text: `${pct(r)} of accounts that bought after his visit have ordered again (${nRepeat} of ${nBuyers}).`,
+      text: `${pct(r)} of accounts that bought after a visit have ordered again (${nRepeat} of ${nBuyers}).`,
     });
   }
 
@@ -677,7 +677,7 @@ export function directionFor(res: JeResult, data: JeData): { lists: DirList[]; w
       name: a.name,
       city: a.city,
       detail: a.premise ? `${a.premise} premise` : "",
-      sub: `Last order ${a.last_buy_date ? fmtShort(a.last_buy_date) : "—"} · ${a.last_buy_date ? daysSince(a.last_buy_date) : "?"} days ago · never visited by James`,
+      sub: `Last order ${a.last_buy_date ? fmtShort(a.last_buy_date) : "—"} · ${a.last_buy_date ? daysSince(a.last_buy_date) : "?"} days ago · never visited`,
       value: `${ce1(Number(a.ce_12mo) || 0)} CE/yr`,
     }));
 
@@ -696,7 +696,7 @@ export function directionFor(res: JeResult, data: JeData): { lists: DirList[]; w
         name: a.name,
         city: a.city,
         detail: `Buys: ${items.length ? items.join("; ") : "—"}${missing.length ? ` · Doesn't carry yet: ${missing.join("; ")}` : ""}`,
-        sub: `Last order ${a.last_buy_date ? fmtShort(a.last_buy_date) : "—"} · ${a.last_buy_date ? daysSince(a.last_buy_date) : "?"} days ago · never visited by James`,
+        sub: `Last order ${a.last_buy_date ? fmtShort(a.last_buy_date) : "—"} · ${a.last_buy_date ? daysSince(a.last_buy_date) : "?"} days ago · never visited`,
         value: `${ce1(Number(a.ce_12mo) || 0)} CE/yr`,
       };
     });
@@ -739,11 +739,11 @@ export function directionFor(res: JeResult, data: JeData): { lists: DirList[]; w
   return {
     lists: [
       { key: "chase", title: "Chase these commitments", why: "Said yes 30+ days ago, nothing ordered since", rows: chase },
-      { key: "reorder", title: "Get the reorder", why: "Bought once after his visit, no reorder in 30+ days", rows: reorder },
+      { key: "reorder", title: "Get the reorder", why: "Bought once after the visit, no reorder in 30+ days", rows: reorder },
       { key: "tnv", title: "Targets not visited yet", why: "On the target list, no check-in yet", rows: notVisited },
-      { key: "tnb", title: "Targets visited, not buying", why: "Visited, no order since his first visit", rows: notBuying },
-      { key: "lapsed", title: "Win back lapsed buyers", why: "Bought in the last year, nothing in 90+ days, never visited by James", rows: lapsed },
-      { key: "unvisited", title: "Buying accounts he hasn't visited", why: "Ordered in the last 90 days, never visited by James", rows: unvisited },
+      { key: "tnb", title: "Targets visited, not buying", why: "Visited, no order since the first visit", rows: notBuying },
+      { key: "lapsed", title: "Win back lapsed buyers", why: "Bought in the last year, nothing in 90+ days, never visited", rows: lapsed },
+      { key: "unvisited", title: "Buying accounts not visited", why: "Ordered in the last 90 days, never visited", rows: unvisited },
       { key: "stop", title: "Stop spending time here", why: "3+ visits, nothing ordered since the first", rows: stop },
     ],
     working: { packages: Array.from(pk.values()).sort(byRate), premise: Array.from(pr.values()).sort(byRate) },

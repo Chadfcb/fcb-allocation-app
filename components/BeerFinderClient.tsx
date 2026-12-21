@@ -72,13 +72,14 @@ const fmtDay = (d: string | null) => (d ? new Date(d + "T12:00:00").toLocaleDate
 
 function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-full border border-neutral-800 bg-neutral-950 p-1">
+    <div className="inline-flex flex-wrap gap-2">
       {options.map(([k, label]) => (
         <button
           key={k}
           type="button"
           onClick={() => onChange(k)}
-          className={`rounded-full px-3 py-1 text-[13px] font-semibold ${value === k ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-200"}`}
+          aria-pressed={value === k}
+          className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${value === k ? "bg-neutral-800 text-neutral-50" : "text-neutral-400 hover:text-neutral-200"}`}
         >
           {label}
         </button>
@@ -439,7 +440,7 @@ function PlaceCard({ r, ctx, sel, onClick }: { r: Row; ctx: Ctx; sel: boolean; o
         <span className="text-[11.5px] text-neutral-500">
           {[l.distributor, rep && `rep ${rep}`, `last buy ${fmtDay(l.last_buy)}`, ce ? `${Math.round(ce * 10) / 10} CE last 90 days` : null].filter(Boolean).join(" · ")}
         </span>
-        <a href={directionsUrl(l)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-full bg-[#6abc46] px-2.5 py-1 text-[11.5px] font-bold text-neutral-950">
+        <a href={directionsUrl(l)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="rounded-full border bg-[#6abc46] px-2.5 py-1 text-[11.5px] font-bold text-neutral-950">
           Directions
         </a>
       </div>

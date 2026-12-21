@@ -211,7 +211,7 @@ export default function CostPerCasePage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-800 bg-neutral-950 p-1">
+      <div className="flex flex-wrap gap-2">
         {TABS.map((t) => (
           <button
             key={t.key}
@@ -220,7 +220,8 @@ export default function CostPerCasePage() {
               setTab(t.key);
               setExpandedRow(null);
             }}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+            aria-pressed={tab === t.key}
+            className={`rounded-md border px-3 py-1.5 text-sm font-medium ${
               tab === t.key
                 ? "bg-neutral-800 text-neutral-100"
                 : "text-neutral-400 hover:bg-neutral-900 hover:text-neutral-200"

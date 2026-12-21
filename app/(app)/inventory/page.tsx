@@ -240,7 +240,7 @@ function ConsumptionFilterSwitch({
 }) {
   return (
     <div
-      className="flex shrink-0 overflow-hidden rounded border border-neutral-700 text-[11px]"
+      className="flex shrink-0 gap-1.5 text-[11px]"
       title="Which allocation cells count toward Consumed: all of them, only purple (Need to Package), or only green (On Hand)"
     >
       {CONSUMPTION_FILTER_OPTIONS.map((opt) => {
@@ -251,7 +251,8 @@ function ConsumptionFilterSwitch({
             key={opt.key}
             type="button"
             onClick={() => onChange(opt.key)}
-            className={`flex items-center gap-1 px-2 py-0.5 ${
+            aria-pressed={active}
+            className={`flex items-center gap-1 rounded border px-2 py-0.5 ${
               active ? "bg-neutral-700 text-neutral-100" : "text-neutral-400 hover:bg-neutral-800"
             }`}
           >
@@ -2523,7 +2524,7 @@ export default function InventoryPage() {
               <button
                 onClick={handleAddPackagingItem}
                 disabled={addingPackagingItem || !newPackagingItemName.trim()}
-                className="shrink-0 rounded-md bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
+                className="shrink-0 rounded-md border bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
               >
                 {addingPackagingItem ? "Adding…" : "+ Add"}
               </button>
@@ -2702,7 +2703,7 @@ export default function InventoryPage() {
               <button
                 onClick={handleAddLabelItem}
                 disabled={addingLabelItem || !newLabelItemName.trim()}
-                className="shrink-0 rounded-md bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
+                className="shrink-0 rounded-md border bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
               >
                 {addingLabelItem ? "Adding…" : "+ Add"}
               </button>
@@ -3383,7 +3384,7 @@ export default function InventoryPage() {
                     <button
                       onClick={handleAddProduct}
                       disabled={addingProduct || !newProductName.trim()}
-                      className="shrink-0 rounded-md bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
+                      className="shrink-0 rounded-md border bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
                     >
                       {addingProduct ? "Adding…" : "+ Add Product"}
                     </button>
@@ -3423,7 +3424,7 @@ export default function InventoryPage() {
                     <button
                       onClick={handleAddDivider}
                       disabled={addingDivider || !newDividerLabel.trim()}
-                      className="shrink-0 rounded-md bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
+                      className="shrink-0 rounded-md border bg-yellow-500 px-3 py-1 text-xs font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
                     >
                       {addingDivider ? "Adding…" : "+ Add Divider"}
                     </button>
