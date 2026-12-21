@@ -13,6 +13,12 @@ const TEST_SITE_URL = "https://test.fcb-data.com";
 const LIVE_SITE_URL = "https://www.fcb-data.com";
 const OWNER_EMAIL = "chad@fullcirclebrewing.com";
 
+// True only for Chad's login on the test site: the one place the blue / grey
+// color switch exists (app/(app)/layout.tsx).
+export function isOwnerOnTestSite(email: string | null | undefined): boolean {
+  return process.env.VERCEL_GIT_COMMIT_REF === "test" && (email ?? "").toLowerCase() === OWNER_EMAIL;
+}
+
 export default function TestSiteButton({ email }: { email: string | null | undefined }) {
   if ((email ?? "").toLowerCase() !== OWNER_EMAIL) return null;
   // Vercel tells each build which branch it came from.

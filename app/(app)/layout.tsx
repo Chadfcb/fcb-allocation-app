@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/getProfile";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
-import TestSiteButton from "@/components/TestSiteButton";
+import TestSiteButton, { isOwnerOnTestSite } from "@/components/TestSiteButton";
 import Sidebar from "@/components/Sidebar";
 import CustomizeButton from "@/components/CustomizeButton";
 import TechColorSwitch from "@/components/TechColorSwitch";
@@ -38,7 +38,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/account-setup");
   }
 
-  const appearance = await getAppearance(profile?.id);
+  // Green for everyone. The blue / grey switch is only for Chad on the test
+  // site (2026-12-21, per Chad: "nobody should have the ability to change the
+  // colors like that on the main site, just me when im in the test section,
+  // the live site is green for everyone, unless they go to customize and
+  // change something there"). Both sites share the same saved settings, so a
+  // color picked while testing is ignored everywhere else. Customize choices
+  // (background, accent, font, text size) work as always.
+  const canSwitchColor = isOwnerOnTestSite(profile?.email);
+  const savedAppearance = await getAppearance(profile?.id);
+  const appearance: ErnieAppearance = canSwitchColor ? savedAppearance : { ...savedAppearance, techColor: "green" };
 
   return (
     <div className={`site-theme ${fontVariables} flex min-h-screen`}>
@@ -59,8 +68,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 side next to Sign out, "the username below it"). */}
             <div className="flex flex-col items-end gap-3 px-4 pt-3">
               <div className="flex flex-wrap items-center justify-end gap-2.5">
-                {/* Blue / Green switch (2026-12-21). */}
-                <TechColorSwitch />
+                {/* Blue / Green / Grey switch: Chad, test site only. */}
+                {canSwitchColor && <TechColorSwitch />}
                 <CustomizeButton />
                 {/* Feedback button removed 2026-12-04, per Chad: "nobody has ever used
                     it, they just mesage me on slack about it, or tell me on the phone". */}
