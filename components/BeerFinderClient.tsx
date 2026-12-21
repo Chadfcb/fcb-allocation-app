@@ -52,6 +52,7 @@ import {
   statusOf,
   tidyName,
 } from "@/lib/beerFinder";
+import { screenWipe } from "@/lib/screenWipe";
 
 type Supa = ReturnType<typeof createClient>;
 
@@ -202,7 +203,7 @@ export default function BeerFinderClient() {
             {data ? ` · sales data through ${fmtDay(data.as_of)}` : ""}
           </p>
         </div>
-        <Seg value={tab} onChange={setTab} options={[["map", "Map"], ["control", "Control"]]} />
+        <Seg value={tab} onChange={(t) => screenWipe(() => setTab(t), t === tab)} options={[["map", "Map"], ["control", "Control"]]} />
       </div>
       {err && <div className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">{err}</div>}
       {!data && !err && <div className={`${CARD} text-sm ${MUTED}`}>Loading…</div>}

@@ -93,6 +93,7 @@ export default function FeedbackButton() {
                   <button
                     type="button"
                     onClick={() => setCategory("bug")}
+                    aria-pressed={category === "bug"}
                     className={`flex-1 rounded-md border px-3 py-1.5 text-sm ${
                       category === "bug"
                         ? "border-white bg-white text-black"
@@ -104,6 +105,7 @@ export default function FeedbackButton() {
                   <button
                     type="button"
                     onClick={() => setCategory("suggestion")}
+                    aria-pressed={category === "suggestion"}
                     className={`flex-1 rounded-md border px-3 py-1.5 text-sm ${
                       category === "suggestion"
                         ? "border-white bg-white text-black"

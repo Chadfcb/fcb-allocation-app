@@ -760,6 +760,7 @@ export default function UsersPage() {
                                     key={t}
                                     type="button"
                                     onClick={() => setEditTier(t)}
+                                    aria-pressed={editTier === t}
                                     className={`rounded-md border px-3 py-1.5 text-sm font-medium ${
                                       editTier === t
                                         ? "border-white bg-white text-black"

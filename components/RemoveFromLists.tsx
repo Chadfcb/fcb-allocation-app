@@ -136,6 +136,7 @@ export default function RemoveFromLists({ supabase, outletId, name, onChanged }:
             key={r}
             type="button"
             onClick={() => setReason(r)}
+            aria-pressed={reason === r}
             className={`rounded-full border px-3 py-1 text-[12.5px] ${reason === r ? "border-[#6abc46] bg-[#6abc46]/20 text-neutral-50" : "border-neutral-700 text-neutral-300 hover:border-neutral-500"}`}
           >
             {r}

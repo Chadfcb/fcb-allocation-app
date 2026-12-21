@@ -234,6 +234,31 @@ export function resolveErnieTokens(a: ErnieAppearance): ErnieTokens {
     const exact = ERNIE_PRESETS.find((p) => p.key === a.preset)?.exact;
     if (exact) Object.assign(tokens, exact);
   }
+  // The header's color switch (2026-12-21, per Chad: "ernie, is still having
+  // green on his pages"). Same colors as techColorVars() in lib/appearance.ts.
+  if (a.techColor === "blue") {
+    Object.assign(tokens, {
+      "--e-accent": "#38beff",
+      "--e-accent-hover": "#6fd2ff",
+      "--e-accent-dark": "#1f74b3",
+      "--e-on-accent": "#04121a",
+    });
+    if (a.preset === "fcb-dark") {
+      Object.assign(tokens, {
+        "--e-panel": "#0b1018",
+        "--e-modal": "#0d131d",
+        "--e-surface": "#111824",
+        "--e-border": "#223044",
+        "--e-divider": "#18212f",
+        "--e-text": "#e6edf5",
+        "--e-muted": "#8995a5",
+        "--e-faint": "#5e6a7a",
+        "--e-deep": "#070a10",
+        "--e-user-bg": "#0f2b40",
+        "--e-user-text": "#eef6fc",
+      });
+    }
+  }
   return tokens;
 }
 
@@ -248,8 +273,8 @@ export function fontStackFor(font: ErnieFontKey): { body: string; head: string }
     case "typewriter":
       return { body: "var(--font-plex-mono), ui-monospace, monospace", head: "var(--font-plex-mono), ui-monospace, monospace" };
     default:
-      // Plus Jakarta Sans — the app's font since the 2026-10-03 facelift.
-      return { body: "var(--font-jakarta), system-ui, sans-serif", head: "var(--font-jakarta), system-ui, sans-serif" };
+      // Oxanium — the app's font since facelift 2 (2026-12-21).
+      return { body: "var(--font-oxanium), var(--font-jakarta), system-ui, sans-serif", head: "var(--font-oxanium), var(--font-jakarta), system-ui, sans-serif" };
   }
 }
 

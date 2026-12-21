@@ -18,6 +18,7 @@ import {
   OVERVIEW_PACKAGE_YIELDS,
   OVERVIEW_BATCH_BBLS,
 } from "@/lib/costPerCase";
+import { screenWipe } from "@/lib/screenWipe";
 
 interface BatchRecipeRow {
   id: string;
@@ -217,8 +218,10 @@ export default function CostPerCasePage() {
             key={t.key}
             type="button"
             onClick={() => {
-              setTab(t.key);
-              setExpandedRow(null);
+              screenWipe(() => {
+                setTab(t.key);
+                setExpandedRow(null);
+              }, tab === t.key);
             }}
             aria-pressed={tab === t.key}
             className={`rounded-md border px-3 py-1.5 text-sm font-medium ${

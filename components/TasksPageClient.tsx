@@ -35,6 +35,7 @@ import type {
   TaskSubcategory,
 } from "@/lib/types/db";
 import { tone } from "@/lib/appearance";
+import { screenWipe } from "@/lib/screenWipe";
 
 // Follows the person's "Buttons & highlights" color from Customize
 // (lib/appearance.ts); FCB green by default.
@@ -407,28 +408,39 @@ export default function TasksPageClient() {
   }
 
   function goToCategories() {
-    setView("categories");
-    setCurrentCategoryId(null);
-    setCurrentSubcategoryId(null);
-    setShowAddTask(false);
+    screenWipe(() => {
+      setView("categories");
+      setCurrentCategoryId(null);
+      setCurrentSubcategoryId(null);
+      setShowAddTask(false);
+    }, view === "categories");
+  }
+  function goToCalendar() {
+    screenWipe(() => setView("calendar"), view === "calendar");
   }
   function goToSubcategories(categoryId: string) {
-    setCurrentCategoryId(categoryId);
-    setCurrentSubcategoryId(null);
-    setView("subcategories");
-    setShowAddTask(false);
+    screenWipe(() => {
+      setCurrentCategoryId(categoryId);
+      setCurrentSubcategoryId(null);
+      setView("subcategories");
+      setShowAddTask(false);
+    });
   }
   function goToItems(subcategoryId: string) {
-    setCurrentSubcategoryId(subcategoryId);
-    setFilter("open");
-    setView("items");
-    setShowAddTask(false);
+    screenWipe(() => {
+      setCurrentSubcategoryId(subcategoryId);
+      setFilter("open");
+      setView("items");
+      setShowAddTask(false);
+    });
   }
   function goToDetail(itemId: string, returnTo: "items" | "calendar" = "items") {
-    setSelectedItemId(itemId);
-    setDetailReturn(returnTo);
-    setView("detail");
-    setShowAddTask(false);
+    screenWipe(() => {
+      setSelectedItemId(itemId);
+      setDetailReturn(returnTo);
+      setView("detail");
+      setShowAddTask(false);
+    });
   }
 
   async function addCategory() {
@@ -673,7 +685,7 @@ export default function TasksPageClient() {
                 if (currentCategory) goToSubcategories(currentCategory.id);
               } else if (view === "detail") {
                 if (detailReturn === "calendar") {
-                  setView("calendar");
+                  goToCalendar();
                   return;
                 }
                 if (currentSubcategory) goToItems(currentSubcategory.id);
@@ -703,7 +715,7 @@ export default function TasksPageClient() {
                 crumbs.push({ label: currentSubcategory.name });
               } else if (view === "detail" && selectedItem) {
                 if (detailReturn === "calendar") {
-                  crumbs.push({ label: "Calendar", onClick: () => setView("calendar") });
+                  crumbs.push({ label: "Calendar", onClick: goToCalendar });
                 } else {
                   if (currentCategory) {
                     crumbs.push({ label: currentCategory.name, onClick: () => goToSubcategories(currentCategory.id) });
@@ -743,7 +755,7 @@ export default function TasksPageClient() {
               onClick={goToCategories}
               className={`rounded-full border px-4 py-1.5 text-xs font-semibold ${
                 view === "categories"
-                  ? "border-neutral-100 bg-neutral-100 text-neutral-900"
+                  ? "border-neutral-100 bg-gradient-to-r text-neutral-900"
                   : "border-neutral-700 bg-neutral-900 text-neutral-400 hover:text-neutral-100"
               }`}
             >
@@ -754,7 +766,7 @@ export default function TasksPageClient() {
         {view !== "calendar" && (
           <button
             type="button"
-            onClick={() => setView("calendar")}
+            onClick={goToCalendar}
             className="shrink-0 whitespace-nowrap rounded-full border border-neutral-700 bg-neutral-900 px-4 py-1.5 text-xs font-semibold text-neutral-400 hover:text-neutral-100"
           >
             Calendar

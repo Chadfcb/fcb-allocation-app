@@ -45,6 +45,7 @@ import {
   type ChainCalendarDay,
 } from "@/lib/chainEvents";
 import { chipText } from "@/lib/appearance";
+import { screenWipe } from "@/lib/screenWipe";
 
 // Default accent color for an event that hasn't had a color picked yet
 // (older rows saved before the color picker existed, or a new event where
@@ -543,14 +544,14 @@ export default function ChainCalendarPageClient() {
   const tabBtnClass = (active: boolean) =>
     `rounded-md border px-3 py-1.5 text-sm font-medium ${
       active
-        ? "border-neutral-600 bg-neutral-900 text-neutral-100"
+        ? "border-neutral-600 bg-gradient-to-r text-neutral-100"
         : "border-neutral-800 text-neutral-400 hover:bg-neutral-900"
     }`;
   const detailTabClass = (active: boolean) =>
-    `flex-1 border-b-2 px-3 py-2 ${
+    `flex-1 justify-center rounded-md border px-3 py-2 ${
       active
-        ? "border-yellow-500 text-yellow-400"
-        : "border-transparent text-neutral-500 hover:text-neutral-300"
+        ? "bg-gradient-to-r"
+        : "text-neutral-500"
     }`;
 
   return (
@@ -567,14 +568,14 @@ export default function ChainCalendarPageClient() {
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            onClick={() => setView("calendar")}
+            onClick={() => screenWipe(() => setView("calendar"), view === "calendar")}
             className={tabBtnClass(view === "calendar")}
           >
             Calendar
           </button>
           <button
             type="button"
-            onClick={() => setView("library")}
+            onClick={() => screenWipe(() => setView("library"), view === "library")}
             className={tabBtnClass(view === "library")}
           >
             POS Library {libraryFiles.length ? `(${libraryFiles.length})` : ""}
@@ -698,7 +699,7 @@ export default function ChainCalendarPageClient() {
                   ✕
                 </button>
               </div>
-              <div className="flex border-b border-neutral-800 text-xs font-semibold uppercase tracking-wide">
+              <div className="flex gap-2 border-b border-neutral-800 p-2 text-xs font-semibold uppercase tracking-wide">
                 <button
                   type="button"
                   onClick={() => setDetailTab("details")}

@@ -13,6 +13,9 @@
 //   no moving line): clicking a link to another page collapses the page area
 //   (not the sidebar or header) from right to left, it stays empty until the
 //   new page has filled in, then the new page opens from left to right.
+//   Tabs that swap the whole screen without a new address (Sales Dashboard's
+//   top buttons, Email Studio tabs, ...) call screenWipe() in
+//   lib/screenWipe.ts and get the same wipe.
 //   Buttons that change page in code (no link) skip the collapse and just
 //   open the new page from left to right.
 // - Pop-ups: every pop-up in the app is a dark full-screen layer
@@ -24,6 +27,7 @@
 // Nothing moves for people whose computer is set to "reduce motion".
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { setWipeRunner } from "@/lib/screenWipe";
 
 const COLLAPSE_MS = 300;
 const OPEN_MS = 420;
@@ -94,12 +98,82 @@ function wipeOpen(main: HTMLElement) {
   anim.oncancel = done;
 }
 
+interface Closing {
+  anim: Animation;
+  at: number;
+  timer: number;
+}
+
+function collapseMain(main: HTMLElement): Animation {
+  return main.animate([{ clipPath: OPEN }, { clipPath: CLOSED }], {
+    duration: COLLAPSE_MS,
+    easing: COLLAPSE_EASE,
+    fill: "forwards",
+  });
+}
+
+// Keep the page area empty until the new content has filled in, then open it.
+// Returns a "stop" that shows the content right away.
+// - page: see "Pages, step 2" below.
+// - view (a tab inside a page): the page around it is already there, so wait
+//   for 200 ms with no size change and no "Loading…" left. Never over 1.5 s.
+function holdThenOpen(main: HTMLElement, running: Closing | null, kind: "page" | "view"): () => void {
+  const started = performance.now();
+  let lastChange = started;
+  let lastLook = 0;
+  let loadingText = false;
+  let frame = 0;
+  let done = false;
+  const ro = new ResizeObserver(() => {
+    lastChange = performance.now();
+  });
+  ro.observe(main);
+  const firstHeight = main.getBoundingClientRect().height;
+  let stillLoading = kind === "page" && firstHeight < window.innerHeight * 0.4;
+
+  function finish(wipe: boolean) {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(frame);
+    ro.disconnect();
+    running?.anim.cancel();
+    main.style.clipPath = "";
+    if (wipe) wipeOpen(main);
+  }
+
+  function ready(now: number): boolean {
+    const waited = now - started;
+    if (kind === "view") {
+      if (now - lastLook > 100) {
+        lastLook = now;
+        loadingText = /Loading(…|\.\.\.)/.test(main.textContent ?? "");
+      }
+      return (waited > 120 && now - lastChange > 200 && !loadingText) || waited > 1500;
+    }
+    if (stillLoading && main.getBoundingClientRect().height >= firstHeight + 100) {
+      stillLoading = false; // the real page arrived
+      lastChange = now;
+    }
+    const collapsed = !running || now - running.at >= COLLAPSE_MS;
+    return collapsed && ((!stillLoading && waited > 100 && now - lastChange > 350) || waited > (stillLoading ? 4000 : 1500));
+  }
+
+  function wait() {
+    if (ready(performance.now())) finish(true);
+    else frame = requestAnimationFrame(wait);
+  }
+  frame = requestAnimationFrame(wait);
+  return () => finish(false);
+}
+
 export default function MotionEffects() {
   const pathname = usePathname();
   const lastClick = useRef<ClickSpot | null>(null);
   const firstPath = useRef(true);
   // The running "collapse" of the page area, started by a click on a link.
-  const collapse = useRef<{ anim: Animation; at: number; timer: number } | null>(null);
+  const collapse = useRef<Closing | null>(null);
+  // Shows the held-empty area right away (another change came in between).
+  const stopHold = useRef<(() => void) | null>(null);
   // Where each open pop-up grew from, so it can shrink back to the same spot.
   const popupOrigin = useRef(new WeakMap<HTMLElement, { x: number; y: number }>());
 
@@ -125,20 +199,10 @@ export default function MotionEffects() {
   // area from right to left. If no page change follows within 3 s (link
   // cancelled, download, same page), it opens back up.
   useEffect(() => {
-    function onLinkClick(e: MouseEvent) {
-      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (reduceMotion()) return;
-      const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
-      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
-      const url = new URL(link.href, window.location.href);
-      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+    function leave() {
       const main = document.querySelector<HTMLElement>(".site-theme main");
-      if (!main || collapse.current) return;
-      const anim = main.animate([{ clipPath: OPEN }, { clipPath: CLOSED }], {
-        duration: COLLAPSE_MS,
-        easing: COLLAPSE_EASE,
-        fill: "forwards",
-      });
+      if (!main || collapse.current || reduceMotion()) return;
+      const anim = collapseMain(main);
       const timer = window.setTimeout(() => {
         // No page change came: open the page back up.
         if (collapse.current?.anim !== anim) return;
@@ -148,10 +212,49 @@ export default function MotionEffects() {
       }, 3000);
       collapse.current = { anim, at: performance.now(), timer };
     }
+
+    // A tab that swaps the whole screen (lib/screenWipe.ts). A second click
+    // while it's still closing just replaces the first one.
+    let next: (() => void) | null = null;
+    function view(change: () => void) {
+      const main = document.querySelector<HTMLElement>(".site-theme main");
+      if (next) {
+        next = change;
+        return;
+      }
+      if (!main || collapse.current || reduceMotion()) {
+        change();
+        return;
+      }
+      stopHold.current?.();
+      next = change;
+      const anim = collapseMain(main);
+      const at = performance.now();
+      window.setTimeout(() => {
+        const go = next;
+        next = null;
+        go?.();
+        stopHold.current = holdThenOpen(main, { anim, at, timer: 0 }, "view");
+      }, COLLAPSE_MS);
+    }
+    setWipeRunner({ view, leave });
+
+    function onLinkClick(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (reduceMotion()) return;
+      const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      leave();
+    }
     // Capture phase: the app's links (next/link) cancel the browser's own
     // click to change page themselves, so we look before they do.
     document.addEventListener("click", onLinkClick, true);
-    return () => document.removeEventListener("click", onLinkClick, true);
+    return () => {
+      setWipeRunner(null);
+      document.removeEventListener("click", onLinkClick, true);
+    };
   }, []);
 
   // Pages, step 2: when the page has changed, keep the area empty until the
@@ -169,6 +272,7 @@ export default function MotionEffects() {
     }
     const main = document.querySelector<HTMLElement>(".site-theme main");
     if (!main) return;
+    stopHold.current?.();
     const running = collapse.current;
     collapse.current = null;
     if (running) window.clearTimeout(running.timer);
@@ -179,51 +283,8 @@ export default function MotionEffects() {
     // Hold the area empty (a page changed by a button never collapsed).
     if (!running) main.style.clipPath = CLOSED;
 
-    const started = performance.now();
-    let lastChange = started;
-    let frame = 0;
-    let done = false;
-    const ro = new ResizeObserver(() => {
-      lastChange = performance.now();
-    });
-    ro.observe(main);
-    const firstHeight = main.getBoundingClientRect().height;
-    let stillLoading = firstHeight < window.innerHeight * 0.4;
-
-    function open() {
-      if (done || !main) return;
-      done = true;
-      ro.disconnect();
-      running?.anim.cancel();
-      main.style.clipPath = "";
-      wipeOpen(main);
-    }
-
-    function wait() {
-      const now = performance.now();
-      if (stillLoading && main!.getBoundingClientRect().height >= firstHeight + 100) {
-        stillLoading = false; // the real page arrived
-        lastChange = now;
-      }
-      const collapsed = !running || now - running.at >= COLLAPSE_MS;
-      if (collapsed && ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > (stillLoading ? 4000 : 1500))) {
-        open();
-        return;
-      }
-      frame = requestAnimationFrame(wait);
-    }
-    frame = requestAnimationFrame(wait);
-
-    return () => {
-      // Another page change before this one opened: show the page, stop waiting.
-      cancelAnimationFrame(frame);
-      ro.disconnect();
-      if (!done) {
-        running?.anim.cancel();
-        main.style.clipPath = "";
-      }
-      done = true;
-    };
+    stopHold.current = holdThenOpen(main, running, "page");
+    return () => stopHold.current?.();
   }, [pathname]);
 
   // Pop-ups: grow out of the click when they open, shrink back when they close.

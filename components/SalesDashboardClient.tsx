@@ -58,6 +58,7 @@ import {
   type StoreLine,
   type StoreReport,
 } from "@/lib/salesDashboard";
+import { screenWipe } from "@/lib/screenWipe";
 
 export type Supa = ReturnType<typeof createClient>;
 
@@ -250,7 +251,9 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
   const [ov, setOv] = useState<DashOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class" | "sum">("home");
+  const [tab, setTabNow] = useState<"home" | "actions" | "gap" | "setup" | "off" | "inv" | "class" | "sum">("home");
+  // Every change of tab goes through the screen wipe.
+  const setTab = (t: typeof tab) => screenWipe(() => setTabNow(t), t === tab);
   // Account Finder pop-up (quick links, 2026-10-28).
   const [finder, setFinder] = useState(false);
   // Clicking a store on Action Items opens it in the Gap Report.
@@ -351,7 +354,7 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
           same drop box as the distributor pages, its own file list. */}
       <DistributorFilesBox dist="Sales Dashboard" slug="sales-dashboard" viewerName={viewerName} featureId="feature:sales-dashboard-files" />
       {tab !== "home" && (
-      <div className="flex gap-1 border-b border-neutral-800">
+      <div className="flex flex-wrap gap-2">
         {TABS.map(([k, label]) => (
           <button
             key={k}
@@ -363,7 +366,8 @@ export default function SalesDashboardClient({ canUpcs = false, canPos = false, 
               if (k === "actions") actionsNew.dismiss();
               setTab(k);
             }}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium ${tab === k ? "border-[#6abc46] text-neutral-100" : "border-transparent text-neutral-400 hover:text-neutral-200"}`}
+            aria-pressed={tab === k}
+            className="rounded-md border px-4 py-2 text-sm font-medium"
           >
             {label}
             {k === "actions" && actionsNew.isNew && <NewBadge inline />}

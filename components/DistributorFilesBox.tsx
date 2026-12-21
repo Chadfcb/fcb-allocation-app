@@ -245,6 +245,7 @@ export function SheetView({ preview, tab, onTab }: { preview: SheetPreview; tab:
               key={x.name + i}
               type="button"
               onClick={() => onTab(i)}
+              aria-pressed={i === cur}
               className={`rounded-md border px-3 py-1 text-xs ${i === cur ? "border-[#6abc46]/45 bg-[#6abc46]/15 text-neutral-50" : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"}`}
             >
               {x.name}

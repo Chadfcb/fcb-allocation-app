@@ -393,6 +393,7 @@ export default function SalesSheetsClient() {
               setPreviewFile(null);
               setBrand(b.key);
             }}
+            aria-pressed={b.key === brand}
             className={`rounded-lg border px-4 py-2 text-sm font-semibold ${
               b.key === brand
                 ? "border-[#6abc46] bg-[#6abc46]/20 text-neutral-100"
