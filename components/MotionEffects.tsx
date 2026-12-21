@@ -7,9 +7,14 @@
 // One small piece in the (app) layout does it for every page and pop-up, so
 // no page needs changing:
 //
-// - Pages: we remember where the last click was (the button, link or sidebar
-//   category). When the page changes, the new page grows out of that spot to
-//   full size (~0.45 s).
+// - Pages (changed 2026-12-21 12:40, per Chad: "when i click go to ingentory
+//   $ allocations, i want the screen to collapse from right to left to an
+//   empty area, then open from left to right into the page we are opening";
+//   no moving line): clicking a link to another page collapses the page area
+//   (not the sidebar or header) from right to left, it stays empty until the
+//   new page has filled in, then the new page opens from left to right.
+//   Buttons that change page in code (no link) skip the collapse and just
+//   open the new page from left to right.
 // - Pop-ups: every pop-up in the app is a dark full-screen layer
 //   ("fixed inset-0") with the window inside it. When one appears, its window
 //   grows out of the spot that was clicked; when it closes, a copy of it
@@ -20,7 +25,11 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-const PAGE_MS = 450;
+const COLLAPSE_MS = 300;
+const OPEN_MS = 420;
+const COLLAPSE_EASE = "cubic-bezier(0.6, 0, 0.9, 0.4)";
+const CLOSED = "inset(0px 100% 0px 0px)";
+const OPEN = "inset(0px 0px 0px 0px)";
 const POP_MS = 320;
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 // A click only counts as "where the page came from" for this long.
@@ -67,6 +76,8 @@ export default function MotionEffects() {
   const pathname = usePathname();
   const lastClick = useRef<ClickSpot | null>(null);
   const firstPath = useRef(true);
+  // The running "collapse" of the page area, started by a click on a link.
+  const collapse = useRef<{ anim: Animation; at: number; timer: number } | null>(null);
   // Where each open pop-up grew from, so it can shrink back to the same spot.
   const popupOrigin = useRef(new WeakMap<HTMLElement, { x: number; y: number }>());
 
@@ -88,29 +99,63 @@ export default function MotionEffects() {
     return () => document.removeEventListener("click", onClick, true);
   }, []);
 
-  // Pages: the new page grows out of the clicked spot.
-  // Fix 2026-12-21 (Chad: clicking Go to Distributor Inventory "did not do
-  // any morph"): the address changes before the new page has its data —
-  // pages come up as a near-empty shell and fill in a moment later, so the
-  // morph used to play on the empty shell and was over before the real page
-  // showed (Distributor Inventory: a 71 px loading strip for ~0.5 s, then
-  // the 2,800 px page). Now the new page stays hidden until it's filled in —
-  // if it comes up short (under 40% of the screen) we wait for it to grow,
-  // then for it to stop changing size — and then it grows out of the click.
-  // Never waits more than 1.5 s.
+  // Pages, step 1: a click on a link to another page collapses the page
+  // area from right to left. If no page change follows within 3 s (link
+  // cancelled, download, same page), it opens back up.
+  useEffect(() => {
+    function onLinkClick(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (reduceMotion()) return;
+      const link = e.target instanceof Element ? e.target.closest("a[href]") : null;
+      if (!(link instanceof HTMLAnchorElement) || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
+      const main = document.querySelector<HTMLElement>(".site-theme main");
+      if (!main || collapse.current) return;
+      const anim = main.animate([{ clipPath: OPEN }, { clipPath: CLOSED }], {
+        duration: COLLAPSE_MS,
+        easing: COLLAPSE_EASE,
+        fill: "forwards",
+      });
+      const timer = window.setTimeout(() => {
+        // No page change came: open the page back up.
+        if (collapse.current?.anim !== anim) return;
+        collapse.current = null;
+        anim.cancel();
+        main.animate([{ clipPath: CLOSED }, { clipPath: OPEN }], { duration: OPEN_MS, easing: EASE });
+      }, 3000);
+      collapse.current = { anim, at: performance.now(), timer };
+    }
+    // Capture phase: the app's links (next/link) cancel the browser's own
+    // click to change page themselves, so we look before they do.
+    document.addEventListener("click", onLinkClick, true);
+    return () => document.removeEventListener("click", onLinkClick, true);
+  }, []);
+
+  // Pages, step 2: when the page has changed, keep the area empty until the
+  // new page has filled in, then open it from left to right.
+  // (Pages come up as a near-empty shell and fill in a moment later — e.g.
+  // Distributor Inventory: a 71 px loading strip for ~0.5 s, then the
+  // 2,800 px page; Purchase Orders fills in two steps ~0.3 s apart. So: if it
+  // comes up short (under 40% of the screen) wait for it to grow, then for
+  // 350 ms with no size change. Never more than 1.5 s.)
   useEffect(() => {
     if (firstPath.current) {
       firstPath.current = false;
       return;
     }
-    if (reduceMotion()) return;
     const main = document.querySelector<HTMLElement>(".site-theme main");
     if (!main) return;
-    const spot = lastClick.current;
-    lastClick.current = null;
-    const fresh = spot && Date.now() - spot.at <= CLICK_FRESH_MS ? spot : null;
+    const running = collapse.current;
+    collapse.current = null;
+    if (running) window.clearTimeout(running.timer);
+    if (reduceMotion()) {
+      running?.anim.cancel();
+      return;
+    }
+    // Hold the area empty (a page changed by a button never collapsed).
+    if (!running) main.style.clipPath = CLOSED;
 
-    main.style.opacity = "0";
     const started = performance.now();
     let lastChange = started;
     let frame = 0;
@@ -119,36 +164,17 @@ export default function MotionEffects() {
       lastChange = performance.now();
     });
     ro.observe(main);
+    const firstHeight = main.getBoundingClientRect().height;
+    let stillLoading = firstHeight < window.innerHeight * 0.4;
 
-    function play() {
+    function open() {
       if (done || !main) return;
       done = true;
       ro.disconnect();
-      main.style.opacity = "";
-      const m = main.getBoundingClientRect();
-      if (!fresh || m.width === 0 || m.height === 0) {
-        main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: "ease-out" });
-        return;
-      }
-      // The clicked spot, measured inside the page area (a sidebar category
-      // sits left of it, so it starts from the page's left edge).
-      const left = Math.min(Math.max(fresh.rect.left - m.left, 0), Math.max(m.width - 40, 0));
-      const top = Math.min(Math.max(fresh.rect.top - m.top, 0), Math.max(m.height - 20, 0));
-      const width = Math.min(Math.max(fresh.rect.width, 40), m.width - left);
-      const height = Math.min(Math.max(fresh.rect.height, 20), m.height - top);
-      const right = Math.max(m.width - left - width, 0);
-      const bottom = Math.max(m.height - top - height, 0);
-      main.animate(
-        [
-          { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)`, opacity: 0.35 },
-          { clipPath: "inset(0px 0px 0px 0px)", opacity: 1 },
-        ],
-        { duration: PAGE_MS, easing: EASE },
-      );
+      running?.anim.cancel();
+      main.style.clipPath = "";
+      main.animate([{ clipPath: CLOSED }, { clipPath: OPEN }], { duration: OPEN_MS, easing: EASE });
     }
-
-    const firstHeight = main.getBoundingClientRect().height;
-    let stillLoading = firstHeight < window.innerHeight * 0.4;
 
     function wait() {
       const now = performance.now();
@@ -156,10 +182,9 @@ export default function MotionEffects() {
         stillLoading = false; // the real page arrived
         lastChange = now;
       }
-      // Filled in = not a short loading strip, and no size change for 350 ms
-      // (Purchase Orders fills in two steps ~0.3 s apart: 620 px, then 1,688 px).
-      if ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > 1500) {
-        play();
+      const collapsed = !running || now - running.at >= COLLAPSE_MS;
+      if (collapsed && ((!stillLoading && now - started > 100 && now - lastChange > 350) || now - started > 1500)) {
+        open();
         return;
       }
       frame = requestAnimationFrame(wait);
@@ -167,10 +192,13 @@ export default function MotionEffects() {
     frame = requestAnimationFrame(wait);
 
     return () => {
-      // Another page change before this one played: show the page, stop waiting.
+      // Another page change before this one opened: show the page, stop waiting.
       cancelAnimationFrame(frame);
       ro.disconnect();
-      if (!done) main.style.opacity = "";
+      if (!done) {
+        running?.anim.cancel();
+        main.style.clipPath = "";
+      }
       done = true;
     };
   }, [pathname]);
