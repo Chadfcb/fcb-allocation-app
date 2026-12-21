@@ -42,7 +42,7 @@ export interface ErnieAppearance {
   techColor?: TechColor;
 }
 
-export type TechColor = "green" | "blue";
+export type TechColor = "green" | "blue" | "grey";
 
 export interface ErniePreset {
   key: Exclude<ErniePresetKey, "custom">;
@@ -259,6 +259,29 @@ export function resolveErnieTokens(a: ErnieAppearance): ErnieTokens {
       });
     }
   }
+  if (a.techColor === "grey") {
+    Object.assign(tokens, {
+      "--e-accent": "#b4bdc7",
+      "--e-accent-hover": "#d3dae1",
+      "--e-accent-dark": "#77818b",
+      "--e-on-accent": "#0b0d10",
+    });
+    if (a.preset === "fcb-dark") {
+      Object.assign(tokens, {
+        "--e-panel": "#0e1012",
+        "--e-modal": "#111316",
+        "--e-surface": "#16191c",
+        "--e-border": "#2d3238",
+        "--e-divider": "#1e2125",
+        "--e-text": "#e9ecef",
+        "--e-muted": "#92989f",
+        "--e-faint": "#676d74",
+        "--e-deep": "#090a0c",
+        "--e-user-bg": "#2a2f35",
+        "--e-user-text": "#f3f5f7",
+      });
+    }
+  }
   return tokens;
 }
 
@@ -318,7 +341,7 @@ export function normalizeErnieAppearance(raw: unknown): ErnieAppearance {
   };
   const font = ERNIE_FONTS.some((f) => f.key === r.font) ? (r.font as ErnieFontKey) : d.font;
   const textSize = ERNIE_TEXT_SIZES.some((s) => s.key === r.textSize) ? (r.textSize as ErnieTextSize) : d.textSize;
-  const techColor: TechColor = r.techColor === "blue" ? "blue" : "green";
+  const techColor: TechColor = r.techColor === "blue" || r.techColor === "grey" ? r.techColor : "green";
   return { preset, colors, font, textSize, techColor };
 }
 

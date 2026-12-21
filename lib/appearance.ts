@@ -275,6 +275,39 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
 // blue-tinted gray scale instead of the green-tinted one. Written after the
 // Customize colors, so the switch wins over a custom accent.
 export function techColorVars(a: ErnieAppearance): Record<string, string> {
+  // Metallic grey (2026-12-21, per Chad: "lets add one other color along side
+  // the blue and green switch, add in a metallic grey").
+  if (a.techColor === "grey") {
+    const grey: Record<string, string> = {
+      "--site-accent": "#b4bdc7",
+      "--site-accent-hover": "#d3dae1",
+      "--site-on-accent": "#0b0d10",
+      "--tb-hi": "#dfe5ea",
+      "--tb-top": "#77818b",
+      "--tb-bot": "#363d45",
+      "--tb-l1": "#2c3239",
+      "--tb-l2": "#1f2429",
+      "--tb-l3": "#121518",
+      "--tb-line": "#ffffff",
+      "--tb-shine": "0.3",
+      "--tb-glow": "26%",
+    };
+    if (a.preset === "fcb-dark") {
+      Object.assign(grey, {
+        "--color-black": "#090a0c",
+        "--background": "#090a0c",
+        "--color-neutral-700": "#363b42",
+        "--color-neutral-800": "#24282d",
+        "--color-neutral-900": "#16191c",
+        "--color-neutral-950": "#0e1012",
+        "--tone-171717": "#16191c",
+        "--tone-191919": "#181b1f",
+        "--tone-2a2a2a": "#2a2e34",
+        "--tone-404040": "#363b42",
+      });
+    }
+    return grey;
+  }
   if (a.techColor !== "blue") return {};
   const vars: Record<string, string> = {
     "--site-accent": "#38beff",
