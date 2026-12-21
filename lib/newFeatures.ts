@@ -39,6 +39,14 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Facelift 2 (2026-12-21, per Chad: "up top, next to the customize button,
+    // i want a button that switches from blue to green"). Header, every page.
+    id: "feature:tech-color-switch",
+    page: "header",
+    label: "Blue / Green switch in the top header, next to Customize (flips the whole site's color, just for you)",
+    added: "2026-12-21",
+  },
+  {
     // Email Studio → Sent: click the Recipients number for the list + Export (2026-12-10, per Chad).
     id: "feature:email-studio-recipients-list",
     page: "/admin/email",
