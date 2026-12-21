@@ -263,9 +263,9 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
     // Typing boxes (app/globals.css, 2026-10-29): a slightly darker well than
     // the page with a visible edge, instead of the near-black dark-theme well.
     // Button shadows (section 5): black shows up on a light page.
-    vars["--tb-drop"] = "rgb(0 0 0 / 0.65)";
-    vars["--card-drop-far"] = "rgb(0 0 0 / 0.9)";
-    vars["--card-drop-near"] = "rgb(0 0 0 / 0.5)";
+    vars["--tb-shadow-light"] = "drop-shadow(0 10px 12px rgb(0 0 0 / 0.65))";
+    vars["--card-drop-far"] = "0 28px 52px -8px rgb(0 0 0 / 0.9)";
+    vars["--card-drop-near"] = "0 10px 20px rgb(0 0 0 / 0.5)";
     vars["--well-bg"] = mix(bg, fg, 0.06);
     vars["--well-edge"] = mix(bg, fg, 0.3);
   }
@@ -295,6 +295,8 @@ export function techColorVars(a: ErnieAppearance): Record<string, string> {
       "--tb-line": "#ffffff",
       "--tb-shine": "0.3",
       "--tb-glow": "26%",
+      // the moving line in a selected button: white, or it's grey on grey
+      "--tb-sweep": "#ffffff",
     };
     if (a.preset === "fcb-dark") {
       Object.assign(grey, {

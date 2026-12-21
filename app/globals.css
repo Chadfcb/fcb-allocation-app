@@ -173,11 +173,11 @@ body {
     inset 0 -4px 0 rgba(0, 0, 0, 0.5),
     0 4px 0 rgba(0, 0, 0, 0.75),
     0 8px 0 -2px rgba(0, 0, 0, 0.5),
-    /* The soft shadow is in the site's color, fainter than the buttons'
-       (Chad, 2026-12-21: black can't be seen on the dark page). Light
-       Customize themes keep it black (--card-drop-*, lib/appearance.ts). */
-    0 28px 52px -8px var(--card-drop-far, color-mix(in srgb, var(--fcb-accent) 30%, transparent)),
-    0 10px 20px var(--card-drop-near, color-mix(in srgb, var(--fcb-accent) 13%, transparent));
+    /* The soft shadow is in the site's color and stays tight, so it doesn't
+       spill onto the next block (Chad, 2026-12-21). Light Customize themes
+       keep the big soft black one (--card-drop-*, lib/appearance.ts). */
+    var(--card-drop-far, 0 9px 7px -3px color-mix(in srgb, var(--fcb-accent) 22%, transparent)),
+    var(--card-drop-near, 0 0 0 transparent);
 }
 .site-theme main :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800 :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white, .fixed *),
 .site-theme :is(.rounded-lg, .rounded-xl, .rounded-2xl).bg-neutral-950:is(.border-neutral-700, .fixed *) :is(.rounded-lg, .rounded-xl, .rounded-2xl).border-neutral-800:not(input, select, textarea, button, a, .bg-white) {
@@ -298,13 +298,12 @@ body {
      they have to follow the slanted shape. */
   --tb-deep: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 8px), 6px calc(100% + 8px), 1.7px calc(100% + 1px), 1.7px calc(100% - 7px));
   --tb-cut: 1;
-  /* The shadow is the button's own color (Chad, 2026-12-21: a black shadow
-     can't be seen on the dark page, "we need to make the shadow like green,
-     grey, or blue"). Light Customize themes set --tb-drop back to black
-     (lib/appearance.ts), where he likes it. Shadow and glow halved the same
-     day ("the hue you have behind the buttons is too much, lets reduce it by
-     50%"), mouse-over included. */
-  --tb-shadow: drop-shadow(0 10px 12px var(--tb-drop, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 29%, transparent))) drop-shadow(0 0 10px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) calc(var(--tb-glow) * 0.5), transparent));
+  /* The shadow is the button's own color (Chad, 2026-12-21: black can't be
+     seen on the dark page) and stays TIGHT under the button: "the hue behind
+     buttons is still too much, its bleeding into other blocks and buttons".
+     Light Customize themes keep the soft black one (--tb-shadow-light,
+     lib/appearance.ts), where he likes it. */
+  --tb-shadow: var(--tb-shadow-light, drop-shadow(0 3px 3px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 26%, transparent)));
   isolation: isolate;
   border-color: transparent !important;
   background-color: transparent !important;
@@ -403,34 +402,37 @@ body {
     linear-gradient(180deg, rgb(255 255 255 / var(--tb-shine)), transparent 52%),
     linear-gradient(180deg, var(--tb-top), var(--tb-bot));
 }
-/* Selected: pressed down into itself, HOT WHITE with dark letters, glow
-   sweeping inside (Chad's pick, option 1). */
+/* Selected: pressed down into itself, DIMMED WHITE with dark letters (Chad,
+   2026-12-21: the hot white was "way too bright white in color" → picked
+   option B). The line of color inside slides left and right and turns around
+   when it reaches the button's wall ("it should change direction as it hits
+   its buttons wall"). */
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
   transform: translateY(5px);
-  --tb-shadow: drop-shadow(0 0 14px rgb(255 255 255 / 0.5));
+  --tb-shadow: drop-shadow(0 0 3px rgb(255 255 255 / 0.18));
   color: #06121a !important;
   text-shadow: none;
 }
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
   clip-path: var(--tb-shape);
-  background: #ffffff;
+  background: #c3ccc8;
   border-image: none;
 }
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
-    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 55%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(104deg, transparent 0 10px, rgb(0 0 0 / 0.45) 10px 13px, transparent 13px 17px, rgb(0 0 0 / 0.3) 17px 19px, transparent 19px 23px, rgb(0 0 0 / 0.2) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
-    linear-gradient(180deg, rgb(0 0 0 / 0.16), transparent 45%),
-    linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 30%, #ffffff));
-  animation: fcb-sweep 2.4s linear infinite;
+    linear-gradient(180deg, transparent, transparent),
+    linear-gradient(180deg, #8f9995, #a9b3af);
+  animation: fcb-sweep 1.7s linear infinite alternate;
 }
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
-    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 55%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(transparent, transparent),
-    linear-gradient(180deg, rgb(0 0 0 / 0.16), transparent 45%),
-    linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 30%, #ffffff));
+    linear-gradient(180deg, transparent, transparent),
+    linear-gradient(180deg, #8f9995, #a9b3af);
 }
 /* Small gray counts inside a button ("Sent 4") stay readable on both faces. */
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) :is(.text-neutral-400, .text-neutral-500) {
@@ -441,10 +443,10 @@ body {
 }
 @keyframes fcb-sweep {
   from {
-    background-position: -60% 0, 8px 50%, 0 0, 0 0;
+    background-position: -36% 0, 8px 50%, 0 0, 0 0;
   }
   to {
-    background-position: 160% 0, 8px 50%, 0 0, 0 0;
+    background-position: 136% 0, 8px 50%, 0 0, 0 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -675,8 +677,8 @@ body {
   .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover {
     transform: translateY(-4px);
     filter:
-      drop-shadow(0 12px 13px var(--tb-drop, color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 43%, transparent)))
-      drop-shadow(0 0 16px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 38%, transparent)) brightness(1.28);
+      var(--tb-shadow-light, drop-shadow(0 4px 4px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 45%, transparent)))
+      drop-shadow(0 0 4px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 40%, transparent)) brightness(1.28);
   }
   /* 4px taller below, so the button doesn't slip out from under the mouse
      when it lifts. */
@@ -701,10 +703,10 @@ body {
       linear-gradient(180deg, var(--tb-top), var(--tb-bot));
     animation: fcb-shine 0.55s ease-out 1;
   }
-  /* The selected button stays pressed in; its white glow gets stronger. */
+  /* The selected button stays pressed in and gets a little lighter. */
   .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
     transform: translateY(5px);
-    filter: drop-shadow(0 0 20px rgb(255 255 255 / 0.8));
+    filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.3)) brightness(1.1);
   }
 
   /* Cards you click: lift, white corner brackets, stronger hue and shadow. */
@@ -722,8 +724,8 @@ body {
     --card-hue-a: color-mix(in srgb, var(--fcb-accent) 42%, transparent);
     --card-hue-b: color-mix(in srgb, var(--fcb-accent) 22%, transparent);
     --card-hue-c: color-mix(in srgb, var(--fcb-accent) 12%, transparent);
-    --card-drop-far: color-mix(in srgb, var(--fcb-accent) 62%, transparent);
-    --card-drop-near: color-mix(in srgb, var(--fcb-accent) 40%, transparent);
+    --card-drop-far: 0 10px 8px -3px color-mix(in srgb, var(--fcb-accent) 45%, transparent);
+    --card-drop-near: 0 0 6px color-mix(in srgb, var(--fcb-accent) 35%, transparent);
   }
   .site-theme main .fcb-card-button:hover::after,
   .site-theme main div.cursor-pointer.border-neutral-800:is(.rounded-lg, .rounded-xl):hover::after {
