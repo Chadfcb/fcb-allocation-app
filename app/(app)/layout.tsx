@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getProfile } from "@/lib/getProfile";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "@/components/SignOutButton";
+import TestSiteButton from "@/components/TestSiteButton";
 import Sidebar from "@/components/Sidebar";
 import CustomizeButton from "@/components/CustomizeButton";
 import SiteAppearanceProvider from "@/components/SiteAppearanceProvider";
@@ -62,6 +63,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                   <span className="capitalize text-neutral-400">{profile?.role}</span>
                 </span>
               </span>
+              {/* Test Site / Live Site — only Chad sees it (2026-12-21). */}
+              <TestSiteButton email={profile?.email} />
               <SignOutButton />
             </div>
           </header>
