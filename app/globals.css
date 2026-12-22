@@ -407,19 +407,19 @@ body {
    option B). The line of color inside slides left and right and turns around
    when it reaches the button's wall ("it should change direction as it hits
    its buttons wall"). */
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active),
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
   transform: translateY(5px);
   --tb-shadow: drop-shadow(0 0 3px rgb(255 255 255 / 0.18));
   color: #06121a !important;
   text-shadow: none;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::before {
   clip-path: var(--tb-shape);
   background: #c3ccc8;
   border-image: none;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(104deg, transparent 0 10px, rgb(0 0 0 / 0.45) 10px 13px, transparent 13px 17px, rgb(0 0 0 / 0.3) 17px 19px, transparent 19px 23px, rgb(0 0 0 / 0.2) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
@@ -427,7 +427,7 @@ body {
     linear-gradient(180deg, #8f9995, #a9b3af);
   animation: fcb-sweep 1.7s linear infinite alternate;
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
   background:
     linear-gradient(90deg, transparent, color-mix(in srgb, var(--tb-glow-color, var(--tb-sweep, var(--fcb-accent))) 60%, transparent) 50%, transparent) -60% 0 / 45% 100% no-repeat,
     linear-gradient(transparent, transparent),
@@ -438,7 +438,7 @@ body {
 .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) :is(.text-neutral-400, .text-neutral-500) {
   color: rgb(255 255 255 / 0.75);
 }
-.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active) :is(.text-neutral-400, .text-neutral-500) {
+.site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active) :is(.text-neutral-400, .text-neutral-500) {
   color: rgb(6 18 26 / 0.7);
 }
 @keyframes fcb-sweep {
@@ -450,7 +450,7 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)::after {
     animation: none;
   }
 }
@@ -674,7 +674,7 @@ body {
   .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid) {
     transition: transform 0.12s ease, filter 0.16s ease;
   }
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover {
     transform: translateY(-4px);
     filter:
       var(--tb-shadow-light, drop-shadow(0 4px 4px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 45%, transparent)))
@@ -682,7 +682,7 @@ body {
   }
   /* 4px taller below, so the button doesn't slip out from under the mouse
      when it lifts. */
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
     bottom: -4px;
     pointer-events: auto;
     clip-path: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 4px), 6px calc(100% + 4px), 1.7px calc(100% - 3px), 1.7px calc(100% - 11px));
@@ -692,10 +692,10 @@ body {
       linear-gradient(#ffffff, #ffffff) 0 0 / 100% calc(100% - 4px) no-repeat;
     border-image-outset: 0 0 4px 0;
   }
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10):not(:is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):not(:active):hover::before {
     clip-path: polygon(0 0, 100% 0, 100% calc(100% + 4px), 0 calc(100% + 4px));
   }
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)):not(:is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):hover::after {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):not(:is(.w-5, .w-6, .w-7, .w-8, .w-9, .w-10, .size-5, .size-6, .size-7, .size-8, .size-9, .size-10)):not(:is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active)):hover::after {
     background:
       linear-gradient(104deg, transparent, rgb(255 255 255 / 0.55) 50%, transparent) 170% 0 / 45% 100% no-repeat,
       linear-gradient(104deg, transparent 0 10px, var(--tb-line) 10px 13px, transparent 13px 17px, color-mix(in srgb, var(--tb-line) 60%, transparent) 17px 19px, transparent 19px 23px, color-mix(in srgb, var(--tb-line) 35%, transparent) 23px 24.5px, transparent 24.5px) 8px 50% / 36px 56% no-repeat,
@@ -704,7 +704,7 @@ body {
     animation: fcb-shine 0.55s ease-out 1;
   }
   /* The selected button stays pressed in and gets a little lighter. */
-  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.bg-gradient-to-r, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
+  .site-theme :is(:is(button, a)[class~="border"]:is(.rounded-full, .rounded-lg, .rounded-md, .rounded-xl, .rounded), main :is(a, button).bg-white, :is(button, a).bg-brand, .fcb-nav-button):not(:disabled):not([style*="background"]):not(.flex-col, .text-left, .grid):is(.fcb-selected, [aria-pressed="true"], [aria-selected="true"], [aria-current="page"], .fcb-nav-button.is-active):hover {
     transform: translateY(5px);
     filter: drop-shadow(0 0 4px rgb(255 255 255 / 0.3)) brightness(1.1);
   }

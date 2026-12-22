@@ -541,19 +541,19 @@ export default function EventsPageClient() {
   const tabBtnClass = (active: boolean) =>
     `rounded-md border px-3 py-1.5 text-sm font-medium ${
       active
-        ? "border-neutral-600 bg-gradient-to-r text-neutral-100"
+        ? "border-neutral-600 fcb-selected bg-gradient-to-r text-neutral-100"
         : "border-neutral-800 text-neutral-400 hover:bg-neutral-900"
     }`;
   const chipClass = (active: boolean) =>
     `flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${
       active
-        ? "border-neutral-600 bg-gradient-to-r text-neutral-100"
+        ? "border-neutral-600 fcb-selected bg-gradient-to-r text-neutral-100"
         : "border-neutral-800 text-neutral-400 hover:bg-neutral-900"
     }`;
   const detailTabClass = (active: boolean) =>
     `flex-1 justify-center rounded-md border px-3 py-2 ${
       active
-        ? "bg-gradient-to-r"
+        ? "fcb-selected bg-gradient-to-r"
         : "text-neutral-500"
     }`;
 

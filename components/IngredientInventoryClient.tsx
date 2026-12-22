@@ -22,7 +22,7 @@ const TABS: { key: Tab | "brew"; label: string }[] = [
 
 // A picked tab — the app's soft green highlight (never solid bright green).
 const TAB_ON =
-  "inline-flex min-h-10 items-center rounded-full border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 px-4 text-sm font-semibold text-neutral-50";
+  "inline-flex min-h-10 items-center rounded-full border border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 px-4 text-sm font-semibold text-neutral-50";
 const TAB_OFF =
   "inline-flex min-h-10 items-center rounded-full border border-neutral-700 px-4 text-sm font-semibold text-neutral-200 hover:border-[#6abc46]/50 hover:text-neutral-50";
 

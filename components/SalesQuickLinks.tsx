@@ -24,7 +24,7 @@ import { UPC_BRANDS } from "@/lib/appPages";
 const BTN =
   "inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[13.5px] font-semibold transition";
 const OFF = "border-neutral-700 bg-neutral-950 text-neutral-200 hover:border-[#6abc46]/50 hover:text-neutral-50";
-const ON = "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]";
+const ON = "border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]";
 
 function Icon({ d }: { d: string }) {
   return (

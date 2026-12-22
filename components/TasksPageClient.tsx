@@ -755,7 +755,7 @@ export default function TasksPageClient() {
               onClick={goToCategories}
               className={`rounded-full border px-4 py-1.5 text-xs font-semibold ${
                 view === "categories"
-                  ? "border-neutral-100 bg-gradient-to-r text-neutral-900"
+                  ? "border-neutral-100 fcb-selected bg-gradient-to-r text-neutral-900"
                   : "border-neutral-700 bg-neutral-900 text-neutral-400 hover:text-neutral-100"
               }`}
             >
