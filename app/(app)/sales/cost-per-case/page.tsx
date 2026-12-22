@@ -251,7 +251,7 @@ export default function CostPerCasePage() {
                     <button
                       type="button"
                       onClick={() => setExpandedRow(expandedRow === rowKey ? null : rowKey)}
-                      className="flex w-full max-w-md items-center justify-between rounded-md bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800"
+                      className="flex w-full max-w-md items-center justify-between rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-left text-sm"
                     >
                       <span className="text-neutral-300">{CAN_FORMAT_LABELS[key]} case:</span>
                       <span className="font-semibold text-neutral-100">{fmt2(cost)}</span>
@@ -304,7 +304,7 @@ export default function CostPerCasePage() {
                     <button
                       type="button"
                       onClick={() => setExpandedRow(expandedRow === rowKey ? null : rowKey)}
-                      className="flex w-full max-w-md items-center justify-between rounded-md bg-neutral-900 px-3 py-2 text-sm hover:bg-neutral-800"
+                      className="flex w-full max-w-md items-center justify-between rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-left text-sm"
                     >
                       <span className="text-neutral-300">
                         {ALL_FORMAT_LABELS[key]} - {yieldAmt} {PKG_META[key].isKeg ? "kegs" : "cases"}:

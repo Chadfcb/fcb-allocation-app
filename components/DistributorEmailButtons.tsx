@@ -510,7 +510,7 @@ function RepliesModal({
                 key={r.id}
                 onClick={() => setSel(r.id)}
                 className={`block w-full rounded-xl border p-3 text-left ${
-                  r.id === sel ? "border-[#6abc46] bg-neutral-900" : "border-neutral-800 hover:bg-neutral-900"
+                  r.id === sel ? "fcb-selected border-[#6abc46] bg-neutral-900" : "border-neutral-800 hover:bg-neutral-900"
                 } ${r.handled_at && r.id !== sel ? "opacity-70" : ""}`}
               >
                 <div className="flex items-center gap-2">

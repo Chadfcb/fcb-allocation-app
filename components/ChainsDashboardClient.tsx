@@ -771,17 +771,12 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                       id={`chains-conv-${b.key}`}
                       type="button"
                       onClick={() => setPick(on ? null : b.key)}
-                      className={`${PILL} ${on ? "fcb-selected bg-gradient-to-r" : ""}`}
-                      style={{
-                        color: b.text,
-                        borderColor: b.key === "all" ? undefined : `rgba(${b.rgb},.5)`,
-                        ...(on
-                          ? {
-                              backgroundImage: `linear-gradient(90deg, rgba(${b.rgb},.28), rgba(${b.rgb},.06))`,
-                              boxShadow: `inset 0 1px 0 rgba(255,255,255,.24), inset 0 -3px 0 rgba(0,0,0,.35), 0 4px 0 -1px rgba(0,0,0,.9), 0 0 26px rgba(${b.rgb},.25)`,
-                            }
-                          : {}),
-                      }}
+                      aria-pressed={on}
+                      className={`${PILL} fcb-tinted`}
+                      // Each status keeps its own color (Chad, 2026-12-21: "we
+                      // still want the colored buttons") — .fcb-tinted in
+                      // app/globals.css builds the whole button from it.
+                      style={{ "--btn": b.key === "all" ? "#c3ccc8" : `rgb(${b.rgb})` } as React.CSSProperties}
                     >
                       {b.label}
                       <span className="rounded-full bg-white/10 px-2 py-px text-[13px]">{convs ? n : "…"}</span>
@@ -1047,7 +1042,7 @@ function ChainStoreSearch({ supabase }: { supabase: ReturnType<typeof createClie
           setShow(true);
           isNew.dismiss();
         }}
-        className="absolute right-[5px] top-[5px] h-[40px] rounded-[9px] border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/30 to-[#6abc46]/10 px-5 text-sm font-semibold text-neutral-50"
+        className="absolute right-[5px] top-[5px] h-[40px] rounded-md border border-[#6abc46]/45 px-5 text-sm font-semibold text-neutral-50"
         style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.35), 0 3px 0 -1px rgba(0,0,0,.8)" }}
       >
         Search

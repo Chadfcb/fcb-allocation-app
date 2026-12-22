@@ -3005,7 +3005,7 @@ export default function InventoryPage() {
                     <button
                       onClick={handleAddDistributor}
                       disabled={addingDistributor || !newDistributorName.trim()}
-                      className="shrink-0 rounded bg-yellow-500 px-1.5 py-0.5 text-[10px] font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
+                      className="shrink-0 rounded border bg-yellow-500 px-1.5 py-0.5 text-[10px] font-medium text-ink hover:bg-yellow-400 disabled:opacity-50"
                     >
                       {addingDistributor ? "…" : "+ Add"}
                     </button>

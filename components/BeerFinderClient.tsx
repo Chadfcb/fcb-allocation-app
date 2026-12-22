@@ -333,11 +333,11 @@ function MapTab({ data, labelUrl }: { data: BfData; labelUrl: Map<string, string
       </div>
       {msg && <p className="text-sm text-amber-300">{msg}</p>}
 
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="flex gap-3 overflow-x-auto px-1 pb-4 pt-2">
         <button
           type="button"
           onClick={() => setBeer("all")}
-          className={`flex w-[96px] shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 py-2 text-center text-[12px] font-semibold leading-tight ${beer === "all" ? "border-[#6abc46] bg-[#6abc46]/10 text-neutral-50" : "border-neutral-800 bg-neutral-950 text-neutral-300"}`}
+          className={`fcb-card-button flex w-[96px] shrink-0 flex-col items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950 px-1.5 py-2 text-center text-[12px] font-semibold leading-tight ${beer === "all" ? "fcb-selected text-neutral-50" : "text-neutral-300"}`}
         >
           <span className="mt-1 block h-[66px] w-[36px] rounded-[6px]" style={{ background: "conic-gradient(#6abc46 0 25%,#f0b44c 0 50%,#e06a5a 0 75%,#5aa9f0 0)" }} />
           All our beers
@@ -347,7 +347,7 @@ function MapTab({ data, labelUrl }: { data: BfData; labelUrl: Map<string, string
             key={product}
             type="button"
             onClick={() => setBeer(product)}
-            className={`flex w-[96px] shrink-0 flex-col items-center gap-1.5 rounded-xl border px-1.5 py-2 text-center text-[12px] font-semibold leading-tight ${beer === product ? "border-[#6abc46] bg-[#6abc46]/10 text-neutral-50" : "border-neutral-800 bg-neutral-950 text-neutral-300"}`}
+            className={`fcb-card-button flex w-[96px] shrink-0 flex-col items-center gap-1.5 rounded-xl border border-neutral-800 bg-neutral-950 px-1.5 py-2 text-center text-[12px] font-semibold leading-tight ${beer === product ? "fcb-selected text-neutral-50" : "text-neutral-300"}`}
           >
             <Can url={b?.label_path ? labelUrl.get(b.label_path) : null} path={b?.label_path} front={b?.label_front} title={beerName(b, product)} w={46} h={74} />
             <span className="line-clamp-2">{beerName(b, product)}</span>
@@ -776,14 +776,14 @@ function ControlTab({
                     <Switch on={b.show} label={`Show ${b.product}`} onClick={() => saveBeer(b.product, { show: !b.show })} />
                   </td>
                   <td className="px-2 py-1.5">
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-2.5">
                       <Can url={b.label_path ? labelUrl.get(b.label_path) : null} path={b.label_path} front={b.label_front} title={beerName(b, b.product)} w={36} h={58} />
                       {b.label_path && (
-                        <div className="flex flex-col gap-0.5">
-                          <button type="button" title="Turn the can left" aria-label={`Turn the ${b.product} can left`} className="rounded border border-neutral-700 px-1 text-[11px] text-neutral-300 hover:text-white" onClick={() => turnCan(b, -0.02)}>
+                        <div className="flex gap-1.5">
+                          <button type="button" title="Turn the can left" aria-label={`Turn the ${b.product} can left`} className="h-6 w-6 rounded border border-neutral-700 text-[11px] text-neutral-300 hover:text-white" onClick={() => turnCan(b, -0.02)}>
                             ◀
                           </button>
-                          <button type="button" title="Turn the can right" aria-label={`Turn the ${b.product} can right`} className="rounded border border-neutral-700 px-1 text-[11px] text-neutral-300 hover:text-white" onClick={() => turnCan(b, 0.02)}>
+                          <button type="button" title="Turn the can right" aria-label={`Turn the ${b.product} can right`} className="h-6 w-6 rounded border border-neutral-700 text-[11px] text-neutral-300 hover:text-white" onClick={() => turnCan(b, 0.02)}>
                             ▶
                           </button>
                         </div>

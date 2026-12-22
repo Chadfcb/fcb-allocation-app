@@ -1690,7 +1690,7 @@ export default function ErnieChatClient({
                   title={newProjectIds.includes(p.id) ? `You were added to this Project${p.description ? ` — ${p.description}` : ""}` : (p.description ?? undefined)}
                   className={`relative flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border px-2 text-center font-[family-name:var(--e-font-body)] transition-colors ${
                     activeProjectId === p.id
-                      ? "border-[color:var(--e-accent)]/60 bg-[color:var(--e-accent)] text-[color:var(--e-on-accent)]"
+                      ? "fcb-selected border-[color:var(--e-accent)]/60 text-[color:var(--e-text)]"
                       : "border-[color:var(--e-border)] bg-[color:var(--e-surface)] text-[color:var(--e-text)] hover:border-[color:var(--e-accent)]/50 hover:text-[color:var(--e-accent-hover)]"
                   }`}
                 >
@@ -2031,7 +2031,7 @@ export default function ErnieChatClient({
                         type="button"
                         onClick={saveNotes}
                         disabled={notesSaving}
-                        className="rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 font-[family-name:var(--e-font-body)] text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                        className="border rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 font-[family-name:var(--e-font-body)] text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
                       >
                         {notesSaving ? "Saving…" : "Save"}
                       </button>
@@ -2280,7 +2280,7 @@ export default function ErnieChatClient({
             <button
               type="submit"
               disabled={loading || (!input.trim() && pendingFiles.length === 0)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[color:var(--e-accent)] text-[color:var(--e-on-accent)] transition-colors hover:bg-[color:var(--e-accent-hover)] disabled:cursor-not-allowed"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-[color:var(--e-accent)] text-[color:var(--e-on-accent)] transition-colors hover:bg-[color:var(--e-accent-hover)] disabled:cursor-not-allowed"
               title="Send"
             >
               <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden="true">
@@ -2396,7 +2396,7 @@ export default function ErnieChatClient({
                 type="button"
                 onClick={createProject}
                 disabled={creatingProject}
-                className="rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 font-[family-name:var(--e-font-body)] text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+                className="border rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 font-[family-name:var(--e-font-body)] text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {creatingProject ? "Creating…" : "Create Project"}
               </button>

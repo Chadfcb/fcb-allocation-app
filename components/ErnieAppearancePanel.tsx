@@ -113,7 +113,7 @@ export default function ErnieAppearancePanel({
                     }}
                     className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${
                       active
-                        ? "border-[color:var(--e-accent)] text-[color:var(--e-text)]"
+                        ? "fcb-selected border-[color:var(--e-accent)] text-[color:var(--e-text)]"
                         : "border-[color:var(--e-border)] text-[color:var(--e-text)] hover:border-[color:var(--e-accent)]/50"
                     }`}
                   >
@@ -135,7 +135,7 @@ export default function ErnieAppearancePanel({
                 }}
                 className={`flex items-center gap-2 rounded-lg border border-dashed px-2.5 py-2 text-left text-xs transition-colors ${
                   value.preset === "custom"
-                    ? "border-[color:var(--e-accent)] text-[color:var(--e-text)]"
+                    ? "fcb-selected border-[color:var(--e-accent)] text-[color:var(--e-text)]"
                     : "border-[color:var(--e-border)] text-[color:var(--e-muted)] hover:border-[color:var(--e-accent)]/50"
                 }`}
               >
@@ -249,7 +249,7 @@ export default function ErnieAppearancePanel({
               type="button"
               onClick={onSave}
               disabled={saving}
-              className="rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="border rounded-full bg-[color:var(--e-accent)] px-4 py-1.5 text-xs font-semibold text-[color:var(--e-on-accent)] transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {saving ? "Saving…" : warnings.length ? "Save anyway" : "Save"}
             </button>

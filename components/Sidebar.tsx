@@ -1214,7 +1214,7 @@ export default function Sidebar({
             onClick={() => setHidden(true)}
             aria-label="Hide menu"
             title="Hide menu"
-            className="flex h-[30px] w-[30px] items-center justify-center rounded-[10px] border border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white"
+            className="flex h-[30px] w-[30px] items-center justify-center rounded-[5px] border border-white/10 bg-white/[0.03] text-neutral-400 hover:text-white"
           >
             <IconChevrons dir="left" />
           </button>
@@ -1915,7 +1915,7 @@ export default function Sidebar({
         {canSeeEkos && ekosStatus && (
           <Link
             href="/admin/ekos-sync"
-            className="mt-auto flex flex-col gap-1.5 rounded-[18px] border p-3.5"
+            className="mt-auto flex flex-col gap-1.5 rounded-[6px] border p-3.5"
             style={{
               background:
                 "linear-gradient(160deg, color-mix(in srgb, var(--fcb-accent) 16%, transparent), color-mix(in srgb, var(--fcb-accent) 3%, transparent))",
