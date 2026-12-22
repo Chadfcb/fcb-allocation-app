@@ -54,6 +54,8 @@ export function maltName(ekosName: string): string {
   if (/(caramel|crystal)\s*60|\bc-?60\b/.test(n)) return "Caramel 60";
   if (/caramel|crystal/.test(n)) return ekosName;
   if (/vienna/.test(n)) return "Vienna";
+  if (/melanoidin/.test(n)) return "Melanoidin";
+  if (/dextrin/.test(n)) return "Dextrin Malt";
   if (/munich/.test(n)) return /light/.test(n) ? "Munich Light" : "Munich";
   if (/\boats?\b/.test(n)) return "Flaked Oats";
   if (/\brice\b/.test(n)) return "Flaked Rice";
@@ -110,13 +112,17 @@ export function grainOnHandByMalt(items: IngredientRow[]): Map<string, number> {
   return m;
 }
 
-export function whatWeCanBrew(items: IngredientRow[], batches: BatchCostRow[]): BrewRow[] {
-  const onHand = grainOnHandByMalt(items);
+interface PickedBatch {
+  label: string;
+  row: BatchCostRow;
+  grain: { name: string; qty: number; uom: string }[];
+}
 
-  // Newest first; per beer, the newest batch that has a grain bill (and, if
-  // possible, a BBL brewed so it can be scaled).
+// Newest first; per beer, the newest batch that has a grain bill (and, if
+// possible, a BBL brewed so it can be scaled).
+function latestBatches(batches: BatchCostRow[]): Map<string, PickedBatch> {
   const sorted = [...batches].sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""));
-  const picked = new Map<string, { label: string; row: BatchCostRow; grain: { name: string; qty: number; uom: string }[] }>();
+  const picked = new Map<string, PickedBatch>();
   for (const b of sorted) {
     if (!b.product_name) continue;
     const grain = (b.ingredient_lines ?? []).find((l) => l.key === "grain")?.items ?? [];
@@ -126,6 +132,12 @@ export function whatWeCanBrew(items: IngredientRow[], batches: BatchCostRow[]): 
     const hasYield = Number(b.yield_bbl) > 0;
     if (!prev || (!(Number(prev.row.yield_bbl) > 0) && hasYield)) picked.set(f.key, { label: f.label, row: b, grain });
   }
+  return picked;
+}
+
+export function whatWeCanBrew(items: IngredientRow[], batches: BatchCostRow[]): BrewRow[] {
+  const onHand = grainOnHandByMalt(items);
+  const picked = latestBatches(batches);
 
   const out: BrewRow[] = [];
   for (const [key, { label, row, grain }] of picked) {
@@ -160,4 +172,103 @@ export function whatWeCanBrew(items: IngredientRow[], batches: BatchCostRow[]): 
     });
   }
   return out.sort((a, b) => a.beer.localeCompare(b.beer));
+}
+
+// "What would we be short on?" (2026-12-22, per Chad: "select 15 bbls of big
+// daddy, and see what we would be short on"). One beer + one batch size →
+// every grain, hop and yeast on that beer's latest Ekos batch, scaled to the
+// size picked, vs on hand. Kettle and dry hops are added together. Fruit and
+// flavorings aren't in the list.
+
+export const BATCH_SIZES = [15, 30, 45, 60];
+
+export interface NeedLine {
+  group: Tab;
+  name: string;
+  uom: string; // lb, g, each...
+  need: number;
+  onHand: number;
+  short: number; // 0 = we have enough
+}
+
+export interface NeedList {
+  batch: string;
+  // null when Ekos has no BBL brewed for the batch (can't scale it).
+  lines: NeedLine[] | null;
+}
+
+const unit = (uom: string | null | undefined): string => {
+  const u = (uom ?? "").trim().toLowerCase();
+  if (u === "lb" || u === "lbs" || u.startsWith("pound")) return "lb";
+  if (u === "g" || u.startsWith("gram")) return "g";
+  if (u === "kg" || u.startsWith("kilogram")) return "kg";
+  if (u === "oz" || u.startsWith("ounce")) return "oz";
+  return u;
+};
+const GRAMS: Record<string, number> = { lb: 453.592, g: 1, kg: 1000, oz: 28.3495 };
+
+// An amount in another unit; null when they can't be compared (lb vs each).
+function convert(qty: number, from: string, to: string): number | null {
+  if (from === to) return qty;
+  return GRAMS[from] && GRAMS[to] ? (qty * GRAMS[from]) / GRAMS[to] : null;
+}
+
+const nameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+// Hops to a tenth of a pound, whole numbers for everything else (what the page
+// shows, so Need − On hand always adds up to Short on screen).
+const shown = (n: number, group: Tab) => (group === "hops" ? Math.round(n * 10) / 10 : Math.round(n));
+
+export function needFor(items: IngredientRow[], batches: BatchCostRow[], beerKey: string, bbl: number): NeedList | null {
+  const picked = latestBatches(batches).get(beerKey);
+  if (!picked) return null;
+  const batch = (picked.row.batch_title ?? "").trim();
+  const brewed = Number(picked.row.yield_bbl);
+  if (!(brewed > 0)) return { batch, lines: null };
+
+  const lines: NeedLine[] = [];
+  const add = (group: Tab, name: string, uom: string, qty: number, onHand: number) => {
+    const scaled = (qty * bbl) / brewed;
+    // Things counted by the piece (a yeast pitch) can't be split: round up.
+    const need = uom === "each" ? Math.ceil(scaled - 1e-9) : shown(scaled, group);
+    const have = shown(onHand, group);
+    const short = Math.max(0, shown(need - have, group));
+    lines.push({ group, name, uom, need, onHand: have, short });
+  };
+
+  const malts = new Map<string, number>();
+  for (const g of picked.grain) {
+    const malt = maltName(g.name);
+    malts.set(malt, (malts.get(malt) ?? 0) + toLb(Number(g.qty) || 0, g.uom));
+  }
+  const grainOnHand = grainOnHandByMalt(items);
+  for (const [malt, lb] of malts) if (lb > 0) add("grain", malt, "lb", lb, grainOnHand.get(malt) ?? 0);
+
+  // Hops and yeast go by their Ekos name, whatever category Ekos has them in.
+  const byName = new Map(items.map((i) => [nameKey(i.item_name), i]));
+  const groups: { group: Tab; keys: string[] }[] = [
+    { group: "hops", keys: ["kettle", "dry"] },
+    { group: "yeast", keys: ["yeast"] },
+  ];
+  for (const { group, keys } of groups) {
+    const total = new Map<string, { name: string; uom: string; qty: number }>();
+    for (const l of picked.row.ingredient_lines ?? []) {
+      if (!keys.includes(l.key)) continue;
+      for (const i of l.items) {
+        const uom = unit(i.uom);
+        const k = nameKey(i.name);
+        const prev = total.get(k);
+        const qty = convert(Number(i.qty) || 0, uom, prev?.uom ?? uom);
+        if (prev && qty !== null) prev.qty += qty;
+        else if (!prev) total.set(k, { name: i.name.trim(), uom, qty: Number(i.qty) || 0 });
+      }
+    }
+    for (const [k, t] of total) {
+      if (!(t.qty > 0)) continue;
+      const item = byName.get(k);
+      const have = item ? convert(Math.max(0, Number(item.on_hand) || 0), unit(item.uom), t.uom) ?? 0 : 0;
+      add(group, group === "hops" ? t.name.replace(/\s+hops?$/i, "") : t.name, t.uom, t.qty, have);
+    }
+  }
+  return { batch, lines };
 }

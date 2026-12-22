@@ -39,6 +39,15 @@ export interface NewFeature {
 
 export const NEW_FEATURES: NewFeature[] = [
   {
+    // Ingredient Inventory → What We Can Brew (2026-12-22, per Chad: "select 15
+    // bbls of big daddy, and see what we would be short on").
+    id: "feature:ingredient-short-on",
+    page: "/ingredient-inventory",
+    tab: "brew",
+    label: "Ingredient Inventory → What We Can Brew: pick a beer and a batch size, see what we'd be short on",
+    added: "2026-12-22",
+  },
+  {
     // Facelift 2 (2026-12-21, per Chad: "up top, next to the customize button,
     // i want a button that switches from blue to green"). Header, every page.
     id: "feature:tech-color-switch",
