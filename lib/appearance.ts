@@ -264,6 +264,9 @@ export function siteColorVars(a: ErnieAppearance): Record<string, string> {
     // the page with a visible edge, instead of the near-black dark-theme well.
     // Button shadows (section 5): black shows up on a light page.
     vars["--tb-shadow-light"] = "drop-shadow(0 10px 12px rgb(0 0 0 / 0.65))";
+    vars["--tb-edge-1"] = "26%";
+    vars["--tb-edge-2"] = "18%";
+    vars["--tb-edge-3"] = "10%";
     vars["--card-drop-far"] = "0 28px 52px -8px rgb(0 0 0 / 0.9)";
     vars["--card-drop-near"] = "0 10px 20px rgb(0 0 0 / 0.5)";
     vars["--well-bg"] = mix(bg, fg, 0.06);
@@ -289,9 +292,6 @@ export function techColorVars(a: ErnieAppearance): Record<string, string> {
       "--tb-hi": "#dfe5ea",
       "--tb-top": "#77818b",
       "--tb-bot": "#363d45",
-      "--tb-l1": "#2c3239",
-      "--tb-l2": "#1f2429",
-      "--tb-l3": "#121518",
       "--tb-line": "#ffffff",
       "--tb-shine": "0.3",
       "--tb-glow": "26%",
@@ -322,9 +322,6 @@ export function techColorVars(a: ErnieAppearance): Record<string, string> {
     "--tb-hi": "#6fd2ff",
     "--tb-top": "#1f74b3",
     "--tb-bot": "#124a78",
-    "--tb-l1": "#0c3a60",
-    "--tb-l2": "#082a46",
-    "--tb-l3": "#051a2c",
     "--tb-line": "#ffffff",
     "--tb-shine": "0.28",
     "--tb-glow": "45%",

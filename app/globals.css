@@ -90,9 +90,6 @@
   --tb-hi: color-mix(in srgb, var(--fcb-accent) 82%, #000000);
   --tb-top: color-mix(in srgb, var(--fcb-accent) 60%, #000000);
   --tb-bot: color-mix(in srgb, var(--fcb-accent) 36%, #000000);
-  --tb-l1: color-mix(in srgb, var(--fcb-accent) 26%, #000000);
-  --tb-l2: color-mix(in srgb, var(--fcb-accent) 18%, #000000);
-  --tb-l3: color-mix(in srgb, var(--fcb-accent) 10%, #000000);
   --tb-line: color-mix(in srgb, color-mix(in srgb, var(--fcb-accent) 55%, #ffffff) 65%, transparent);
   --tb-shine: 0.1;
   --tb-glow: 22%;
@@ -309,12 +306,20 @@ body {
      they have to follow the slanted shape. */
   --tb-deep: polygon(10px 0, calc(100% - 6px) 0, calc(100% - 1.7px) 7px, calc(100% - 1.7px) 15px, calc(100% - 10px) calc(100% + 8px), 6px calc(100% + 8px), 1.7px calc(100% + 1px), 1.7px calc(100% - 7px));
   --tb-cut: 1;
+  /* The thick raised edge is the button's own color, so it shows on the dark
+     page (Chad, 2026-12-21: "the shadow does not have the button colors in
+     them, so they are not visible"). A solid edge, not a glow: it can't bleed
+     onto other buttons. Red / amber / colored buttons use their own color.
+     Light Customize themes keep the darker edge (--tb-edge-*). */
+  --tb-l1: color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) var(--tb-edge-1, 64%), #000000);
+  --tb-l2: color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) var(--tb-edge-2, 50%), #000000);
+  --tb-l3: color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) var(--tb-edge-3, 37%), #000000);
   /* The shadow is the button's own color (Chad, 2026-12-21: black can't be
      seen on the dark page) and stays TIGHT under the button: "the hue behind
      buttons is still too much, its bleeding into other blocks and buttons".
      Light Customize themes keep the soft black one (--tb-shadow-light,
      lib/appearance.ts), where he likes it. */
-  --tb-shadow: var(--tb-shadow-light, drop-shadow(0 3px 3px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 26%, transparent)));
+  --tb-shadow: var(--tb-shadow-light, drop-shadow(0 3px 3px color-mix(in srgb, var(--tb-glow-color, var(--fcb-accent)) 38%, transparent)));
   isolation: isolate;
   border-color: transparent !important;
   background-color: transparent !important;
@@ -350,9 +355,6 @@ body {
   --tb-hi: color-mix(in srgb, var(--btn) 78%, #ffffff);
   --tb-top: color-mix(in srgb, var(--btn) 62%, #000000);
   --tb-bot: color-mix(in srgb, var(--btn) 36%, #000000);
-  --tb-l1: color-mix(in srgb, var(--btn) 26%, #000000);
-  --tb-l2: color-mix(in srgb, var(--btn) 18%, #000000);
-  --tb-l3: color-mix(in srgb, var(--btn) 11%, #000000);
   --tb-line: rgb(255 255 255 / 0.7);
   --tb-glow-color: var(--btn);
 }
@@ -360,9 +362,6 @@ body {
   --tb-hi: #ff7a7a;
   --tb-top: #a3302f;
   --tb-bot: #621b1b;
-  --tb-l1: #4a1414;
-  --tb-l2: #350e0e;
-  --tb-l3: #210808;
   --tb-line: rgba(255, 215, 215, 0.7);
   --tb-glow-color: #ff5a5a;
 }
@@ -370,9 +369,6 @@ body {
   --tb-hi: #ffc266;
   --tb-top: #a8650f;
   --tb-bot: #6a3d06;
-  --tb-l1: #4d2c05;
-  --tb-l2: #371f03;
-  --tb-l3: #221302;
   --tb-line: rgba(255, 230, 190, 0.7);
   --tb-glow-color: #ff9900;
 }
