@@ -2217,7 +2217,7 @@ function AccountSearch({ supabase, dist, onPick }: { supabase: ReturnType<typeof
             if (rows?.length && q.trim().length >= 2) pick(rows[hi] ?? rows[0]);
             else setOpen(true);
           }}
-          className="absolute bottom-[5px] right-[5px] top-[5px] rounded-[9px] border border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/30 to-[#6abc46]/10 px-5 text-sm font-semibold text-neutral-50"
+          className="absolute bottom-[5px] right-[5px] top-[5px] rounded-md border border-[#6abc46]/45 px-5 text-sm font-semibold text-neutral-50"
           style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.35), 0 3px 0 -1px rgba(0,0,0,.8)" }}
         >
           Search

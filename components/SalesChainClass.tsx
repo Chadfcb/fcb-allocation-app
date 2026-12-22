@@ -50,6 +50,8 @@ const TIER_COLOR: Record<string, string> = {
   T3: "border-amber-400/40 bg-amber-400/10 text-amber-300",
   T4: "border-neutral-500/50 bg-neutral-500/10 text-neutral-300",
 };
+// The picked tier's button: pressed in, with its own color moving inside.
+const TIER_BTN: Record<string, string> = { T1: "#6abc46", T2: "#38bdf8", T3: "#f59e0b", T4: "#a3aaa7" };
 const tierClass = (t: string) => TIER_COLOR[t] ?? TIER_COLOR.T4;
 
 function TierPill({ tier }: { tier: string }) {
@@ -373,7 +375,9 @@ function ChainPopup({
               key={t.tier}
               type="button"
               onClick={() => t.tier !== chain.tier && saveChain({ tier: t.tier })}
-              className={`rounded-full border px-3 py-1 text-xs font-bold ${t.tier === chain.tier ? tierClass(t.tier) : "border-neutral-700 text-neutral-400 hover:text-neutral-100"}`}
+              aria-pressed={t.tier === chain.tier}
+              className={`rounded-full border border-neutral-700 px-3 py-1 text-xs font-bold ${t.tier === chain.tier ? "fcb-tinted" : ""}`}
+              style={t.tier === chain.tier ? ({ "--btn": TIER_BTN[t.tier] ?? TIER_BTN.T4 } as React.CSSProperties) : undefined}
             >
               {t.tier}
             </button>

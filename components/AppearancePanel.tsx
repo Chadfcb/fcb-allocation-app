@@ -141,7 +141,7 @@ export default function AppearancePanel({
                       setShowCustom(false);
                     }}
                     className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs text-neutral-100 transition-colors ${
-                      active ? "border-brand" : "border-neutral-700 hover:border-brand/60"
+                      active ? "fcb-selected border-brand" : "border-neutral-700 hover:border-brand/60"
                     }`}
                   >
                     {/* Swatches show each theme's real colors, not the current theme's. */}
@@ -166,7 +166,7 @@ export default function AppearancePanel({
                 }}
                 className={`flex items-center gap-2 rounded-lg border border-dashed px-2.5 py-2 text-left text-xs transition-colors ${
                   value.preset === "custom"
-                    ? "border-brand text-neutral-100"
+                    ? "fcb-selected border-brand text-neutral-100"
                     : "border-neutral-700 text-neutral-400 hover:border-brand/60"
                 }`}
               >

@@ -149,7 +149,7 @@ export default function EmailRepliesTab({ onCountChange }: { onCountChange?: (op
                 key={r.id}
                 onClick={() => setSel(r.id)}
                 className={`block w-full rounded-xl border p-3 text-left ${
-                  current?.id === r.id ? "border-[#6abc46] bg-neutral-900" : "border-neutral-800 hover:bg-neutral-900"
+                  current?.id === r.id ? "fcb-selected border-[#6abc46] bg-neutral-900" : "border-neutral-800 hover:bg-neutral-900"
                 }`}
               >
                 <div className="flex items-center gap-2">

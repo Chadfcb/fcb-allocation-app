@@ -926,7 +926,7 @@ export default function SalesDashboardHome({
               key={tl.d}
               type="button"
               onClick={() => setOpenDist(tl.d)}
-              className="flex min-w-0 flex-col gap-2 rounded-2xl border border-neutral-800 bg-white/[0.02] px-4 py-4 text-left hover:border-[#6abc46]/40 hover:bg-white/[0.035]"
+              className="fcb-card-button flex min-w-0 flex-col gap-2 rounded-2xl border border-neutral-800 bg-white/[0.02] px-4 py-4 text-left hover:border-[#6abc46]/40 hover:bg-white/[0.035]"
             >
               <span className="flex items-center gap-2">
                 <Dot color={distColor(tl.d)} glow />
@@ -962,7 +962,7 @@ export default function SalesDashboardHome({
               {c.spark ? <Spark values={c.spark} color={c.color} /> : <span className="mt-1 h-[3px] w-10 rounded-full" style={{ background: c.color }} />}
             </>
           );
-          const cls = `${CARD} flex min-w-0 flex-col gap-2 text-left hover:border-[#6abc46]/40`;
+          const cls = `${CARD} fcb-card-button flex min-w-0 flex-col gap-2 text-left hover:border-[#6abc46]/40`;
           return c.href ? (
             <Link key={c.label} href={c.href} className={cls}>
               {body}

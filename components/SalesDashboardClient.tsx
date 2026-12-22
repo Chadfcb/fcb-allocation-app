@@ -150,7 +150,8 @@ export function HelpButton({ id, title, featureId, children }: { id: string; tit
           if (featureId) helpNew.dismiss();
           setOpen(true);
         }}
-        className="inline-flex items-center gap-1.5 rounded-md border border-sky-500/50 px-3 py-1.5 text-sm text-sky-200 hover:bg-sky-500/10"
+        className="fcb-tinted inline-flex items-center gap-1.5 rounded-md border border-sky-500/50 px-3 py-1.5 text-sm text-sky-200"
+        style={{ "--btn": "#38bdf8" } as React.CSSProperties}
       >
         <span className="flex h-4 w-4 items-center justify-center rounded-full border border-sky-400 text-[10px] font-bold">?</span>
         How to read this
@@ -515,7 +516,7 @@ function TurnOffButton({ supabase, userId, outletId, name, onDone }: { supabase:
           if (e) setErr(e);
           else onDone();
         }}
-        className="rounded bg-red-600 px-2 py-0.5 font-semibold text-white hover:bg-red-500 disabled:opacity-50"
+        className="rounded border bg-red-600 px-2 py-0.5 font-semibold text-white hover:bg-red-500 disabled:opacity-50"
       >
         Yes, turn off
       </button>
