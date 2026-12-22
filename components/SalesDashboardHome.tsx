@@ -77,7 +77,7 @@ export function Pill({ on, onClick, children, id }: { on: boolean; onClick: () =
       onClick={onClick}
       className={`inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition ${
         on
-          ? "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]"
+          ? "border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]"
           : "border-neutral-700 text-neutral-300 hover:border-[#6abc46]/40 hover:text-neutral-100"
       }`}
     >

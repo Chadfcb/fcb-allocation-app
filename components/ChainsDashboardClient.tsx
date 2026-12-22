@@ -771,7 +771,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                       id={`chains-conv-${b.key}`}
                       type="button"
                       onClick={() => setPick(on ? null : b.key)}
-                      className={`${PILL} ${on ? "bg-gradient-to-r" : ""}`}
+                      className={`${PILL} ${on ? "fcb-selected bg-gradient-to-r" : ""}`}
                       style={{
                         color: b.text,
                         borderColor: b.key === "all" ? undefined : `rgba(${b.rgb},.5)`,
@@ -840,7 +840,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                 id="chains-dist-all"
                 type="button"
                 onClick={() => setDist(dist === ALL ? null : ALL)}
-                className={`${PILL} ${dist === ALL ? "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50" : "border-[#56615b] bg-[#26302b] font-extrabold text-neutral-50"}`}
+                className={`${PILL} ${dist === ALL ? "border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50" : "border-[#56615b] bg-[#26302b] font-extrabold text-neutral-50"}`}
               >
                 {ALL}
               </button>
@@ -851,7 +851,7 @@ export default function ChainsDashboardClient({ viewerName }: { viewerName: stri
                   id={`chains-dist-${d}`}
                   type="button"
                   onClick={() => setDist(dist === d ? null : d)}
-                  className={`${PILL} ${dist === d ? "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50" : "border-neutral-700 text-neutral-200"}`}
+                  className={`${PILL} ${dist === d ? "border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50" : "border-neutral-700 text-neutral-200"}`}
                 >
                   {d}
                 </button>

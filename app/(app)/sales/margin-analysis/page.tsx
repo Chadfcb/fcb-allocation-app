@@ -212,7 +212,7 @@ const RANGE_CSS = `
 const PILL = "rounded-md border px-3 py-1.5 text-xs";
 const PILL_OFF = "border-neutral-700 text-neutral-300 hover:bg-neutral-900";
 const PILL_ON =
-  "border-[#6abc46]/45 bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]";
+  "border-[#6abc46]/45 fcb-selected bg-gradient-to-r from-[#6abc46]/25 to-[#6abc46]/5 text-neutral-50 shadow-[0_0_24px_rgba(106,188,70,0.14)]";
 const GROUP_LABEL = "text-[11px] font-bold uppercase tracking-wider text-[color:var(--fcb-accent)]";
 
 // "What's posted now" (2026-12-09): CA ABC postings per brand + package
@@ -1658,7 +1658,7 @@ function TryNumbersCard({
               type="button"
               onClick={ekos.onPull}
               disabled={ekos.busy}
-              className={`${PILL} ${PILL_ON} disabled:opacity-50`}
+              className={`${PILL} ${PILL_OFF} disabled:opacity-50`}
             >
               {ekos.busy ? "Pulling…" : "Pull latest batch cost from Ekos"}
               {ekos.isNew && <NewBadge inline />}
